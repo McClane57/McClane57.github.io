@@ -264,19 +264,13 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 .motion .portrait.wait > img{opacity:0}
 
 /* ---------- entrance states (only when motion is allowed; set by script) ---------- */
-.motion .rise{opacity:0;transform:translateY(14px)}
-.motion .rise.in{opacity:1;transform:none;transition:opacity .5s var(--ease),transform .6s var(--ease)}
 .motion .tl:not(.in)::before{transform:scaleX(0)}
-.motion .tl.in::before{transform:scaleX(1);transition:transform .9s var(--ease)}
-.motion .tl:not(.in) li{opacity:0;transform:translateY(10px)}
-.motion .tl.in li{opacity:1;transform:none;transition:opacity .45s var(--ease),transform .5s var(--ease)}
-.motion .tl.in li:nth-child(2){transition-delay:.12s}
-.motion .tl.in li:nth-child(3){transition-delay:.24s}
-.motion .tl.in li:nth-child(4){transition-delay:.36s}
-.motion h1.hl .ln{display:inline-block;clip-path:inset(0 0 100% 0);transform:translateY(.35em)}
-.motion h1.hl.in .ln{clip-path:inset(0 0 -10% 0);transform:none;transition:clip-path .6s var(--ease),transform .6s var(--ease)}
-.motion h1.hl.in .ln:nth-child(2){transition-delay:.08s}
-.motion h1.hl.in .ln:nth-child(3){transition-delay:.16s}
+.motion .tl.in::before{transform:scaleX(1);transition:transform .7s var(--ease)}
+.motion .tl:not(.in) li::before{transform:scale(0)}
+.motion .tl.in li::before{transform:none;transition:transform .3s var(--ease) .15s}
+.motion .tl.in li:nth-child(2)::before{transition-delay:.3s}
+.motion .tl.in li:nth-child(3)::before{transition-delay:.45s}
+.motion .tl.in li:nth-child(4)::before{transition-delay:.6s}
 
 /* ---------- responsive ---------- */
 @media screen and (max-width:820px){

@@ -41,38 +41,28 @@
   // Seven strips in the portrait's colours cross the page, the view swaps under them, they leave.
   const COLORS = ['#14233B', '#14233B', '#14233B', '#1B1712', '#1B1712', '#F0357F', '#2EA6E6'];
   const rnd = (a, b) => a + Math.random() * (b - a);
-  // Thin, translucent bands at scattered heights cross the page while the content dips out and back:
-  // a glitch passing over the page, not a curtain over it.
+  // The view swaps at once; thin translucent bands pass over it as an accent (~220 ms). Nothing waits for them.
   function strips(swap) {
-    const box = document.getElementById('strips'), main = document.getElementById('main');
+    swap();
+    const box = document.getElementById('strips');
     const order = COLORS.slice().sort(() => Math.random() - .5);
     box.innerHTML = order.map((c, i) => {
-      const h = rnd(2.5, 7), top = (i / order.length) * 92 + rnd(0, 6);
+      const h = rnd(2, 5), top = (i / order.length) * 92 + rnd(0, 6);
       return `<i style="background:${c};top:${top.toFixed(1)}%;height:${h.toFixed(1)}%"></i>`;
     }).join('');
     box.style.top = Math.max(0, document.querySelector('header').getBoundingClientRect().bottom + 8) + 'px';  // the header stays
     box.hidden = false;
-    const s = [...box.children];
-    const ease = 'cubic-bezier(.77,0,.175,1)';
-    const sweep = s.map(el => el.animate(
+    const sweep = [...box.children].map(el => el.animate(
       [{ transform: 'translateX(-101%)' }, { transform: 'translateX(101%)' }],
-      { duration: rnd(380, 480), delay: rnd(0, 90), easing: ease, fill: 'both' }).finished);
-    const dip = main.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out', fill: 'forwards' }).finished;
-    return dip.then(() => {
-      swap();
-      return main.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
-        { duration: 240, easing: 'cubic-bezier(.23,1,.32,1)' }).finished;
-    }).then(() => Promise.all(sweep)).finally(() => {
-      main.getAnimations().forEach(a => a.cancel());
-      box.hidden = true; box.innerHTML = '';
-    });
+      { duration: rnd(180, 230), delay: rnd(0, 40), easing: 'cubic-bezier(.77,0,.175,1)', fill: 'both' }).finished);
+    return Promise.all(sweep).finally(() => { box.hidden = true; box.innerHTML = ''; });
   }
 
   async function route(e) {
     const { view, anchor } = parse(location.hash);
     if (view === current) { if (anchor) document.getElementById(anchor)?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }); return; }
-    if (busy) return;                      // the sweep in flight re-reads the hash when it ends
-    if (still() || !current || !e || !pointer) { show(view, anchor, !!e); return; }
+    if (busy || still() || !current || !e || !pointer) {   // a click during a sweep swaps at once
+      show(view, anchor, !!e); return; }
     busy = true;
     try { await strips(() => { const r = parse(location.hash); show(r.view, r.anchor, true); }); }
     finally { busy = false; }
