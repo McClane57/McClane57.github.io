@@ -53,12 +53,12 @@ const html = `
     <ol class="plist">${papers}
     </ol>
   </div>
-  <div class="tabpanel" role="tabpanel" id="p-talks" aria-labelledby="t-talks" hidden>
+  <div class="tabpanel" role="tabpanel" id="p-talks" aria-labelledby="t-talks">
     <ol class="plist">${talks}
     </ol>
     <p class="note">Links go to the talk pages of the 2016–2021 site (abstracts, dates, venues).</p>
   </div>
-  <div class="tabpanel" role="tabpanel" id="p-teaching" aria-labelledby="t-teaching" hidden>
+  <div class="tabpanel" role="tabpanel" id="p-teaching" aria-labelledby="t-teaching">
     <ol class="plist">${teaching}
     </ol>
     <p class="teach-p">Three years as a teaching assistant at UGA: numerical optimisation, convex and distributed optimisation, and the pre-MSc refresher. Before that, calculus at HSE and five years grading the Tournament of Towns.</p>

@@ -34,7 +34,7 @@
 <style>
 /* ---------- tokens (the site's own palette, from the earlier design kit) ---------- */
 :root{
-  --ink:#1B1712; --ink-2:#423a30; --ink-soft:#6c6356;
+  --ink:#1B1712; --ink-2:#423a30; --ink-soft:#5c5347;
   --paper:#F0E6CE; --paper-2:#E7DABB; --paper-card:#FBF4E1; --paper-line:#D6C7A2;
   --iron:#15120D; --iron-card:#241E16; --iron-line:#362f24; --iron-text:#F0E6CE; --iron-dim:#9b8f7b;
   --red:#C13A26; --red-deep:#97291A; --red-ink:#A83220; --brass:#C6902C; --brass-ink:#785412; --sage:#6E7A4E; --chalk:#F4EDDC;
@@ -52,7 +52,7 @@
   --fs-script:calc(var(--fs-body) * 1.4194);
   --fs-hero:clamp(36px,calc(13.14px + 2.143vw),56px);
   /* names the CV sheet uses */
-  --text:#1B1712; --text2:#2b251e; --text-dim:#6c6356; --hairline:#D6C7A2; --r:10px; --r-sm:6px;
+  --text:#1B1712; --text2:#2b251e; --text-dim:#5c5347; --hairline:#D6C7A2; --r:10px; --r-sm:6px;
   --shadow-soft:0 1px 2px rgba(27,23,18,.08),0 8px 24px rgba(27,23,18,.08);
 }
 *{box-sizing:border-box}
@@ -180,7 +180,7 @@ h1.hl .ln{display:inline}
 .go:hover span{transform:translateX(4px)}
 
 /* ---------- experience / education band ---------- */
-.band{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+.band{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))}
 .band a{display:flex;align-items:center;justify-content:space-between;gap:14px 20px;flex-wrap:wrap;padding:20px 28px;transition:background .2s}
 .band a:first-child{border-right:var(--rule)}
 .band a:hover{background:var(--paper-2)}
@@ -293,7 +293,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
   .motion .tl.in::before{transform:scaleY(1)}
   .tl::after{display:none}
   .tl li::before{left:-26px;top:3px}
-  .phones{justify-content:center;width:100%}
+  .phones{justify-content:center;width:100%;flex-wrap:wrap}
   .phone:nth-child(n){margin-top:0}
   .paper-row{grid-template-columns:minmax(0,1fr) auto}
   .pid{grid-column:1/-1}
@@ -320,10 +320,10 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 @page{size:A4;margin:0}
 @media print{
   html,body{background:#fff !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body::before,.skip,.top,.foot,.strips,.cv-intro,.view:not(#v-cv){display:none !important}
+  body::before,.skip,.top,.foot,.strips,.cv-intro,.view:not(#cv){display:none !important}
   .frame{display:block;padding:10mm 13mm !important;max-width:none}
   .panel{border:0 !important;background:#fff !important}
-  .js .view#v-cv{display:block !important}
+  .js .view#cv{display:block !important}
   .cv-wrap{padding:0 !important;max-width:none !important}
   .cv-pin{width:100% !important;max-width:none !important;margin:0 !important;padding:0 !important;border:none !important;box-shadow:none !important;border-radius:0 !important;line-height:1.32 !important}
   a{text-decoration:none}
@@ -349,7 +349,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 <main id="main" tabindex="-1">
 
 <!-- ================= HOME ================= -->
-<div class="view on" id="v-home" data-view-id="home">
+<div class="view on" id="home">
 <section class="panel hero" aria-labelledby="h-home">
   <div class="copy">
     <p class="role">SRE &amp; AI engineer.</p>
@@ -448,7 +448,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 </div>
 
 <!-- ================= RESEARCH ================= -->
-<div class="view" id="v-research" data-view-id="research">
+<div class="view" id="research">
 <section class="panel research" aria-labelledby="h-research">
   <div class="r-head">
     <div>
@@ -589,7 +589,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
     </li>
     </ol>
   </div>
-  <div class="tabpanel" role="tabpanel" id="p-talks" aria-labelledby="t-talks" hidden>
+  <div class="tabpanel" role="tabpanel" id="p-talks" aria-labelledby="t-talks">
     <ol class="plist">
     <li><div class="trow"><div class="d">Jul 2021</div><div><div class="t">Proximal gradient methods with adaptive subspace sampling</div><div class="w">MOTOR 2021 · online</div></div><div class="m"><a href="https://grishchenko.org/talk/motor2021/">Talk page</a></div></div></li>
     <li><div class="trow"><div class="d">Nov 2020</div><div><div class="t">Sparse asynchronous distributed learning</div><div class="w">ICONIP 2020 · online</div></div><div class="m"><a href="https://grishchenko.org/talk/iconip2020/">Talk page</a></div></div></li>
@@ -604,7 +604,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
     </ol>
     <p class="note">Links go to the talk pages of the 2016–2021 site (abstracts, dates, venues).</p>
   </div>
-  <div class="tabpanel" role="tabpanel" id="p-teaching" aria-labelledby="t-teaching" hidden>
+  <div class="tabpanel" role="tabpanel" id="p-teaching" aria-labelledby="t-teaching">
     <ol class="plist">
     <li><div class="trow"><div class="d">2019–20</div><div><div class="t">Optimisation Numérique</div><div class="w">Université Grenoble Alpes · Numerical optimization — theory and implementation</div></div><div class="m"><a href="https://grishchenko.org/project/numerical-optimization-2020/">Course page</a></div></div></li>
     <li><div class="trow"><div class="d">2019</div><div><div class="t">Refresher: Numerical Matrix Analysis and Optimization</div><div class="w">Université Grenoble Alpes · Short intensive before the MSc year</div></div><div class="m"><a href="https://grishchenko.org/project/refresher2019/">Course page</a></div></div></li>
@@ -622,7 +622,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 </div>
 
 <!-- ================= CV ================= -->
-<div class="view" id="v-cv" data-view-id="cv">
+<div class="view" id="cv">
 <section class="panel cv-page" aria-labelledby="h-cv">
   <div class="cv-wrap">
     <div class="cv-intro">
@@ -736,6 +736,6 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 
 <div class="strips" id="strips" aria-hidden="true" hidden></div>
 
-<script src="site.js" defer></script>
+<script src="site.js" defer onerror="document.documentElement.classList.remove('js')"></script>
 </body>
 </html>

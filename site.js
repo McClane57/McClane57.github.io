@@ -5,19 +5,21 @@
   const mq = matchMedia('(prefers-reduced-motion: reduce)');
   const still = () => mq.matches;
   if (!still()) root.classList.add('motion');
-  mq.addEventListener?.('change', () => root.classList.toggle('motion', !still()));
+  mq.addEventListener?.('change', () => {
+    root.classList.toggle('motion', !still());
+    if (still()) { document.querySelectorAll('.rise,.tl,h1.hl').forEach(el => el.classList.add('in')); document.querySelectorAll('#chat .msg').forEach(m => m.style.display = ''); }
+  });
 
   const VIEWS = ['home', 'research', 'cv'];
   const RETIRED = ['writing', 'essay', 'lab'];          // removed sections (2026-11-27) land on Home
   const HOME_ANCHORS = ['work', 'about', 'experience'];  // sections inside Home
-  const views = Object.fromEntries(VIEWS.map(v => [v, document.getElementById('v-' + v)]));
+  const views = Object.fromEntries(VIEWS.map(v => [v, document.getElementById(v)]));
   let current = null, busy = false;
 
   function parse(hash) {
     const h = (hash || '').replace(/^#/, '').split('/')[0];
     if (VIEWS.includes(h)) return { view: h };
     if (HOME_ANCHORS.includes(h)) return { view: 'home', anchor: h };
-    if (h === 'main') return { view: current || 'home' };
     if (RETIRED.includes(h) || !h) return { view: 'home' };
     return { view: 'home' };
   }
@@ -59,15 +61,20 @@
   async function route(e) {
     const { view, anchor } = parse(location.hash);
     if (view === current) { if (anchor) document.getElementById(anchor)?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }); return; }
-    if (busy || still() || !current || !e || !pointer) { show(view, anchor, !!e); return; }
+    if (busy) return;                      // the sweep in flight re-reads the hash when it ends
+    if (still() || !current || !e || !pointer) { show(view, anchor, !!e); return; }
     busy = true;
-    try { await strips(() => show(view, anchor, true)); } finally { busy = false; }
+    try { await strips(() => { const r = parse(location.hash); show(r.view, r.anchor, true); }); }
+    finally { busy = false; }
+    const r = parse(location.hash);
+    if (r.view !== current) show(r.view, r.anchor, true);
   }
   // strips only for pointer navigation; keyboard and history moves swap at once
   let pointer = false;
   addEventListener('pointerdown', () => { pointer = true; }, true);
   addEventListener('keydown', () => { pointer = false; }, true);
   addEventListener('hashchange', route);
+  document.querySelector('.skip')?.addEventListener('click', ev => { ev.preventDefault(); document.getElementById('main').focus(); });
 
   // ---------- Home: portrait assembles once from horizontal strips, like the picture itself ----------
   const portrait = document.getElementById('portrait');
@@ -121,7 +128,8 @@
   var chat = document.getElementById('chat'), chatPlayed = false;
   if (chat && !still() && 'IntersectionObserver' in window) chat.querySelectorAll('.msg').forEach(m => m.style.display = 'none');
   function playChat() {
-    if (chatPlayed || !chat || still()) return; chatPlayed = true;
+    if (chatPlayed || !chat) return; chatPlayed = true;
+    if (still()) { chat.querySelectorAll('.msg').forEach(m => m.style.display = ''); return; }
     const msgs = [...chat.querySelectorAll('.msg')], typing = chat.querySelector('.typing');
     let t = 400;
     msgs.forEach(m => {
@@ -151,14 +159,15 @@
       document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
     });
   }
+  select(tabs.find(t => t.getAttribute('aria-selected') === 'true') || tabs[0]);
   const topics = [...document.querySelectorAll('.topics button')];
   topics.forEach(b => b.addEventListener('click', () => {
     topics.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     const t = b.dataset.topic;
-    document.querySelectorAll('.plist > li').forEach(li => {
+    document.querySelectorAll('#p-papers .plist > li').forEach(li => {
       li.hidden = !(t === 'all' || li.dataset.topic.split(' · ').includes(t));
     });
-    const n = document.querySelectorAll('.plist > li:not([hidden])').length;
+    const n = document.querySelectorAll('#p-papers .plist > li:not([hidden])').length;
     document.getElementById('papers-count').textContent = n + (n === 1 ? ' record' : ' records');
   }));
 
