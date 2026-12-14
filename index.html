@@ -26,426 +26,623 @@
 <link rel="icon" href="/img/icon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="/img/icon-192.png">
 <link rel="canonical" href="https://grishchenko.org/">
-<script src="./support.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Oswald:wght@600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Caveat:wght@500;600&display=swap">
+<link rel="preload" as="image" href="assets/web/portrait-1142.jpg" imagesrcset="assets/web/portrait-640.jpg 640w, assets/web/portrait-1142.jpg 1142w" imagesizes="(max-width: 820px) 100vw, 55vw">
+<script>document.documentElement.classList.add('js')</script>
+<style>
+/* ---------- tokens (the site's own palette, from the earlier design kit) ---------- */
+:root{
+  --ink:#1B1712; --ink-2:#423a30; --ink-soft:#6c6356;
+  --paper:#F0E6CE; --paper-2:#E7DABB; --paper-card:#FBF4E1; --paper-line:#D6C7A2;
+  --iron:#15120D; --iron-card:#241E16; --iron-line:#362f24; --iron-text:#F0E6CE; --iron-dim:#9b8f7b;
+  --red:#C13A26; --red-deep:#97291A; --red-ink:#A83220; --brass:#C6902C; --brass-ink:#785412; --sage:#6E7A4E; --chalk:#F4EDDC;
+  --pink:#F0357F; --cyan:#2EA6E6; --navy:#14233B;
+  --sans:Archivo,system-ui,-apple-system,"Segoe UI",sans-serif; --disp:Oswald,"Arial Narrow",sans-serif;
+  --mono:"Space Mono",ui-monospace,Menlo,monospace; --hand:Caveat,"Bradley Hand",cursive;
+  --rule:2px solid var(--ink); --crease:rgba(27,23,18,.14);
+  --shadow-block:4px 4px 0 var(--ink); --ease:cubic-bezier(.2,.8,.2,1);
+  --fs-body:clamp(15.5px,calc(9.07px + .4464vw),18px);
+  --fs-small:calc(var(--fs-body) * .9032);
+  --fs-lead:clamp(17px,calc(9.96px + .4889vw),19.75px);
+  --fs-label:clamp(12px,calc(8.64px + .2679vw),14px);
+  --fs-h3:calc(var(--fs-body) * 1.2903);
+  --fs-h2:calc(var(--fs-body) * 1.4194);
+  --fs-script:calc(var(--fs-body) * 1.4194);
+  --fs-hero:clamp(36px,calc(13.14px + 2.143vw),56px);
+  /* names the CV sheet uses */
+  --text:#1B1712; --text2:#2b251e; --text-dim:#6c6356; --hairline:#D6C7A2; --r:10px; --r-sm:6px;
+  --shadow-soft:0 1px 2px rgba(27,23,18,.08),0 8px 24px rgba(27,23,18,.08);
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:16px}
+html,body{margin:0;background:var(--paper)}
+body{font:var(--fs-body)/1.55 var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;overflow-x:clip}
+/* paper grain: static, barely there */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.45;
+  background-image:radial-gradient(rgba(27,23,18,.06) 1px,transparent 1px);background-size:5px 5px}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+[tabindex="-1"]:focus{outline:none}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:16px;top:-60px;z-index:100;background:var(--ink);color:var(--paper);padding:10px 14px;font:700 14px var(--mono)}
+.skip:focus{top:12px}
 
-  <style id="responsive">
-    /* ---- Responsive layer (hand-authored; the canvas export ships desktop-only) ---- */
-    html,body{max-width:100%;}
-    img,svg,canvas,video{max-width:100%;}
+.frame{position:relative;z-index:1;max-width:1760px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.panel{background:var(--paper);border:var(--rule)}
 
-    @media screen and (max-width:820px){
-      .page-frame{padding:8px !important;gap:8px !important;}
+/* ---------- header ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;padding:12px 24px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.mono-dg{font:700 30px/1 var(--disp);letter-spacing:-.02em}
+.brand .nm{display:block;font:700 var(--fs-small)/1.3 var(--sans)}
+.brand .tg{display:block;font:var(--fs-label)/1.4 var(--mono);color:var(--ink-soft)}
+.nav{display:flex;align-items:center;gap:6px}
+.nav a{font:600 var(--fs-small)/1 var(--sans);padding:12px 12px;min-height:44px;display:inline-flex;align-items:center;position:relative}
+.nav a::after{content:"";position:absolute;left:12px;right:12px;bottom:8px;height:2px;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform .2s var(--ease)}
+.nav a:hover::after,.nav a[aria-current=page]::after{transform:scaleX(1)}
+.nav a.cvbtn{font:700 13px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;border:2px solid var(--ink);padding:10px 14px;margin-left:8px;box-shadow:3px 3px 0 var(--ink);background:var(--paper-card)}
+.nav a.cvbtn::after{display:none}
+.nav a.cvbtn[aria-current=page]{background:var(--ink);color:var(--paper)}
 
-      /* grid/flex items must be allowed to shrink below min-content */
-      .page-frame > *,#work *,#experience *{min-width:0 !important;}
-      /* at the body-size floor the papers table gets wide: let the topic column wrap so titles keep their room */
-      #research td[style*="uppercase"]{white-space:normal !important;}
-      /* the paired phone mocks stack instead of forcing a 300px+ floor */
-      .phone-pair{flex-wrap:wrap !important;justify-content:center !important;flex:1 1 auto !important;}
-      /* the 0/18/36px stagger is a desktop device; once the row wraps it just makes
-         the third phone look dropped, so flatten it on narrow screens */
-      .phone-pair > *{margin-top:0 !important;}
+/* buttons: hard ink shadow of the old kit, plus a cyan/pink split on hover (the portrait's colours) */
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:12px 18px;font:700 14px/1 var(--sans);text-transform:uppercase;letter-spacing:.06em;border:2px solid var(--ink);background:var(--red);color:var(--chalk);box-shadow:var(--shadow-block);transition:transform .14s var(--ease),box-shadow .14s var(--ease);cursor:pointer}
+.btn:hover{color:#fff;transform:translate(-1px,-1px);box-shadow:-3px 0 0 var(--cyan),3px 0 0 var(--pink),5px 5px 0 var(--ink)}
+.btn:active{transform:translate(2px,2px) scale(.98);box-shadow:1px 1px 0 var(--ink)}
+.link{border-bottom:1.5px solid var(--brass);transition:color .15s}
+.link:hover{color:var(--brass-ink)}
 
-      /* CV sheet on a phone: the 1.6fr/0.55fr split leaves the sidebar ~53px wide —
-         skills and education end up one word per line. Stack it, and stop the
-         wrapper's 40px side padding from eating a quarter of the sheet. */
-      .cv-grid{grid-template-columns:1fr !important;gap:20px !important;}
-      .cv-page > div{padding:20px 12px 28px !important;}
+/* ---------- views ---------- */
+.js .view{display:none}
+.js .view.on{display:grid;gap:16px}
+.view{display:grid;gap:16px}
 
-      /* hero: one column, portrait below the copy instead of eating half the width */
-      .hero{grid-template-columns:1fr !important;padding:28px 16px 0 !important;}
-      .hero-portrait{min-height:0 !important;height:260px !important;margin:20px -16px 0 !important;}
+/* ---------- hero ---------- */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);overflow:hidden}
+.hero .copy{padding:44px 28px 40px}
+.role{font-size:var(--fs-body);font-weight:600;line-height:1.4;color:var(--ink-2);margin:0 0 18px}
+h1.hl{font:700 var(--fs-hero)/1.08 var(--sans);letter-spacing:-.025em;margin:0 0 20px;max-width:14em;text-wrap:pretty}
+h1.hl .ln{display:inline}
+.lead{font-size:var(--fs-lead);font-weight:600;line-height:1.4;margin:0 0 14px;max-width:30em}
+.lead2{font-size:var(--fs-lead);line-height:1.55;margin:0 0 30px;max-width:34em}
+.logos{margin-top:28px;display:flex;flex-direction:column;gap:12px;align-items:center;max-width:34em}
+.logos .g{height:46px;width:auto}
+.exes{display:flex;align-items:center;justify-content:center;gap:8px 22px;flex-wrap:wrap}
+.exes span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.exes i{font:500 22px/1 var(--hand);font-style:normal;color:var(--ink-2);transform:rotate(-3deg);display:inline-block}
+.exes img{height:17px;width:auto}
+.exes img.alt{height:15px}
+.phd{font:600 34px/1 var(--hand);color:var(--brass-ink);transform:rotate(-2deg);margin-top:2px}
+.portrait{position:relative;min-height:520px;background:var(--paper);overflow:hidden}
+.portrait > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+.portrait::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,var(--paper) 0%,rgba(240,230,206,0) 30%),linear-gradient(180deg,var(--paper) 0%,rgba(240,230,206,0) 14%)}
+.portrait .slices{position:absolute;inset:0;z-index:1}
+.portrait .slices div{position:absolute;left:0;right:0;overflow:hidden}
+.portrait .slices img{position:absolute;left:0;width:100%;object-fit:cover;object-position:50% 40%}
+.portrait .flash{position:absolute;height:7px;z-index:2;opacity:0;pointer-events:none}
 
-      /* top bar: let it wrap, nav links onto their own row */
-      header nav{flex-wrap:wrap !important;gap:10px 14px !important;padding:12px 16px !important;}
-      header nav > div:nth-child(2){order:3;width:100%;gap:20px !important;flex-wrap:wrap;}
+/* ---------- trajectory ---------- */
+.sec{padding:30px 28px 34px}
+.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;margin-bottom:22px}
+.kicker{font:700 var(--fs-label)/1.2 var(--mono);letter-spacing:.16em;text-transform:uppercase;margin:0}
+.kicker-r{font:var(--fs-label)/1.2 var(--mono);letter-spacing:.1em;color:var(--ink-soft)}
+.arc{font:500 var(--fs-script)/1 var(--hand);color:var(--brass-ink);margin:0 0 12px;transform:rotate(-1deg);display:inline-block}
+.arc.red{color:var(--red-ink)}
+.tl{position:relative;display:grid;gap:16px;padding-top:22px;margin:0 0 34px;list-style:none;padding-left:0}
+.tl.four{grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.45fr)}
+.tl.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:0}
+.tl::before{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:var(--ink);transform-origin:left}
+.tl::after{content:"▶";position:absolute;right:-2px;top:-2px;font-size:var(--fs-label);line-height:1}
+.tl li{position:relative}
+.tl li::before{content:"";position:absolute;top:-21px;left:0;width:12px;height:12px;border:2px solid var(--ink);background:var(--paper)}
+.tl li.now::before{background:var(--brass)}
+.tl li.mine::before{background:var(--red)}
+.when{font:var(--fs-label)/1.4 var(--mono);color:var(--ink-soft);margin-bottom:6px;text-transform:uppercase}
+.now .when{color:var(--brass-ink)} .mine .when{color:var(--red-ink)}
+.tl h3{font:700 var(--fs-h3)/.95 var(--disp);text-transform:uppercase;margin:0 0 8px}
+.tl p{margin:0;max-width:34em;line-height:1.55}
 
-      /* two-column bands collapse; right borders become bottom borders */
-      #work,#experience{grid-template-columns:1fr !important;}
-      #work > div,#experience > div{border-right:none !important;}
-      #work > div:not(:last-child),#experience > div:not(:last-child){border-bottom:var(--rule) !important;}
+/* ---------- selected work ---------- */
+.work{padding:26px 28px 30px}
+.work-row{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+.phones{display:flex;gap:12px;align-items:flex-start;flex:none}
+.phone{flex:none;width:140px;height:290px;padding:6px;background:var(--ink);border-radius:30px;box-shadow:var(--shadow-block),inset 0 0 0 1px rgba(240,230,206,.12);position:relative}
+.phone:nth-child(2){margin-top:18px} .phone:nth-child(3){margin-top:36px}
+.phone::before,.phone::after{content:"";position:absolute;width:2px;background:var(--ink);border-radius:1px}
+.phone::before{left:-2px;top:74px;height:56px} .phone::after{right:-2px;top:96px;height:48px}
+.screen{width:128px;height:278px;border-radius:24px;overflow:hidden;background:#000;position:relative}
+.screen img{width:128px;height:278px;object-fit:cover;object-position:top}
+/* the coach chat, drawn at phone scale */
+.chat{height:100%;background:var(--iron);color:var(--iron-text);display:flex;flex-direction:column;font-family:var(--sans)}
+.chat-top{padding:22px 8px 5px;border-bottom:1px solid var(--iron-line);display:flex;justify-content:space-between;align-items:baseline}
+.chat-top b{font:700 11px/1 var(--disp);text-transform:uppercase}
+.chat-top span{font:5px/1 var(--mono);letter-spacing:.14em;color:#8f9b6c}
+.clock{position:absolute;top:5px;left:14px;font:600 6px/1 var(--sans);color:var(--iron-text)}
+.msgs{flex:1;padding:7px 6px;display:flex;flex-direction:column;gap:5px;justify-content:flex-end;overflow:hidden}
+.msg{max-width:84%;padding:5px 6px;font-size:7.4px;line-height:1.35;border-radius:7px;border:1px solid var(--iron-line);background:var(--iron-card)}
+.msg.me{align-self:flex-end;background:var(--red);border-color:var(--red);color:var(--chalk)}
+.typing{align-self:flex-start;display:none;gap:3px;padding:6px 8px;border-radius:7px;background:var(--iron-card);border:1px solid var(--iron-line)}
+.typing i{width:3px;height:3px;border-radius:50%;background:var(--iron-dim);animation:dot 1s ease-in-out infinite}
+.typing i:nth-child(2){animation-delay:.15s} .typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{50%{opacity:.25}}
+.compose{margin:0 6px 18px;border:1px solid var(--iron-line);border-radius:9px;padding:5px 7px;font-size:7px;color:var(--iron-dim)}
+.work-text{flex:1 1 260px;min-width:0}
+.work-text h3{font-size:var(--fs-h2);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0}
+.work-text .sub{font:var(--fs-label)/1.4 var(--mono);color:var(--ink-soft);margin:4px 0 12px}
+.work-text p{margin:0 0 14px;max-width:34em}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px;padding:0;list-style:none}
+.tags li{font:700 var(--fs-label)/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;border:1.5px solid var(--ink);padding:5px 8px;background:var(--paper-card)}
+.go{font-weight:600}
+.go span{display:inline-block;transition:transform .2s var(--ease)}
+.go:hover span{transform:translateX(4px)}
 
-      /* trajectory timelines */
-      .tl-4{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:22px 16px !important;}
-      .tl-3{grid-template-columns:1fr !important;gap:22px !important;}
+/* ---------- experience / education band ---------- */
+.band{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr))}
+.band a{display:flex;align-items:center;justify-content:space-between;gap:14px 20px;flex-wrap:wrap;padding:20px 28px;transition:background .2s}
+.band a:first-child{border-right:var(--rule)}
+.band a:hover{background:var(--paper-2)}
+.band .chips{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;background:var(--paper);border:1px solid var(--crease);border-radius:var(--r-sm);padding:3px 8px;font:var(--fs-label)/1.6 var(--mono);letter-spacing:.08em;white-space:nowrap}
+.chip img{height:18px;width:auto} .chip img.alt{height:15px}
+.chip.b{font-weight:700} .chip.d{color:var(--ink-2)}
+.band .go{white-space:nowrap}
 
-      /* wide data tables scroll instead of pushing the page */
-      table{display:block !important;width:100% !important;overflow-x:auto !important;-webkit-overflow-scrolling:touch;}
+/* ---------- footer ---------- */
+.foot{background:var(--iron);color:var(--iron-text);display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:16px 28px;border-top:var(--rule)}
+.foot .who{display:flex;align-items:center;gap:16px}
+.foot .who span:last-child{font-size:var(--fs-label);color:var(--iron-dim);line-height:1.5}
+.foot nav{display:flex;gap:22px;flex-wrap:wrap;font-size:var(--fs-small)}
+.foot nav a:hover{color:var(--brass)}
+.foot blockquote{margin:0;font-size:var(--fs-label);color:var(--iron-dim);text-align:right;font-style:italic}
+.foot blockquote span{font-style:normal}
 
-      /* section header rows stack instead of stretching */
-      #about > div:first-child{flex-wrap:wrap !important;gap:6px !important;}
+/* ---------- research ---------- */
+.research{background:var(--paper-2);padding:26px 28px 24px}
+.r-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:18px}
+.r-head h1{font:700 calc(var(--fs-h2) * 1.182)/1.2 var(--mono);letter-spacing:.04em;text-transform:uppercase;margin:0 0 10px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
+.r-head p{margin:0;max-width:60ch}
+.scholar{display:grid;grid-template-columns:repeat(3,auto);gap:0 22px;border:1.5px solid var(--ink);background:var(--paper);padding:10px 16px;font:var(--fs-label)/1.5 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);box-shadow:3px 3px 0 var(--ink);transition:border-color .2s,transform .14s var(--ease)}
+.scholar:hover{border-color:var(--brass);transform:translate(-1px,-1px)}
+.scholar b{font-size:var(--fs-h3);color:var(--ink);letter-spacing:0}
+.scholar em{grid-column:1/-1;margin-top:4px;color:var(--brass-ink);letter-spacing:.1em;font-style:normal}
+.tabs{display:flex;gap:4px 22px;flex-wrap:wrap;border-bottom:var(--rule);margin:0 0 6px}
+.tabs button{font:var(--fs-label)/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;background:none;border:0;border-bottom:3px solid transparent;color:var(--ink-soft);padding:12px 2px 9px;min-height:44px;cursor:pointer}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.tabs button:hover{color:var(--ink)}
+.js .tabpanel[hidden]{display:none}
+.topics{display:flex;gap:8px;flex-wrap:wrap;padding:12px 0 8px}
+.topics button{font:var(--fs-label)/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--crease);background:transparent;color:var(--ink-2);padding:8px 10px;min-height:36px;cursor:pointer;transition:background .15s,color .15s}
+.topics button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.topics button:hover{border-color:var(--ink)}
+.plist{list-style:none;margin:0;padding:0}
+.plist > li{border-top:1px solid var(--ink)}
+.plist > li:last-child{border-bottom:1px solid var(--ink)}
+.paper-row{display:grid;grid-template-columns:4.5em minmax(0,1fr) auto;gap:4px 18px;padding:14px 4px}
+.pid{font:var(--fs-label)/1.6 var(--mono);color:var(--ink-soft)}
+.pt{font-weight:600;line-height:1.35}
+.pa{font-size:var(--fs-label);color:var(--ink-soft);margin-top:2px}
+.pv{margin-top:6px;font-size:var(--fs-small)}
+.pmeta{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline;margin-top:6px;font:var(--fs-label)/1.5 var(--mono)}
+.pmeta .topic{text-transform:uppercase;color:var(--ink-2)}
+.pmeta a{border-bottom:1.5px solid var(--brass)}
+.pcite{font:var(--fs-label)/1.6 var(--mono);text-align:right;white-space:nowrap}
+.pcite b{display:block;font:700 var(--fs-h3)/1 var(--sans)}
+details.more{margin-top:8px}
+details.more summary{cursor:pointer;font:var(--fs-label)/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--brass-ink);list-style:none;display:inline-flex;gap:6px;min-height:28px;align-items:center}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::before{content:"+";font-weight:700;transition:transform .2s var(--ease)}
+details.more[open] summary::before{transform:rotate(45deg)}
+details.more .body{margin-top:6px;padding:10px 12px;background:var(--paper);border:1.5px solid var(--ink);max-width:48em}
+details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-top:6px}
+.trow{display:grid;grid-template-columns:7em minmax(0,1fr) auto;gap:4px 18px;padding:12px 4px;align-items:baseline}
+.trow .d{font:var(--fs-label)/1.5 var(--mono);color:var(--ink-soft)}
+.trow .t{font-weight:600;line-height:1.35}
+.trow .w{font-size:var(--fs-small);color:var(--ink-2);margin-top:2px}
+.trow .m{font:var(--fs-label)/1.5 var(--mono);white-space:nowrap}
+.trow .m a{border-bottom:1.5px solid var(--brass)}
+.note{margin:14px 0 0;font:var(--fs-label)/1.5 var(--mono);color:var(--ink-soft);letter-spacing:.04em}
+.teach-p{margin:14px 0 0;max-width:62ch}
+.interests{display:flex;justify-content:flex-end;margin-top:18px;font:var(--fs-label)/1.7 var(--mono);letter-spacing:.1em;text-transform:uppercase;text-align:right}
+.interests span{color:var(--ink-2)}
 
-      /* CV: A4 sheet and its header row adapt instead of clipping */
-      .cv-pin{width:auto !important;padding:22px 16px !important;}
-      .cv-head{flex-wrap:wrap !important;gap:10px !important;}
-      .cv-head > div:last-child{text-align:left !important;}
+/* ---------- CV ---------- */
+.cv-page{padding:0}
+.cv-wrap{max-width:1000px;margin:0 auto;padding:44px 40px 72px}
+.cv-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:22px}
+.cv-intro h1{font:700 40px/.95 var(--disp);text-transform:uppercase;letter-spacing:-.01em;margin:0 0 6px}
+.cv-intro p{margin:0;font-size:15px;color:var(--text-dim)}
+.cv-skills > span{display:inline}
+.cv-skills > span:not(:last-child)::after{content:"\00a0·";color:var(--brass);margin-right:4px}
 
-      /* tighten generous desktop padding */
-      #about{padding:24px 16px 28px !important;}
-      #work > div,#experience > div{padding-left:16px !important;padding-right:16px !important;}
-    }
+/* ---------- view change: strips in the portrait's colours ---------- */
+.strips{position:fixed;inset:0;z-index:40;pointer-events:none;display:grid;grid-template-rows:repeat(7,1fr)}
+.strips i{display:block;transform:translateX(-101%)}
 
-    @media screen and (max-width:520px){
-      .tl-4{grid-template-columns:1fr !important;}
-      h1{font-size:clamp(30px,8.5vw,44px) !important;line-height:1.1 !important;}
-      header nav{padding:10px 12px !important;}
-      /* at the 12px label floor the tagline no longer fits beside the CV button: let it wrap */
-      header nav > div:first-child{flex:1 1 200px;min-width:0;}
-      header nav > div:first-child [style*="nowrap"]{white-space:normal !important;}
-      #about{padding:20px 12px 24px !important;}
-      #work > div,#experience > div{padding-left:12px !important;padding-right:12px !important;}
-    }
-  </style>
+/* ---------- entrance states (only when motion is allowed; set by script) ---------- */
+.motion .rise{opacity:0;transform:translateY(14px)}
+.motion .rise.in{opacity:1;transform:none;transition:opacity .5s var(--ease),transform .6s var(--ease)}
+.motion .tl:not(.in)::before{transform:scaleX(0)}
+.motion .tl.in::before{transform:scaleX(1);transition:transform .9s var(--ease)}
+.motion .tl:not(.in) li{opacity:0;transform:translateY(10px)}
+.motion .tl.in li{opacity:1;transform:none;transition:opacity .45s var(--ease),transform .5s var(--ease)}
+.motion .tl.in li:nth-child(2){transition-delay:.12s}
+.motion .tl.in li:nth-child(3){transition-delay:.24s}
+.motion .tl.in li:nth-child(4){transition-delay:.36s}
+.motion h1.hl .ln{display:inline-block;clip-path:inset(0 0 100% 0);transform:translateY(.35em)}
+.motion h1.hl.in .ln{clip-path:inset(0 0 -10% 0);transform:none;transition:clip-path .6s var(--ease),transform .6s var(--ease)}
+.motion h1.hl.in .ln:nth-child(2){transition-delay:.08s}
+.motion h1.hl.in .ln:nth-child(3){transition-delay:.16s}
+
+/* ---------- responsive ---------- */
+@media screen and (max-width:820px){
+  .frame{padding:8px;gap:8px}
+  .top{padding:10px 14px}
+  .hero{grid-template-columns:1fr}
+  .hero .copy{padding:28px 16px 8px}
+  .portrait{min-height:0;height:300px}
+  .portrait::after{background:linear-gradient(180deg,var(--paper) 0%,rgba(240,230,206,0) 22%)}
+  .sec,.work,.research{padding:24px 16px 28px}
+  .band a{padding:18px 16px}
+  .band a:first-child{border-right:0;border-bottom:var(--rule)}
+  .tl.four,.tl.three{grid-template-columns:1fr;padding-top:0;padding-left:26px;gap:22px}
+  .tl::before{left:5px;right:auto;top:0;bottom:0;width:2px;height:auto;transform-origin:top}
+  .motion .tl:not(.in)::before{transform:scaleY(0)}
+  .motion .tl.in::before{transform:scaleY(1)}
+  .tl::after{display:none}
+  .tl li::before{left:-26px;top:3px}
+  .phones{justify-content:center;width:100%}
+  .phone:nth-child(n){margin-top:0}
+  .paper-row{grid-template-columns:minmax(0,1fr) auto}
+  .pid{grid-column:1/-1}
+  .trow{grid-template-columns:minmax(0,1fr)}
+  .foot blockquote{text-align:left}
+  .cv-wrap{padding:20px 12px 28px}
+  .cv-pin{width:auto !important;padding:22px 16px !important}
+  .cv-grid{grid-template-columns:1fr !important;gap:20px !important}
+  .cv-tagline{white-space:normal !important}
+  .cv-pin div[style*="space-between"][style*="baseline"]{flex-wrap:wrap !important;gap:0 12px !important}
+  .cv-pin div[style*="space-between"][style*="baseline"] > span:last-child{white-space:nowrap}
+}
+@media screen and (max-width:440px){
+  .phone{width:104px;height:216px;padding:5px;border-radius:24px}
+  .screen{width:94px;height:206px;border-radius:19px}
+  .screen img{width:94px;height:206px}
+  .chat{zoom:.734}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none !important;animation:none !important}
+}
+
+/* ---------- print: the CV sheet only, one A4 page ---------- */
+@page{size:A4;margin:0}
+@media print{
+  html,body{background:#fff !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body::before,.skip,.top,.foot,.strips,.cv-intro,.view:not(#v-cv){display:none !important}
+  .frame{display:block;padding:10mm 13mm !important;max-width:none}
+  .panel{border:0 !important;background:#fff !important}
+  .js .view#v-cv{display:block !important}
+  .cv-wrap{padding:0 !important;max-width:none !important}
+  .cv-pin{width:100% !important;max-width:none !important;margin:0 !important;padding:0 !important;border:none !important;box-shadow:none !important;border-radius:0 !important;line-height:1.32 !important}
+  a{text-decoration:none}
+}
+</style>
 </head>
 <body>
-<x-dc>
-<helmet>
-  <link rel="stylesheet" href="ds/fonts.css">
-  <link rel="stylesheet" href="ds/tokens/colors.css">
-  <link rel="stylesheet" href="ds/tokens/typography.css">
-  <link rel="stylesheet" href="ds/tokens/spacing.css">
-  <link rel="stylesheet" href="ds/tokens/texture.css">
-  <link rel="stylesheet" href="ds/styles.css">
-  <script src="ds/_ds_bundle.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&display=swap" rel="stylesheet">
-  <script src="research.js"></script>
-  <style>
-    *{box-sizing:border-box;}
-    html,body{margin:0;background:var(--field);}
-    body{font-family:var(--font-text),Archivo,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;}
-    a{color:inherit;text-decoration:none;}
-    a:hover{color:var(--brass-ink);}
-    @keyframes pulse{50%{opacity:.25;}}
-    @keyframes sweep{0%{top:-2px;}100%{top:100%;}}
-    @keyframes printin{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
-    @media (prefers-reduced-motion:reduce){*{animation:none !important;}}
-    @page{size:A4;margin:0;}
-    @media print{html,body{background:#fff !important;width:100% !important;margin:0 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact;} header,.no-print{display:none !important;} .page-frame{display:block !important;width:100% !important;box-sizing:border-box;background:#fff !important;padding:10mm 13mm !important;gap:0 !important;max-width:none !important;} .cv-page{border:none !important;background:#fff !important;} .cv-page > div{padding:0 !important;max-width:none !important;width:100% !important;margin:0 !important;} .cv-pin{width:100% !important;max-width:none !important;min-height:0 !important;margin:0 !important;padding:0 !important;border:none !important;box-shadow:none !important;border-radius:0 !important;line-height:1.32 !important;}
-      .cv-pin .cv-head,.cv-pin li,.cv-pin p,.cv-pin div:is([style*="space-between"]),.cv-pin div:is([style*="border:1.5px"],[style*="border: 1.5px"]){break-inside:avoid;page-break-inside:avoid;}
-      .cv-pin div:is([style*="space-between"]) > span:first-child{min-width:0;}
-      .cv-pin span[style*="Space Mono"],.cv-pin span:is([style*="border-radius:4px"],[style*="border-radius: 4px"]){white-space:nowrap;}
-      .cv-pin div:is([style*="space-between"]) > span[style*="Space Mono"]{flex:none;}
-      .cv-pin p[style*="Space Mono"]{line-height:1.5 !important;}
-      .cv-pin div:is([style*="line-height:1.9"],[style*="line-height: 1.9"]){line-height:1.55 !important;}
-      .cv-pin div:is([style*="line-height:1.8"],[style*="line-height: 1.8"]){line-height:1.5 !important;}
-      .cv-pin .cv-grid{gap:24px !important;grid-template-columns:minmax(0,1.6fr) minmax(0,.66fr) !important;}
-      .cv-pin span:is([style*="border-radius:4px"],[style*="border-radius: 4px"]){font-size:9.5px !important;padding:3px 6px !important;}
-      .cv-pin div:is([style*="text-transform:uppercase"],[style*="text-transform: uppercase"]):not(:first-child){margin-top:10px !important;}
-      .cv-pin ul{margin-bottom:3px !important;}}
-    :root{--mono:'Space Mono',monospace;--disp:var(--font-display),Oswald,sans-serif;--rule:2px solid var(--ink);--crease:rgba(27,23,18,.14);--brass-ink:#6B4A0C;--red-ink:#A12C1B;
-      /* Cream paper as before (owner, 2026-11-27: the lighter paper read greenish); near-black ink;
-         --field is the tone outside the column on wide screens: the same cream. */
-      --paper:#F0E6CE;--paper-2:#E7DABB;--ink:#17130E;--ink-soft:#544B3E;--field:#F0E6CE;
-      /* Type scale: body 15.5px at a 1440 viewport, 18px from 2000 up; labels 12.5px -> 14px. */
-      --fs-body:clamp(15.5px,calc(9.07px + .4464vw),18px);
-      --fs-small:calc(var(--fs-body) * .9032);
-      --fs-lead:clamp(17px,calc(9.96px + .4889vw),19.75px);
-      --fs-label:clamp(12px,calc(8.64px + .2679vw),14px);
-      --fs-h3:calc(var(--fs-body) * 1.2903);
-      --fs-h2:calc(var(--fs-body) * 1.4194);
-      --fs-script:calc(var(--fs-body) * 1.4194);
-      --fs-hero:clamp(44px,calc(13.14px + 2.143vw),56px);}
-    @media screen and (max-width:520px){:root{--fs-body:16px;}}
-    /* The CV keeps its earlier inks; only the paper around the sheet follows the page. */
-    #cv{--ink:#1B1712;--ink-soft:#6c6356;--text:#1B1712;--text-dim:#6c6356;--rule:2px solid #1B1712;--brass-ink:#785412;--red-ink:#A83220;}
-    /* The phone mocks keep their original frame ink. */
-    .phone-pair{--ink:#1B1712;}
-    /* Running text stays near 75 characters per line when a column gets wide. */
-    #about p{max-width:34em;}
-    /* The stack tags under PowerliftME are labels: same floor as the other labels. */
-    #work .ih-tag{font-size:var(--fs-label);}
-  </style>
-</helmet>
+<a class="skip" href="#main">Skip to content</a>
+<div class="frame">
 
-<div class="page-frame" style="max-width:1760px;margin:0 auto;padding:16px;display:grid;gap:16px;background:transparent">
-
-<header style="background:var(--paper);border:var(--rule);color:var(--ink)">
-  <nav style="display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px 28px;">
-    <div style="display:flex;align-items:center;gap:16px">
-      <div style="font-family:var(--disp);font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1">DG</div>
-      <div><div style="font-weight:700;font-size:var(--fs-small)">Dmitry Grishchenko</div><div style="font-family:var(--mono);font-size:var(--fs-label);color:var(--ink-soft);white-space:nowrap">Engineer · Optimizer · Powerlifter</div></div>
-    </div>
-    <div style="display:flex;gap:26px;font-size:var(--fs-small);font-weight:500">
-      <a href="#home" onClick="{{ goHome }}">Home</a><a href="#research" onClick="{{ goResearch }}">Research</a>
-    </div>
-    <div style="display:flex;align-items:center;gap:18px">
-      <x-import component-from-global-scope="PowerliftMEIronAmpHearthDesignSystem_c01a24.Button" as="a" variant="secondary" size="sm" href="#cv" onClick="{{ goCv }}" hint-size="auto,34px">CV</x-import>
-    </div>
+<header class="panel top">
+  <a class="brand" href="#home" aria-label="Dmitry Grishchenko, home">
+    <span class="mono-dg" aria-hidden="true">DG</span>
+    <span><span class="nm">Dmitry Grishchenko</span><span class="tg">Engineer · Optimizer · Powerlifter</span></span>
+  </a>
+  <nav class="nav" aria-label="Site">
+    <a href="#home" data-view="home">Home</a>
+    <a href="#research" data-view="research">Research</a>
+    <a class="cvbtn" href="#cv" data-view="cv">CV</a>
   </nav>
 </header>
 
+<main id="main" tabindex="-1">
+
 <!-- ================= HOME ================= -->
-<sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
-<section id="home" data-screen-label="Home" style="background:var(--paper);border:var(--rule);color:var(--ink)">
-
-  <!-- HERO -->
-  <div class="hero" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0;padding:44px 0 0 28px;border-bottom:var(--rule);align-items:stretch;background:var(--paper)">
-    <div style="padding-bottom:44px">
-      <p style="font-size:var(--fs-body);font-weight:600;line-height:1.4;color:var(--ink-2);margin:0 0 18px">SRE &amp; AI engineer.</p>
-      <h1 style="font-size:var(--fs-hero);font-weight:700;line-height:1.08;letter-spacing:-.025em;margin:0 0 20px;max-width:14em;text-wrap:pretty;min-height:2.16em">Formalize the domain. Constrain the system. Then let the model in.</h1>
-      <p style="font-size:var(--fs-lead);font-weight:600;line-height:1.4;color:var(--ink);margin:0 0 14px;max-width:30em">SRE in the agentic world: validators, postmortems and on-call discipline, applied to systems that include agents.</p>
-      <p style="font-size:var(--fs-lead);line-height:1.55;color:var(--ink);margin:0 0 30px;max-width:34em">I build AI systems for domains that resist automation — agents that need less trust, not more. Blind trust in an LLM is <a href="https://www.youtube.com/watch?v=L_WYIui8CAo" target="_blank" rel="noopener" style="border-bottom:1px solid var(--brass)">Morty trusting Rick</a>: fine, right up until the episode turns dark.</p>
-      <div style="display:flex;align-items:center;gap:22px;flex-wrap:wrap">
-        <x-import component-from-global-scope="PowerliftMEIronAmpHearthDesignSystem_c01a24.Button" as="a" variant="primary" href="#work" hint-size="auto,44px">View my work</x-import>
+<div class="view on" id="v-home" data-view-id="home">
+<section class="panel hero" aria-labelledby="h-home">
+  <div class="copy">
+    <p class="role">SRE &amp; AI engineer.</p>
+    <h1 class="hl" id="h-home" tabindex="-1"><span class="ln">Formalize the domain.</span> <span class="ln">Constrain the system.</span> <span class="ln">Then let the model in.</span></h1>
+    <p class="lead rise">SRE in the agentic world: validators, postmortems and on-call discipline, applied to systems that include agents.</p>
+    <p class="lead2 rise">I build AI systems for domains that resist automation — agents that need less trust, not more. Blind trust in an LLM is <a class="link" href="https://www.youtube.com/watch?v=L_WYIui8CAo" target="_blank" rel="noopener">Morty trusting Rick</a>: fine, right up until the episode turns dark.</p>
+    <a class="btn rise" href="#work">View my work</a>
+    <div class="logos rise">
+      <img class="g" src="assets/web/logo-google.png" alt="Google" width="358" height="100">
+      <div class="exes">
+        <span><i>ex-</i><img src="assets/web/logo-yandex.png" alt="Yandex" width="274" height="76"></span>
+        <span><i>ex-</i><img src="assets/web/logo-huawei.png" alt="Huawei" width="218" height="60"></span>
+        <span><i>ex-</i><img class="alt" src="assets/web/logo-altium.png" alt="Altium" width="236" height="56"></span>
+        <span><i>ex-</i><img src="assets/web/logo-citi.png" alt="Citi" width="100" height="60"></span>
       </div>
-      <div style="margin-top:26px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;max-width:34em">
-        <img src="assets/logo-google-2.png" alt="Google" style="height:46px;width:auto;display:block">
-        <div style="display:flex;align-items:center;justify-content:center;gap:8px 22px;flex-wrap:wrap;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--ink-2)">
-          <span style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap"><span style="font-family:'Caveat',cursive;font-size:22px;line-height:1;color:var(--ink-2);transform:rotate(-3deg)">ex-</span><img src="assets/logo-yandex-2.png" alt="Yandex" style="height:17px;width:auto;display:block"></span>
-          <span style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap"><span style="font-family:'Caveat',cursive;font-size:22px;line-height:1;color:var(--ink-2);transform:rotate(-3deg)">ex-</span><img src="assets/logo-huawei-2.png" alt="Huawei" style="height:17px;width:auto;display:block"></span>
-          <span style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap"><span style="font-family:'Caveat',cursive;font-size:22px;line-height:1;color:var(--ink-2);transform:rotate(-3deg)">ex-</span><img src="assets/logo-altium.png" alt="Altium" style="height:15px;width:auto;display:block"></span>
-          <span style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap"><span style="font-family:'Caveat',cursive;font-size:22px;line-height:1;color:var(--ink-2);transform:rotate(-3deg)">ex-</span><img src="assets/logo-citi.png" alt="Citi" style="height:17px;width:auto;display:block"></span>
-        </div>
-        <div style="font-family:'Caveat',cursive;font-size:34px;line-height:1;color:var(--brass-ink);transform:rotate(-2deg);margin-top:2px">Forever Ph.D.</div>
-      </div>
-    </div>
-    <div class="hero-portrait" style="position:relative;min-height:520px;margin-top:-44px;overflow:hidden;background:var(--paper)">
-      <img src="assets/hero-portrait-paper.png" alt="Dmitry Grishchenko" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%">
-      <div style="position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,var(--paper) 0%,rgba(240,230,206,0) 34%),linear-gradient(180deg,var(--paper) 0%,rgba(240,230,206,0) 18%)"></div>
-      <div style="position:absolute;left:0;right:0;height:2px;background:var(--brass);opacity:.55;z-index:2;pointer-events:none;animation:sweep 6s linear infinite"></div>
+      <div class="phd">Forever Ph.D.</div>
     </div>
   </div>
-
-  <!-- TRAJECTORY -->
-  <div id="about" style="padding:30px 28px 34px;border-bottom:var(--rule)">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:22px">
-      <div style="font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.16em;text-transform:uppercase;font-weight:700">Trajectory</div>
-      <div style="font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.1em;color:var(--ink-soft)">TWO ARCS · THE DESK AND THE BAR</div>
-    </div>
-
-    <div style="font-family:'Caveat',cursive;font-size:var(--fs-script);line-height:1;color:var(--brass-ink);margin-bottom:12px;transform:rotate(-1deg);display:inline-block">Arc I · from theory to practice</div>
-    <div class="tl-4" style="position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding-top:22px;margin-bottom:34px">
-      <div style="position:absolute;left:0;right:0;top:6px;height:2px;background:var(--ink)"></div>
-      <div style="position:absolute;right:-2px;top:-2px;font-size:var(--fs-label);line-height:1">▶</div>
-      <div style="position:relative"><span style="position:absolute;top:-21px;left:0;width:12px;height:12px;border:2px solid var(--ink);background:var(--paper)"></span><div style="font-family:var(--mono);font-size:var(--fs-label);color:var(--ink-soft);margin-bottom:6px">OCT 2017 — NOV 2020 · UGA</div><div style="font-family:var(--disp);text-transform:uppercase;font-size:var(--fs-h3);font-weight:700;line-height:.95;margin-bottom:8px">Math optimization</div><p style="margin:0;font-size:var(--fs-body);line-height:1.55;color:var(--ink)">PhD on proximal methods that reduce dimension on their own. Main takeaway: if the math isn't provable, the algorithm may fail somewhere — no matter how many experiments converged.</p></div>
-      <div style="position:relative"><span style="position:absolute;top:-21px;left:0;width:12px;height:12px;border:2px solid var(--ink);background:var(--paper)"></span><div style="font-family:var(--mono);font-size:var(--fs-label);color:var(--ink-soft);margin-bottom:6px">AUG 2020 — NOV 2021 · HUAWEI</div><div style="font-family:var(--disp);text-transform:uppercase;font-size:var(--fs-h3);font-weight:700;line-height:.95;margin-bottom:8px">Applied math → R&amp;D</div><p style="margin:0;font-size:var(--fs-body);line-height:1.55;color:var(--ink)">Tech lead of a PCB-router team built from zero: hiring, delegating, an integer geometry library from scratch. Exact science — no floating-point slack, and every algorithm judged on speed and optimality. Not a high-RPS service; the first time math had a deadline and a team.</p></div>
-      <div style="position:relative"><span style="position:absolute;top:-21px;left:0;width:12px;height:12px;border:2px solid var(--ink);background:var(--paper)"></span><div style="font-family:var(--mono);font-size:var(--fs-label);color:var(--ink-soft);margin-bottom:6px">NOV 2021 — DEC 2022 · YANDEX</div><div style="font-family:var(--disp);text-transform:uppercase;font-size:var(--fs-h3);font-weight:700;line-height:.95;margin-bottom:8px">R&amp;D → users</div><p style="margin:0;font-size:var(--fs-body);line-height:1.55;color:var(--ink)">Driver-position prediction on the road graph — the first thing I built that I could watch working from the back seat. −20% wrong assignments, −15% cancellations. Learned to listen to the business, take their metric and translate it into one the algorithm can optimise — no cost or cancellation counts inside the model.</p></div>
-      <div style="position:relative"><span style="position:absolute;top:-21px;left:0;width:12px;height:12px;border:2px solid var(--ink);background:var(--brass)"></span><div style="font-family:var(--mono);font-size:var(--fs-label);color:var(--brass-ink);margin-bottom:6px">JAN 2023 — NOW · GOOGLE</div><div style="font-family:var(--disp);text-transform:uppercase;font-size:var(--fs-h3);font-weight:700;line-height:.95;margin-bottom:8px">SRE → agents</div><p style="margin:0;font-size:var(--fs-body);line-height:1.55;color:var(--ink)">Automation for reliable resource use across internal services. On-call, incident management, postmortems — failure turns out to be a domain like any other, and it formalizes. Lately that meant making about 2,000 single-homed services multi-homed in two months, shipped as large-scale changes that about ten resource owners signed off — and an AI agent with skills that holds my team's on-call expertise and helps triage incidents. Someone still has to own the outcome.</p></div>
-    </div>
-
-    <div style="font-family:'Caveat',cursive;font-size:var(--fs-script);line-height:1;color:var(--red-ink);margin-bottom:12px;transform:rotate(-1deg);display:inline-block">Arc II · under the bar</div>
-    <div class="tl-3" style="position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding-top:22px">
-      <div style="position:absolute;left:0;right:0;top:6px;height:2px;background:var(--ink)"></div>
-      <div style="position:absolute;right:-2px;top:-2px;font-size:var(--fs-label);line-height:1">▶</div>
-      <div style="position:relative"><span style="position:absolute;top:-21px;left:0;width:12px;height:12px;border:2px solid var(--ink);background:var(--paper)"></span><div style="font-family:var(--mono);font-size:var(--fs-label);color:var(--ink-soft);margin-bottom:6px">2020 — NOW · ATHLETE</div><div style="font-family:var(--disp);text-transform:uppercase;font-size:var(--fs-h3);font-weight:700;line-height:.95;margin-bottom:8px">Trained with a coach</div><p style="margin:0;font-size:var(--fs-body);line-height:1.55;color:var(--ink)">Lifting since 2020, first meet in 2021. Long cycles, slow progress, and the cost of over-reacting to one bad day.</p></div>
-      <div style="position:relative"><span style="position:absolute;top:-21px;left:0;width:12px;height:12px;border:2px solid var(--ink);background:var(--paper)"></span><div style="font-family:var(--mono);font-size:var(--fs-label);color:var(--ink-soft);margin-bottom:6px">2025 — NOW · COACH</div><div style="font-family:var(--disp);text-transform:uppercase;font-size:var(--fs-h3);font-weight:700;line-height:.95;margin-bottom:8px">Trained as a coach</div><p style="margin:0;font-size:var(--fs-body);line-height:1.55;color:var(--ink)">Coaching one athlete since 2025 — competing since the same year. First on my own programmes adapted to his life, then on plans written with ChatGPT from the literature. The real work is the adjusting — his schedule, his sleep, what actually happened in the session, and whether last week's change was the right call.</p></div>
-      <div style="position:relative"><span style="position:absolute;top:-21px;left:0;width:12px;height:12px;border:2px solid var(--ink);background:var(--red)"></span><div style="font-family:var(--mono);font-size:var(--fs-label);color:var(--red-ink);margin-bottom:6px">2026 — NOW · FOUNDER</div><div style="font-family:var(--disp);text-transform:uppercase;font-size:var(--fs-h3);font-weight:700;line-height:.95;margin-bottom:8px">Built the coach</div><p style="margin:0;font-size:var(--fs-body);line-height:1.55;color:var(--ink)">PowerliftME — for people who chase the weight on the bar, not the abs in the mirror. It started as the tool I wanted for coaching: programmes, progression and honest logging, usable with no model installed. In progress: wiring the periodization engine to the live planner, and the plan linter.</p></div>
-    </div>
+  <div class="portrait" id="portrait">
+    <img id="portrait-img" src="assets/web/portrait-1142.jpg" srcset="assets/web/portrait-640.jpg 640w, assets/web/portrait-1142.jpg 1142w" sizes="(max-width: 820px) 100vw, 55vw" alt="Dmitry Grishchenko" width="1142" height="512" fetchpriority="high">
   </div>
-
-  <!-- WORK -->
-  <div id="work" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(500px,1fr));border-bottom:var(--rule)">
-    <div style="padding:26px 28px 30px">
-      <div style="font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.16em;text-transform:uppercase;font-weight:700;margin-bottom:18px">Selected work</div>
-      <div style="display:flex;flex-wrap:wrap;gap:26px;align-items:start">
-        <div class="phone-pair" style="display:flex;gap:12px;align-items:flex-start;flex:none">
-          <div style="flex:none;width:140px;height:290px;padding:6px;background:var(--ink);border-radius:30px;box-shadow:var(--shadow-block), inset 0 0 0 1px rgba(240,230,206,.12);position:relative;">
-            <div style="position:absolute;left:-2px;top:74px;width:2px;height:20px;background:var(--ink);border-radius:1px"></div>
-            <div style="position:absolute;left:-2px;top:104px;width:2px;height:34px;background:var(--ink);border-radius:1px"></div>
-            <div style="position:absolute;right:-2px;top:96px;width:2px;height:48px;background:var(--ink);border-radius:1px"></div>
-            <div style="width:128px;height:278px;border-radius:24px;overflow:hidden;background:#000">
-              <img src="assets/shots/cockpit.png" alt="PowerliftME cockpit — 225 kg on the bar, plates per side, target RPE" style="display:block;width:128px;height:278px;object-fit:cover;object-position:top">
-            </div>
-          </div>
-          <div style="flex:none;width:140px;height:290px;padding:6px;background:var(--ink);border-radius:30px;box-shadow:var(--shadow-block), inset 0 0 0 1px rgba(240,230,206,.12);position:relative;margin-top:18px;">
-            <div style="position:absolute;left:-2px;top:74px;width:2px;height:20px;background:var(--ink);border-radius:1px"></div>
-            <div style="position:absolute;left:-2px;top:104px;width:2px;height:34px;background:var(--ink);border-radius:1px"></div>
-            <div style="position:absolute;right:-2px;top:96px;width:2px;height:48px;background:var(--ink);border-radius:1px"></div>
-            <div style="width:128px;height:278px;border-radius:24px;overflow:hidden;background:#000">
-              <img src="assets/shots/today.png" alt="PowerliftME — Today" style="display:block;width:128px;height:278px;object-fit:cover;object-position:top">
-            </div>
-          </div>
-          <div style="flex:none;width:140px;height:290px;padding:6px;background:var(--ink);border-radius:30px;box-shadow:var(--shadow-block), inset 0 0 0 1px rgba(240,230,206,.12);position:relative;margin-top:36px;">
-            <div style="position:absolute;left:-2px;top:74px;width:2px;height:20px;background:var(--ink);border-radius:1px"></div>
-            <div style="position:absolute;left:-2px;top:104px;width:2px;height:34px;background:var(--ink);border-radius:1px"></div>
-            <div style="position:absolute;right:-2px;top:96px;width:2px;height:48px;background:var(--ink);border-radius:1px"></div>
-            <div style="width:128px;height:278px;border-radius:24px;overflow:hidden;background:#000">
-              <div style="width:402px;height:874px;transform:scale(.3184);transform-origin:top left">
-              <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ true }}" hint-size="402px,874px">
-                <div data-theme="iron" style="background:var(--iron);color:var(--iron-text);height:100%;display:flex;flex-direction:column;font-family:var(--font-text),Archivo,sans-serif">
-                  <div style="padding:70px 22px 14px;border-bottom:1px solid var(--iron-line);display:flex;justify-content:space-between;align-items:baseline"><span style="font-family:var(--disp);text-transform:uppercase;font-size:34px;font-weight:700;line-height:1">Coach</span><span style="font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--sage)">ON-DEVICE</span></div>
-                  <div style="flex:1;padding:22px 20px;display:flex;flex-direction:column;gap:16px;justify-content:flex-end;overflow:hidden">
-                    <sc-for list="{{ chat }}" as="m" hint-placeholder-count="2">
-                      <div style="display:flex;justify-content:{{ m.side }};animation:printin .35s var(--ease) both">
-                        <div style="max-width:82%;padding:16px 20px;font-size:23px;line-height:1.35;border-radius:20px;background:{{ m.bg }};color:{{ m.fg }};border:2px solid {{ m.line }}">{{ m.text }}</div>
-                      </div>
-                    </sc-for>
-                    <sc-if value="{{ chatTyping }}" hint-placeholder-val="{{ false }}"><div style="display:flex"><div style="padding:16px 22px;border-radius:20px;background:var(--iron-card);border:2px solid var(--iron-line);display:flex;gap:8px"><span style="width:9px;height:9px;border-radius:50%;background:var(--iron-dim);animation:pulse 1s ease-in-out infinite"></span><span style="width:9px;height:9px;border-radius:50%;background:var(--iron-dim);animation:pulse 1s ease-in-out .2s infinite"></span><span style="width:9px;height:9px;border-radius:50%;background:var(--iron-dim);animation:pulse 1s ease-in-out .4s infinite"></span></div></div></sc-if>
-                  </div>
-                  <div style="margin:0 20px 60px;border:2px solid var(--iron-line);border-radius:26px;padding:16px 22px;font-size:22px;color:var(--iron-dim)">Tell the coach how today feels…</div>
-                </div>
-              </x-import>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div style="flex:1 1 220px;min-width:0">
-          <div style="font-size:var(--fs-h2);font-weight:700;letter-spacing:-.02em;line-height:1.1">PowerliftME</div>
-          <div style="font-family:var(--mono);font-size:var(--fs-label);color:var(--ink-soft);margin:4px 0 12px">iOS · pre-release</div>
-          <p style="font-size:var(--fs-body);line-height:1.55;color:var(--ink);margin:0 0 14px;max-width:34em">The app's live planner generates sessions and adapts future training from your logs. A separate 16-week periodization engine is implemented and tested, but is not yet integrated with that planner. An on-device model explains values supplied by the app, with output checks for unsupported numbers.</p>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
-            <x-import component-from-global-scope="PowerliftMEIronAmpHearthDesignSystem_c01a24.Tag" size="sm" hint-size="auto,20px">Swift</x-import>
-            <x-import component-from-global-scope="PowerliftMEIronAmpHearthDesignSystem_c01a24.Tag" size="sm" hint-size="auto,20px">MLX · llama.cpp</x-import>
-            <x-import component-from-global-scope="PowerliftMEIronAmpHearthDesignSystem_c01a24.Tag" size="sm" hint-size="auto,20px">Gemma 4</x-import>
-          </div>
-          <a href="https://powerlift.me" target="_blank" rel="noopener" style="font-size:var(--fs-body);font-weight:600">powerlift.me &nbsp;→</a>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- EXPERIENCE + RESEARCH -->
-  <div id="experience" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr))">
-    <a href="#cv" onClick="{{ goCv }}" style="display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:20px 28px;border-right:var(--rule)" style-hover="background:var(--paper-2)">
-      <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
-        <span style="font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.16em;text-transform:uppercase;font-weight:700">Experience</span>
-        <span style="display:inline-flex;align-items:center;background:var(--paper);border:1px solid var(--crease);border-radius:var(--r-sm);padding:3px 8px"><img src="assets/logo-google-2.png" alt="Google" style="height:18px;width:auto;display:block"></span>
-        <span style="display:inline-flex;align-items:center;background:var(--paper);border:1px solid var(--crease);border-radius:var(--r-sm);padding:3px 8px"><img src="assets/logo-yandex-2.png" alt="Yandex" style="height:18px;width:auto;display:block"></span>
-        <span style="display:inline-flex;align-items:center;background:var(--paper);border:1px solid var(--crease);border-radius:var(--r-sm);padding:3px 8px"><img src="assets/logo-huawei-2.png" alt="Huawei" style="height:18px;width:auto;display:block"></span>
-        <span style="display:inline-flex;align-items:center;background:var(--paper);border:1px solid var(--crease);border-radius:var(--r-sm);padding:3px 8px"><img src="assets/logo-altium.png" alt="Altium" style="height:15px;width:auto;display:block"></span>
-        <span style="display:inline-flex;align-items:center;background:var(--paper);border:1px solid var(--crease);border-radius:var(--r-sm);padding:3px 8px"><img src="assets/logo-citi.png" alt="Citi" style="height:18px;width:auto;display:block"></span>
-      </div>
-      <span style="font-size:var(--fs-body);font-weight:600;white-space:nowrap">Full CV, one page A4 &nbsp;→</span>
-    </a>
-    <a href="#research" onClick="{{ goResearch }}" style="display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:20px 28px" style-hover="background:var(--paper-2)">
-      <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
-        <span style="font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.16em;text-transform:uppercase;font-weight:700">Education</span>
-        <span style="display:inline-flex;align-items:center;background:var(--paper);border:1px solid var(--crease);border-radius:var(--r-sm);padding:3px 8px;font-family:var(--mono);font-size:var(--fs-label);font-weight:700;letter-spacing:.08em;white-space:nowrap;line-height:1.6">PhD · UGA · 2020</span>
-        <span style="display:inline-flex;align-items:center;background:var(--paper);border:1px solid var(--crease);border-radius:var(--r-sm);padding:3px 8px;font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.08em;white-space:nowrap;line-height:1.6;color:var(--ink-2)">MSc · BSc · HSE</span>
-      </div>
-      <span style="font-size:var(--fs-body);font-weight:600;white-space:nowrap">Papers, talks, teaching &nbsp;→</span>
-    </a>
-  </div>
-
-  <footer data-theme="iron" style="background:var(--iron);color:var(--iron-text);display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:16px 28px;border-top:var(--rule)">
-    <div style="display:flex;align-items:center;gap:16px"><span style="font-family:var(--disp);font-size:24px;font-weight:700;line-height:1">DG</span><span style="font-size:var(--fs-label);color:var(--iron-dim)">© 2026 Dmitry Grishchenko<br>Munich, Germany<br>Views are my own.</span></div>
-    <div style="display:flex;gap:22px;font-size:var(--fs-small)"><a href="https://scholar.google.com/citations?user=bQCAEVIAAAAJ" target="_blank" rel="noopener">Google Scholar</a><a href="mailto:mgrischenko57@gmail.com">mgrischenko57@gmail.com</a></div>
-    <div style="font-size:var(--fs-label);color:var(--iron-dim);text-align:right;font-style:italic">"Simplicity is prerequisite for reliability."<br><span style="font-style:normal">— Edsger Dijkstra</span></div>
-  </footer>
 </section>
-</sc-if>
 
-<!-- ================= RESEARCH ARCHIVE ================= -->
-<sc-if value="{{ isResearch }}" hint-placeholder-val="{{ false }}">
-<section id="research" data-screen-label="Research archive" style="background:var(--paper-2);border:var(--rule);padding:26px 28px 24px;color:var(--ink)">
-  <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:18px">
+<section class="panel sec" id="about" aria-labelledby="h-traj">
+  <div class="sec-head">
+    <h2 class="kicker" id="h-traj">Trajectory</h2>
+    <div class="kicker-r">TWO ARCS · THE DESK AND THE BAR</div>
+  </div>
+  <p class="arc">Arc I · from theory to practice</p>
+  <ol class="tl four">
+    <li><div class="when">Oct 2017 — Nov 2020 · UGA</div><h3>Math optimization</h3><p>PhD on proximal methods that reduce dimension on their own. Main takeaway: if the math isn't provable, the algorithm may fail somewhere — no matter how many experiments converged.</p></li>
+    <li><div class="when">Aug 2020 — Nov 2021 · Huawei</div><h3>Applied math → R&amp;D</h3><p>Tech lead of a PCB-router team built from zero: hiring, delegating, an integer geometry library from scratch. Exact science — no floating-point slack, and every algorithm judged on speed and optimality. Not a high-RPS service; the first time math had a deadline and a team.</p></li>
+    <li><div class="when">Nov 2021 — Dec 2022 · Yandex</div><h3>R&amp;D → users</h3><p>Driver-position prediction on the road graph — the first thing I built that I could watch working from the back seat. −20% wrong assignments, −15% cancellations. Learned to listen to the business, take their metric and translate it into one the algorithm can optimise — no cost or cancellation counts inside the model.</p></li>
+    <li class="now"><div class="when">Jan 2023 — now · Google</div><h3>SRE → agents</h3><p>Automation for reliable resource use across internal services. On-call, incident management, postmortems — failure turns out to be a domain like any other, and it formalizes. Lately that meant making about 2,000 single-homed services multi-homed in two months, shipped as large-scale changes that about ten resource owners signed off — and an AI agent with skills that holds my team's on-call expertise and helps triage incidents. Someone still has to own the outcome.</p></li>
+  </ol>
+  <p class="arc red">Arc II · under the bar</p>
+  <ol class="tl three">
+    <li><div class="when">2020 — now · Athlete</div><h3>Trained with a coach</h3><p>Lifting since 2020, first meet in 2021. Long cycles, slow progress, and the cost of over-reacting to one bad day.</p></li>
+    <li><div class="when">2025 — now · Coach</div><h3>Trained as a coach</h3><p>Coaching one athlete since 2025 — competing since the same year. First on my own programmes adapted to his life, then on plans written with ChatGPT from the literature. The real work is the adjusting — his schedule, his sleep, what actually happened in the session, and whether last week's change was the right call.</p></li>
+    <li class="mine"><div class="when">2026 — now · Founder</div><h3>Built the coach</h3><p>PowerliftME — for people who chase the weight on the bar, not the abs in the mirror. It started as the tool I wanted for coaching: programmes, progression and honest logging, usable with no model installed. In progress: wiring the periodization engine to the live planner, and the plan linter.</p></li>
+  </ol>
+</section>
+
+<section class="panel work" id="work" aria-labelledby="h-work">
+  <h2 class="kicker" id="h-work" style="margin-bottom:18px">Selected work</h2>
+  <div class="work-row">
+    <div class="phones">
+      <div class="phone rise"><div class="screen"><img src="assets/web/cockpit.jpg" alt="PowerliftME cockpit — 225 kg on the bar, plates per side, target RPE" width="414" height="900" loading="lazy"></div></div>
+      <div class="phone rise"><div class="screen"><img src="assets/web/today.jpg" alt="PowerliftME — Today" width="414" height="900" loading="lazy"></div></div>
+      <div class="phone rise"><div class="screen">
+        <div class="chat" id="chat">
+          <span class="clock" aria-hidden="true">9:41</span>
+          <div class="chat-top"><b>Coach</b><span>ON-DEVICE</span></div>
+          <div class="msgs">
+            <div class="msg me">Slept four hours. Kid was sick. Squat day.</div>
+            <div class="msg">Lighter today. 5×3 at 72% — 100 kg. No guilt.</div>
+            <div class="msg me">Can I push to 105?</div>
+            <div class="msg">Plates make 102.5 or 105. The plan says 100. Take 100 — the next heavy day is Thursday.</div>
+            <div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>
+          </div>
+          <div class="compose">Tell the coach how today feels…</div>
+        </div>
+      </div></div>
+    </div>
+    <div class="work-text">
+      <h3>PowerliftME</h3>
+      <div class="sub">iOS · pre-release</div>
+      <p>The app's live planner generates sessions and adapts future training from your logs. A separate 16-week periodization engine is implemented and tested, but is not yet integrated with that planner. An on-device model explains values supplied by the app, with output checks for unsupported numbers.</p>
+      <ul class="tags"><li>Swift</li><li>MLX · llama.cpp</li><li>Gemma 4</li></ul>
+      <a class="go" href="https://powerlift.me" target="_blank" rel="noopener">powerlift.me &nbsp;<span>→</span></a>
+    </div>
+  </div>
+</section>
+
+<nav class="panel band" id="experience" aria-label="CV and research">
+  <a href="#cv">
+    <span class="chips">
+      <span class="kicker">Experience</span>
+      <span class="chip"><img src="assets/web/logo-google.png" alt="Google" width="64" height="18"></span>
+      <span class="chip"><img src="assets/web/logo-yandex.png" alt="Yandex" width="65" height="18"></span>
+      <span class="chip"><img src="assets/web/logo-huawei.png" alt="Huawei" width="65" height="18"></span>
+      <span class="chip"><img class="alt" src="assets/web/logo-altium.png" alt="Altium" width="63" height="15"></span>
+      <span class="chip"><img src="assets/web/logo-citi.png" alt="Citi" width="30" height="18"></span>
+    </span>
+    <span class="go">Full CV, one page A4 &nbsp;<span>→</span></span>
+  </a>
+  <a href="#research">
+    <span class="chips">
+      <span class="kicker">Education</span>
+      <span class="chip b">PhD · UGA · 2020</span>
+      <span class="chip d">MSc · BSc · HSE</span>
+    </span>
+    <span class="go">Papers, talks, teaching &nbsp;<span>→</span></span>
+  </a>
+</nav>
+</div>
+
+<!-- ================= RESEARCH ================= -->
+<div class="view" id="v-research" data-view-id="research">
+<section class="panel research" aria-labelledby="h-research">
+  <div class="r-head">
     <div>
-      <h2 style="font-family:var(--mono);font-size:calc(var(--fs-h2) * 1.182);font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin:0 0 10px;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px">Research archive</h2>
-      <p style="margin:0;font-size:var(--fs-body);color:var(--ink);max-width:60ch">Peer-reviewed, unlike this website. The optimisation years — where the habit of formalising first comes from.</p>
+      <h1 id="h-research" tabindex="-1">Research archive</h1>
+      <p>Peer-reviewed, unlike this website. The optimisation years — where the habit of formalising first comes from.</p>
     </div>
-    <a href="https://scholar.google.com/citations?user=bQCAEVIAAAAJ" target="_blank" rel="noopener" style="display:grid;grid-template-columns:repeat(3,auto);gap:0 22px;border:1.5px solid var(--ink);background:var(--paper);padding:10px 16px;font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);box-shadow:var(--shadow-block-sm)" style-hover="border-color:var(--brass)">
+    <a class="scholar" href="https://scholar.google.com/citations?user=bQCAEVIAAAAJ" target="_blank" rel="noopener">
       <span>Citations</span><span>h-index</span><span>i10</span>
-      <span style="font-size:var(--fs-h3);color:var(--ink);letter-spacing:0;font-weight:700">173</span><span style="font-size:var(--fs-h3);color:var(--ink);letter-spacing:0;font-weight:700">7</span><span style="font-size:var(--fs-h3);color:var(--ink);letter-spacing:0;font-weight:700">5</span>
-      <span style="grid-column:1 / -1;margin-top:4px;color:var(--brass-ink);letter-spacing:.1em">Google Scholar →</span>
+      <b>173</b><b>7</b><b>5</b>
+      <em>Google Scholar →</em>
     </a>
   </div>
-
-  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;border-bottom:var(--rule);padding-bottom:10px;font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.12em;text-transform:uppercase">
-    <div style="display:flex;gap:26px">
-      <span onClick="{{ tabPapers }}" style="cursor:pointer;padding-bottom:2px;border-bottom:2px solid {{ tabPapersB }};color:{{ tabPapersC }}">Papers</span>
-      <span onClick="{{ tabTalks }}" style="cursor:pointer;padding-bottom:2px;border-bottom:2px solid {{ tabTalksB }};color:{{ tabTalksC }}">Talks</span>
-      <span onClick="{{ tabTeaching }}" style="cursor:pointer;padding-bottom:2px;border-bottom:2px solid {{ tabTeachingB }};color:{{ tabTeachingC }}">Teaching</span>
-    </div>
-    <div style="display:flex;gap:18px"><span style="white-space:nowrap">{{ holding }}</span><span style="white-space:nowrap;color:var(--brass-ink)">{{ utc }} LOCAL</span></div>
+<!-- RESEARCH:START (generated by tools/render-research.mjs from research.js; edit research.js, then rerun) -->
+  <div class="tabs" role="tablist" aria-label="Archive">
+    <button role="tab" id="t-papers" aria-controls="p-papers" aria-selected="true">Papers</button>
+    <button role="tab" id="t-talks" aria-controls="p-talks" aria-selected="false" tabindex="-1">Talks</button>
+    <button role="tab" id="t-teaching" aria-controls="p-teaching" aria-selected="false" tabindex="-1">Teaching</button>
   </div>
-
-  <sc-if value="{{ isPapers }}" hint-placeholder-val="{{ true }}">
-  <div style="display:flex;gap:8px;flex-wrap:wrap;padding:12px 0 4px;font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.08em">
-    <sc-for list="{{ topics }}" as="t" hint-placeholder-count="6"><span onClick="{{ t.pick }}" style="cursor:pointer;border:1px solid {{ t.border }};background:{{ t.bg }};color:{{ t.color }};padding:3px 10px;text-transform:uppercase;white-space:nowrap">{{ t.name }} <span style="opacity:.8">{{ t.n }}</span></span></sc-for>
+  <div class="tabpanel" role="tabpanel" id="p-papers" aria-labelledby="t-papers">
+    <div class="topics" aria-label="Filter by topic"><button type="button" data-topic="all" aria-pressed="true">all <span style="opacity:.8">9</span></button><button type="button" data-topic="sparsity" aria-pressed="false">sparsity <span style="opacity:.8">2</span></button><button type="button" data-topic="distributed" aria-pressed="false">distributed <span style="opacity:.8">2</span></button><button type="button" data-topic="acceleration" aria-pressed="false">acceleration <span style="opacity:.8">1</span></button><button type="button" data-topic="stochastic programming" aria-pressed="false">stochastic programming <span style="opacity:.8">1</span></button><button type="button" data-topic="gossip &amp; privacy" aria-pressed="false">gossip &amp; privacy <span style="opacity:.8">2</span></button><button type="button" data-topic="geometry" aria-pressed="false">geometry <span style="opacity:.8">1</span></button><span class="sr-only" id="papers-count" aria-live="polite"></span></div>
+    <ol class="plist">
+    <li data-topic="sparsity">
+      <div class="paper-row">
+        <div class="pid">R-001</div>
+        <div>
+          <div class="pt">Proximal gradient methods with adaptive subspace sampling</div>
+          <div class="pa">D. Grishchenko, F. Iutzeler, J. Malick</div>
+          <div class="pv">Mathematics of Operations Research 46(4), 1303–1323</div>
+          <div class="pmeta"><span>2021</span><span class="topic">sparsity</span><span><a href="https://pubsonline.informs.org/doi/abs/10.1287/moor.2020.1092" target="_blank" rel="noopener">DOI</a> · <a href="https://grishchenko.org/files/AdaptiveSubspace.pdf">PDF</a></span></div>
+          <details class="more"><summary>Note</summary><div class="body">The thesis result that made it into a journal: a random subspace method whose sampling adapts to the structure it identifies on the fly.<div class="kw">nonsmooth composite optimization · proximal gradient · randomized subspace descent · support identification · ℓ1 regularization</div></div></details>
+        </div>
+        <div class="pcite"><b>24</b>cited</div>
+      </div>
+    </li>
+    <li data-topic="distributed">
+      <div class="paper-row">
+        <div class="pid">R-002</div>
+        <div>
+          <div class="pt">Distributed learning with sparse communications by identification</div>
+          <div class="pa">D. Grishchenko, F. Iutzeler, J. Malick, M.-R. Amini</div>
+          <div class="pv">SIAM Journal on Mathematics of Data Science 3(2), 715–735</div>
+          <div class="pmeta"><span>2021</span><span class="topic">distributed</span><span><a href="https://epubs.siam.org/doi/10.1137/20M1347772" target="_blank" rel="noopener">DOI</a> · <a href="https://arxiv.org/pdf/1812.03871.pdf" target="_blank" rel="noopener">PDF</a></span></div>
+          <details class="more"><summary>Note</summary><div class="body">Workers send only the coordinates that matter — identified, not guessed — and the method still converges.<div class="kw">distributed learning · asynchronous updates · sparse communications · identification · proximal methods</div></div></details>
+        </div>
+        <div class="pcite"><b>7</b>cited</div>
+      </div>
+    </li>
+    <li data-topic="acceleration">
+      <div class="paper-row">
+        <div class="pid">R-003</div>
+        <div>
+          <div class="pt">Adaptive catalyst for smooth convex optimization</div>
+          <div class="pa">A. Ivanova, D. Pasechnyuk, D. Grishchenko, E. Shulgin, A. Gasnikov, V. Spokoiny</div>
+          <div class="pv">Optimization and Applications (OPTIMA), 20–37</div>
+          <div class="pmeta"><span>2021</span><span class="topic">acceleration</span><span><a href="https://arxiv.org/abs/1911.11271" target="_blank" rel="noopener">Proc.</a> · <a href="https://arxiv.org/pdf/1911.11271.pdf" target="_blank" rel="noopener">PDF</a></span></div>
+          <details class="more"><summary>Note</summary><div class="body">A generic envelope that accelerates almost any non-accelerated method without knowing its constants.<div class="kw">Catalyst envelope · smooth convex optimization · adaptive methods · inexact proximal point · universal acceleration</div></div></details>
+        </div>
+        <div class="pcite"><b>41</b>cited</div>
+      </div>
+    </li>
+    <li data-topic="stochastic programming">
+      <div class="paper-row">
+        <div class="pid">R-004</div>
+        <div>
+          <div class="pt">Randomized progressive hedging methods for multi-stage stochastic programming</div>
+          <div class="pa">G. Bareilles, Y. Laguel, D. Grishchenko, F. Iutzeler, J. Malick</div>
+          <div class="pv">Annals of Operations Research 295(2), 535–560</div>
+          <div class="pmeta"><span>2020</span><span class="topic">stochastic programming</span><span><a href="https://link.springer.com/article/10.1007/s10479-020-03811-5" target="_blank" rel="noopener">DOI</a> · <a href="https://hal.archives-ouvertes.fr/hal-02946615/document" target="_blank" rel="noopener">PDF</a></span></div>
+          <details class="more"><summary>Note</summary><div class="body">Progressive Hedging, but you only touch a random subset of scenarios per iteration. Most cited.<div class="kw">multistage stochastic programming · progressive hedging · scenario decomposition · randomized operator splitting · asynchronous variants</div></div></details>
+        </div>
+        <div class="pcite"><b>43</b>cited</div>
+      </div>
+    </li>
+    <li data-topic="distributed">
+      <div class="paper-row">
+        <div class="pid">R-005</div>
+        <div>
+          <div class="pt">Sparse asynchronous distributed learning</div>
+          <div class="pa">D. Grishchenko, F. Iutzeler, M.-R. Amini</div>
+          <div class="pv">ICONIP 2020, Springer LNCS, 429–438</div>
+          <div class="pmeta"><span>2020</span><span class="topic">distributed</span><span><a href="https://link.springer.com/chapter/10.1007/978-3-030-63823-8_50" target="_blank" rel="noopener">Proc.</a></span></div>
+          <details class="more"><summary>Note</summary><div class="body">Asynchronous workers, sparse updates, no waiting — the practical version of R-002.<div class="kw">asynchronous distributed learning · sparse communications · delay tolerance · parameter server</div></div></details>
+        </div>
+        <div class="pcite"><b>—</b>cited</div>
+      </div>
+    </li>
+    <li data-topic="gossip &amp; privacy">
+      <div class="paper-row">
+        <div class="pid">R-006</div>
+        <div>
+          <div class="pt">A privacy preserving randomized gossip algorithm via controlled noise insertion</div>
+          <div class="pa">F. Hanzely, J. Konečný, N. Loizou, P. Richtárik, D. Grishchenko</div>
+          <div class="pv">arXiv:1901.09367</div>
+          <div class="pmeta"><span>2019</span><span class="topic">gossip &amp; privacy</span><span><a href="https://arxiv.org/abs/1901.09367" target="_blank" rel="noopener">arXiv</a> · <a href="https://arxiv.org/pdf/1901.09367.pdf" target="_blank" rel="noopener">PDF</a></span></div>
+          <details class="more"><summary>Note</summary><div class="body">Average a value across a network without any node learning its neighbours’ inputs.<div class="kw">average consensus · gossip algorithms · controlled noise insertion · decentralized networks</div></div></details>
+        </div>
+        <div class="pcite"><b>9</b>cited</div>
+      </div>
+    </li>
+    <li data-topic="gossip &amp; privacy">
+      <div class="paper-row">
+        <div class="pid">R-007</div>
+        <div>
+          <div class="pt">Privacy preserving randomized gossip algorithms</div>
+          <div class="pa">F. Hanzely, J. Konečný, N. Loizou, P. Richtárik, D. Grishchenko</div>
+          <div class="pv">arXiv:1706.07636</div>
+          <div class="pmeta"><span>2017</span><span class="topic">gossip &amp; privacy</span><span><a href="https://arxiv.org/abs/1706.07636" target="_blank" rel="noopener">arXiv</a> · <a href="https://arxiv.org/pdf/1706.07636.pdf" target="_blank" rel="noopener">PDF</a></span></div>
+          <details class="more"><summary>Note</summary><div class="body">KAUST collaboration, master’s year. Three gossip protocols with privacy by construction.<div class="kw">average consensus · gossip algorithms · binary oracle · privacy by randomization</div></div></details>
+        </div>
+        <div class="pcite"><b>22</b>cited</div>
+      </div>
+    </li>
+    <li data-topic="geometry">
+      <div class="paper-row">
+        <div class="pid">R-008</div>
+        <div>
+          <div class="pt">Оригами, или что можно получить с помощью складывания листа бумаги</div>
+          <div class="pa">Д. И. Грищенко</div>
+          <div class="pv">Математическое просвещение 17, 68–87</div>
+          <div class="pmeta"><span>2013</span><span class="topic">geometry</span><span><a href="https://www.mathnet.ru/php/archive.phtml?wshow=paper&amp;jrnid=mp&amp;paperid=750" target="_blank" rel="noopener">DOI</a></span></div>
+          <details class="more"><summary>Note</summary><div class="body">First paper, first year of university: what you can and cannot construct by folding paper.<div class="kw">paper folding · geometric constructions · Huzita–Justin axioms · cubic equations by folding · angle trisection</div></div></details>
+        </div>
+        <div class="pcite"><b>7</b>cited</div>
+      </div>
+    </li>
+    <li data-topic="sparsity">
+      <div class="paper-row">
+        <div class="pid">T-001</div>
+        <div>
+          <div class="pt">Proximal optimization with automatic dimension reduction for large-scale learning</div>
+          <div class="pa">D. Grishchenko — PhD dissertation</div>
+          <div class="pv">Université Grenoble Alpes · defended 3 Nov 2020</div>
+          <div class="pmeta"><span>2020</span><span class="topic">sparsity</span><span><a href="https://theses.hal.science/tel-03102734" target="_blank" rel="noopener">HAL</a></span></div>
+          <details class="more"><summary>Note</summary><div class="body">Supervised by Franck Iutzeler, Jérôme Malick and Massih-Reza Amini. Everything above from 2018–2021 is in here.<div class="kw">proximal methods · structure identification · automatic dimension reduction · distributed learning · large-scale ML</div></div></details>
+        </div>
+        <div class="pcite"><b>—</b>cited</div>
+      </div>
+    </li>
+    </ol>
   </div>
-  <table style="width:100%;border-collapse:collapse;font-size:var(--fs-body);margin-top:8px">
-    <thead><tr style="font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.1em;text-transform:uppercase">
-      <th style="text-align:left;border:1px solid var(--ink);padding:9px 11px;font-weight:400">ID</th><th style="text-align:left;border:1px solid var(--ink);padding:9px 11px;font-weight:400">Title</th><th style="text-align:left;border:1px solid var(--ink);padding:9px 11px;font-weight:400">Year</th><th style="text-align:left;border:1px solid var(--ink);padding:9px 11px;font-weight:400">Venue</th><th style="text-align:left;border:1px solid var(--ink);padding:9px 11px;font-weight:400">Topic</th><th style="text-align:right;border:1px solid var(--ink);padding:9px 11px;font-weight:400">Cited</th><th style="text-align:left;border:1px solid var(--ink);padding:9px 11px;font-weight:400">Link</th>
-    </tr></thead>
-    <tbody>
-      <sc-for list="{{ papers }}" as="p" hint-placeholder-count="6">
-        <tr onMouseEnter="{{ p.sel }}" style="background:{{ p.bg }}" style-hover="background:var(--paper-card)">
-          <td style="border:1px solid var(--ink);padding:9px 11px;font-family:var(--mono);font-size:var(--fs-label);white-space:nowrap">{{ p.id }}</td>
-          <td style="border:1px solid var(--ink);padding:9px 11px"><span style="font-weight:600">{{ p.title }}</span><br><span style="font-size:var(--fs-label);color:var(--ink-soft)">{{ p.authors }}</span></td>
-          <td style="border:1px solid var(--ink);padding:9px 11px;font-family:var(--mono);font-size:var(--fs-label)">{{ p.year }}</td>
-          <td style="border:1px solid var(--ink);padding:9px 11px;font-size:var(--fs-body)">{{ p.venue }}</td>
-          <td style="border:1px solid var(--ink);padding:9px 11px;font-family:var(--mono);font-size:var(--fs-label);text-transform:uppercase;white-space:nowrap">{{ p.topic }}</td>
-          <td style="border:1px solid var(--ink);padding:9px 11px;font-family:var(--mono);font-size:var(--fs-label);text-align:right">{{ p.citedText }}</td>
-          <td style="border:1px solid var(--ink);padding:9px 11px;font-family:var(--mono);font-size:var(--fs-label);white-space:nowrap"><a href="{{ p.url }}" target="_blank" rel="noopener" style="border-bottom:1.5px solid var(--brass)">{{ p.linkLabel }}</a><sc-if value="{{ p.hasPdf }}" hint-placeholder-val="{{ false }}"> · <a href="{{ p.pdf }}" target="_blank" rel="noopener" style="border-bottom:1.5px solid var(--brass)">PDF</a></sc-if></td>
-        </tr>
-      </sc-for>
-    </tbody>
-  </table>
-  <div style="border:1.5px solid var(--ink);background:var(--paper);padding:14px 16px;margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px">
-    <div><div style="font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px">Record</div><div style="font-size:var(--fs-body);font-weight:700;line-height:1.35">{{ recTitle }}</div></div>
-    <div><div style="font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px">Venue</div><div style="font-size:var(--fs-body)">{{ recVenue }}</div></div>
-    <div><div style="font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px">Note</div><div style="font-size:var(--fs-body);color:var(--ink)">{{ recNote }}</div></div>
-    <div><div style="font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:6px">Keywords</div><div style="font-family:var(--mono);font-size:var(--fs-label);line-height:1.7;color:var(--ink-2)">{{ recKeywords }}</div></div>
+  <div class="tabpanel" role="tabpanel" id="p-talks" aria-labelledby="t-talks" hidden>
+    <ol class="plist">
+    <li><div class="trow"><div class="d">Jul 2021</div><div><div class="t">Proximal gradient methods with adaptive subspace sampling</div><div class="w">MOTOR 2021 · online</div></div><div class="m"><a href="https://grishchenko.org/talk/motor2021/">Talk page</a></div></div></li>
+    <li><div class="trow"><div class="d">Nov 2020</div><div><div class="t">Sparse asynchronous distributed learning</div><div class="w">ICONIP 2020 · online</div></div><div class="m"><a href="https://grishchenko.org/talk/iconip2020/">Talk page</a></div></div></li>
+    <li><div class="trow"><div class="d">Aug 2019</div><div><div class="t">Identification-based first-order algorithms for distributed learning</div><div class="w">ICCOPT 2019 · Berlin</div></div><div class="m"><a href="https://grishchenko.org/talk/iccopt2019/">Talk page</a></div></div></li>
+    <li><div class="trow"><div class="d">Jul 2019</div><div><div class="t">Distributed first-order optimization with tamed communications</div><div class="w">SPARS 2019 · Toulouse</div></div><div class="m"><a href="https://grishchenko.org/talk/spars2019/">Poster</a></div></div></li>
+    <li><div class="trow"><div class="d">Apr 2019</div><div><div class="t">Identify and sparsify: distributed optimization with asynchronous moderate communications</div><div class="w">DAO 2019 · Grenoble</div></div><div class="m"><a href="https://grishchenko.org/talk/dao2019/">Talk page</a></div></div></li>
+    <li><div class="trow"><div class="d">Mar 2019</div><div><div class="t">Identify and sparsify: distributed optimization with asynchronous moderate communications</div><div class="w">Optimization &amp; Learning 2019 · poster</div></div><div class="m"><a href="https://grishchenko.org/talk/osl2019/">Poster</a></div></div></li>
+    <li><div class="trow"><div class="d">Jul 2018</div><div><div class="t">Distributed optimization with sparse communications and structure identification</div><div class="w">ISMP 2018 · Bordeaux</div></div><div class="m"><a href="https://grishchenko.org/talk/ismp2018/">Talk page</a></div></div></li>
+    <li><div class="trow"><div class="d">Jun 2018</div><div><div class="t">Distributed optimization with sparse communications and structure identification</div><div class="w">Grenoble Optimization Days 2018</div></div><div class="m"><a href="https://grishchenko.org/talk/grenobleoptdays2018/">Talk page</a></div></div></li>
+    <li><div class="trow"><div class="d">Mar 2018</div><div><div class="t">Distributed optimization with sparse communications</div><div class="w">SMAI-MODE 2018</div></div><div class="m"><a href="https://grishchenko.org/talk/smai-mode/">Talk page</a></div></div></li>
+    <li><div class="trow"><div class="d">Nov 2016</div><div><div class="t">Minimal mutual information model via dual regularization and an ellipsoid method with inexact oracle</div><div class="w">MIPT 59th conference · Moscow</div></div><div class="m"><a href="https://grishchenko.org/talk/mipt59/">Talk page</a></div></div></li>
+    </ol>
+    <p class="note">Links go to the talk pages of the 2016–2021 site (abstracts, dates, venues).</p>
   </div>
-  </sc-if>
-
-  <sc-if value="{{ isTalks }}" hint-placeholder-val="{{ false }}">
-  <table style="width:100%;border-collapse:collapse;font-size:var(--fs-body);margin-top:14px">
-    <thead><tr style="font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.1em;text-transform:uppercase">
-      <th style="text-align:left;border:1px solid var(--ink);padding:9px 11px;font-weight:400">Date</th><th style="text-align:left;border:1px solid var(--ink);padding:9px 11px;font-weight:400">Talk</th><th style="text-align:left;border:1px solid var(--ink);padding:9px 11px;font-weight:400">Where</th><th style="text-align:left;border:1px solid var(--ink);padding:9px 11px;font-weight:400">Material</th>
-    </tr></thead>
-    <tbody>
-      <sc-for list="{{ talks }}" as="t" hint-placeholder-count="5">
-        <tr style-hover="background:var(--paper-card)">
-          <td style="border:1px solid var(--ink);padding:9px 11px;font-family:var(--mono);font-size:var(--fs-label);white-space:nowrap">{{ t.date }}</td>
-          <td style="border:1px solid var(--ink);padding:9px 11px;font-weight:600">{{ t.title }}</td>
-          <td style="border:1px solid var(--ink);padding:9px 11px;font-size:var(--fs-body)">{{ t.where }}</td>
-          <td style="border:1px solid var(--ink);padding:9px 11px;font-family:var(--mono);font-size:var(--fs-label);white-space:nowrap"><a href="{{ t.slides }}" target="_blank" rel="noopener" style="border-bottom:1.5px solid var(--brass)">{{ t.slidesLabel }}</a><sc-if value="{{ t.hasVideo }}" hint-placeholder-val="{{ false }}"> · <a href="{{ t.video }}" target="_blank" rel="noopener" style="border-bottom:1.5px solid var(--brass)">Video</a></sc-if></td>
-        </tr>
-      </sc-for>
-    </tbody>
-  </table>
-  <p style="margin:14px 0 0;font-size:var(--fs-label);color:var(--ink-soft);font-family:var(--mono);letter-spacing:.04em">Links go to the talk pages of the 2016–2021 site (abstracts, dates, venues). Slide PDFs were never committed to the repo — they return once the files are added to /files/.</p>
-  </sc-if>
-
-  <sc-if value="{{ isTeaching }}" hint-placeholder-val="{{ false }}">
-  <table style="width:100%;border-collapse:collapse;font-size:var(--fs-body);margin-top:14px">
-    <thead><tr style="font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.1em;text-transform:uppercase">
-      <th style="text-align:left;border:1px solid var(--ink);padding:9px 11px;font-weight:400">Years</th><th style="text-align:left;border:1px solid var(--ink);padding:9px 11px;font-weight:400">Course</th><th style="text-align:left;border:1px solid var(--ink);padding:9px 11px;font-weight:400">Where</th><th style="text-align:left;border:1px solid var(--ink);padding:9px 11px;font-weight:400">What</th><th style="text-align:left;border:1px solid var(--ink);padding:9px 11px;font-weight:400">Materials</th>
-    </tr></thead>
-    <tbody>
-      <sc-for list="{{ teaching }}" as="c" hint-placeholder-count="7">
-        <tr style-hover="background:var(--paper-card)">
-          <td style="border:1px solid var(--ink);padding:9px 11px;font-family:var(--mono);font-size:var(--fs-label);white-space:nowrap">{{ c.years }}</td>
-          <td style="border:1px solid var(--ink);padding:9px 11px;font-weight:600">{{ c.course }}</td>
-          <td style="border:1px solid var(--ink);padding:9px 11px;font-size:var(--fs-body)">{{ c.where }}</td>
-          <td style="border:1px solid var(--ink);padding:9px 11px;font-size:var(--fs-body);color:var(--ink)">{{ c.what }}</td>
-          <td style="border:1px solid var(--ink);padding:9px 11px;font-family:var(--mono);font-size:var(--fs-label);white-space:nowrap"><sc-if value="{{ c.hasUrl }}" hint-placeholder-val="{{ false }}"><a href="{{ c.url }}" target="_blank" rel="noopener" style="border-bottom:1.5px solid var(--brass)">Course page</a></sc-if><sc-if value="{{ c.noUrl }}" hint-placeholder-val="{{ false }}"><span style="color:var(--ink-soft)">—</span></sc-if></td>
-        </tr>
-      </sc-for>
-    </tbody>
-  </table>
-  <p style="margin:14px 0 0;font-size:var(--fs-body);color:var(--ink);max-width:62ch">Three years as a teaching assistant at UGA: numerical optimisation, convex and distributed optimisation, and the pre-MSc refresher. Before that, calculus at HSE and five years grading the Tournament of Towns.</p>
-  </sc-if>
-
-  <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:18px;font-family:var(--mono);font-size:var(--fs-label);letter-spacing:.1em;text-transform:uppercase;line-height:1.7">
-    <div>Custodian: D. Grishchenko<br>Institute: Université Grenoble Alpes</div>
-    <div style="text-align:right">Interests<br><span style="color:var(--ink-2)">optimization · sparsification · distributed algorithms</span></div>
+  <div class="tabpanel" role="tabpanel" id="p-teaching" aria-labelledby="t-teaching" hidden>
+    <ol class="plist">
+    <li><div class="trow"><div class="d">2019–20</div><div><div class="t">Optimisation Numérique</div><div class="w">Université Grenoble Alpes · Numerical optimization — theory and implementation</div></div><div class="m"><a href="https://grishchenko.org/project/numerical-optimization-2020/">Course page</a></div></div></li>
+    <li><div class="trow"><div class="d">2019</div><div><div class="t">Refresher: Numerical Matrix Analysis and Optimization</div><div class="w">Université Grenoble Alpes · Short intensive before the MSc year</div></div><div class="m"><a href="https://grishchenko.org/project/refresher2019/">Course page</a></div></div></li>
+    <li><div class="trow"><div class="d">2018–19</div><div><div class="t">Optimisation Numérique</div><div class="w">Université Grenoble Alpes · Numerical optimization — theory and implementation</div></div><div class="m"><a href="https://grishchenko.org/project/numerical-optimization-2019/">Course page</a></div></div></li>
+    <li><div class="trow"><div class="d">2018–19</div><div><div class="t">Convex and Distributed Optimization</div><div class="w">Université Grenoble Alpes · Incremental &amp; stochastic methods, Spark, distributed optimization</div></div><div class="m"><a href="https://grishchenko.org/project/cdo2018/">Course page</a></div></div></li>
+    <li><div class="trow"><div class="d">2018</div><div><div class="t">Refresher: Numerical Matrix Analysis and Optimization</div><div class="w">Université Grenoble Alpes · Short intensive before the MSc year</div></div><div class="m"><a href="https://grishchenko.org/project/refresher2018/">Course page</a></div></div></li>
+    <li><div class="trow"><div class="d">2013–15</div><div><div class="t">Calculus</div><div class="w">Higher School of Economics, Moscow · Teaching assistant</div></div><div class="m"><span style="color:var(--ink-soft)">—</span></div></div></li>
+    <li><div class="trow"><div class="d">2011–15</div><div><div class="t">Tournament of Towns</div><div class="w">International Mathematical Tournament of Towns · Olympiad grader</div></div><div class="m"><a href="https://www.turgor.ru/en/index.php" target="_blank" rel="noopener">Course page</a></div></div></li>
+    </ol>
+    <p class="teach-p">Three years as a teaching assistant at UGA: numerical optimisation, convex and distributed optimisation, and the pre-MSc refresher. Before that, calculus at HSE and five years grading the Tournament of Towns.</p>
   </div>
+<!-- RESEARCH:END -->
+  <div class="interests"><div>Interests<br><span>optimization · sparsification · distributed algorithms</span></div></div>
 </section>
-</sc-if>
+</div>
 
 <!-- ================= CV ================= -->
-  <sc-if value="{{ isCv }}" hint-placeholder-val="{{ false }}">
-<section id="cv" data-screen-label="CV" class="cv-page" style="background:var(--paper);border:var(--rule);color:var(--ink)">
-  <div style="max-width:1000px;margin:0 auto;padding:44px 40px 72px">
-    <div class="no-print" style="display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:22px">
+<div class="view" id="v-cv" data-view-id="cv">
+<section class="panel cv-page" aria-labelledby="h-cv">
+  <div class="cv-wrap">
+    <div class="cv-intro">
       <div style="flex:1 1 300px;min-width:0">
-        <h1 style="font-family:var(--font-display);text-transform:uppercase;font-size:40px;line-height:0.95;font-weight:700;letter-spacing:-.01em;margin:0 0 6px">CV</h1>
-        <p style="margin:0;font-size:15px;color:var(--text-dim)">One page, A4. This is the print layout — the PDF is the same file. On a phone use <b>Print</b>, then <b>Save as PDF</b>; the browser's <i>Share &rarr; PDF</i> captures the screen instead, chrome and all.</p>
+        <h1 id="h-cv" tabindex="-1">CV</h1>
+        <p>One page, A4. This is the print layout — the PDF is the same file. On a phone use <b>Print</b>, then <b>Save as PDF</b>; the browser's <i>Share &rarr; PDF</i> captures the screen instead, chrome and all.</p>
       </div>
-      <x-import component-from-global-scope="PowerliftMEIronAmpHearthDesignSystem_c01a24.Button" as="a" variant="primary" href="#cv" onClick="{{ printCv }}" style="flex:0 0 auto" hint-size="auto,44px">Print → Save as PDF</x-import>
+      <button class="btn" type="button" id="print">Print → Save as PDF</button>
     </div>
-    <div class="cv-pin" style="background:#FFF;color:#1B1712;border:1px solid #E8E4DC;border-radius:var(--r-sm);box-shadow:var(--shadow-soft);width:794px;max-width:100%;margin:0 auto;padding:34px 42px 30px;font-size:12px;line-height:1.42">
-      <div class="cv-head" style="display:flex;justify-content:space-between;gap:24px;align-items:flex-start;border-bottom:2px solid var(--text);padding-bottom:14px">
+<!-- CV:START -->
+<div class="cv-pin" style="background:#FFF;color:#1B1712;border:1px solid #E8E4DC;border-radius:var(--r-sm);box-shadow:var(--shadow-soft);width:794px;max-width:100%;margin:0 auto;padding:34px 42px 30px;font-size:12px;line-height:1.42">
+      <div class="cv-head" style="display:flex;flex-direction:column;gap:6px;border-bottom:2px solid var(--text);padding-bottom:12px">
         <div>
           <div style="font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1">Dmitry Grishchenko</div>
-          <div style="font-size:14px;font-weight:600;margin-top:5px">Software engineer · 4 years of production C++ · SWE-SRE at Google since 2023 · PhD in optimization</div>
+          <div class="cv-tagline" style="font-size:13px;font-weight:600;margin-top:5px;white-space:nowrap">Software engineer · SWE-SRE at Google since 2023 · PhD in optimization</div>
         </div>
-        <div style="font-family:'Space Mono',monospace;font-size:10.5px;color:var(--text-dim);text-align:right;line-height:1.8">
-          Munich, Germany<br>
-          <a href="mailto:mgrischenko57@gmail.com">mgrischenko57@gmail.com</a><br>
-          <a href="https://grishchenko.org" target="_blank" rel="noopener">grishchenko.org</a><br>
+        <div class="cv-contact" style="font-family:'Space Mono',monospace;font-size:10.5px;color:var(--text-dim);line-height:1.6;display:flex;flex-wrap:wrap;gap:0 18px">
+          <span>Munich, Germany</span>
+          <a href="mailto:mgrischenko57@gmail.com">mgrischenko57@gmail.com</a>
+          <a href="https://grishchenko.org" target="_blank" rel="noopener">grishchenko.org</a>
           <a href="https://scholar.google.com/citations?user=bQCAEVIAAAAJ" target="_blank" rel="noopener">Google Scholar</a>
         </div>
       </div>
@@ -491,24 +688,24 @@
             <div style="font-family:'Space Mono',monospace;font-size:10.5px;line-height:1.9"><a href="https://powerlift.me" target="_blank" rel="noopener">powerlift.me</a><br><a href="https://scholar.google.com/citations?user=bQCAEVIAAAAJ" target="_blank" rel="noopener">Scholar</a></div>
           </div>
           <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--hairline);padding-bottom:4px;margin-bottom:7px">Skills</div>
-          <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:16px">
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">C++</span>
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">Python</span>
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">Go</span>
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">distributed and high-load systems</span>
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">unit and integration testing</span>
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">large-scale changes</span>
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">production A/B testing</span>
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">computational geometry</span>
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">convex optimization</span>
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">graph algorithms</span>
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">LLM agents, agent skills, MCP</span>
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">evaluation harnesses</span>
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">guardrails</span>
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">on-device inference</span>
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">SLI/SLO</span>
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">monitoring and alerts</span>
-            <span style="font-family:'Space Mono',monospace;font-size:10px;border:1px solid var(--hairline);border-radius:4px;padding:3px 7px;color:var(--text2)">incident response, on call</span>
+          <div class="cv-skills" style="font-size:11.5px;line-height:1.5;color:var(--text2);margin-bottom:16px">
+            <span>C++</span>
+            <span>Python</span>
+            <span>Go</span>
+            <span>distributed and high-load systems</span>
+            <span>unit and integration testing</span>
+            <span>large-scale changes</span>
+            <span>production A/B testing</span>
+            <span>computational geometry</span>
+            <span>convex optimization</span>
+            <span>graph algorithms</span>
+            <span>LLM agents, agent skills, MCP</span>
+            <span>evaluation harnesses</span>
+            <span>guardrails</span>
+            <span>on-device inference</span>
+            <span>SLI/SLO</span>
+            <span>monitoring and alerts</span>
+            <span>incident response, on call</span>
           </div>
           <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--hairline);padding-bottom:4px;margin-bottom:7px">Education</div>
           <p style="margin:0 0 5px;font-size:11.5px;color:var(--text2)"><b>PhD, applied mathematics</b> — Université Grenoble Alpes, 2020</p>
@@ -519,96 +716,26 @@
           <div style="display:flex;justify-content:space-between;font-size:11.5px;padding:2px 0;border-bottom:1px dotted var(--hairline)"><span>English</span><span style="color:var(--text-dim)">fluent</span></div>
           <div style="display:flex;justify-content:space-between;gap:10px;font-size:11.5px;padding:2px 0;margin-bottom:16px"><span style="flex:none">German</span><span style="color:var(--text-dim);text-align:right">B1</span></div>
           <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--hairline);padding-bottom:4px;margin-bottom:7px">Also</div>
-          <p style="margin:0;font-family:'Space Mono',monospace;font-size:10.5px;line-height:1.9;color:var(--text2)">Competing powerlifter &amp; coach<br><a href="https://worldpuzzle.org" target="_blank" rel="noopener" style="border-bottom:1px solid var(--hairline)">World Puzzle Championship</a> — Russia first team when I can make the trip<br>Codeforces Candidate Master, earned pre-AI</p>
+          <p style="margin:0;font-size:11.5px;line-height:1.55;color:var(--text2)">Competing powerlifter &amp; coach<br><a href="https://worldpuzzle.org" target="_blank" rel="noopener" style="border-bottom:1px solid var(--hairline)">World Puzzle Championship</a> — Russia first team when I can make the trip<br>Codeforces Candidate Master, earned pre-AI</p>
         </div>
       </div>
     </div>
-    
+<!-- CV:END -->
   </div>
 </section>
-</sc-if>
-
 </div>
-</x-dc>
-<script type="text/x-dc" data-dc-script>
-class Component extends DCLogic {
-  state = { page: Component.route(location.hash), rec: null, utc: '--:--:--', chatN: 0, chatTyping: false };
-  runChat() {
-    const n = this.state.chatN, next = Component.CHAT[n];
-    if (!next) { this._ct = setTimeout(() => this.setState({ chatN: 0 }, () => this.runChat()), 6000); return; }
-    if (next.me) { this.setState({ chatN: n + 1 }); this._ct = setTimeout(() => this.runChat(), 1400); return; }
-    this.setState({ chatTyping: true });
-    this._ct = setTimeout(() => this.setState({ chatTyping: false, chatN: n + 1 }, () => { this._ct = setTimeout(() => this.runChat(), 1800); }), 1300);
-  }
-  // Writing and Lab are off the site for now (owner, 2026-11-27). Their old links
-  // (#writing, #writing/…, #essay/…, #lab, #lab/…) land on Home instead of an empty view.
-  static RETIRED = ['writing', 'essay', 'lab'];
-  static route(hash) {
-    const page = (hash || '#home').slice(1).split('/')[0];
-    if (Component.RETIRED.includes(page)) { history.replaceState(null, '', '#home'); return 'home'; }
-    return page;
-  }
-  go(p) { return (e) => { if (e) e.preventDefault(); this.setState({ page: p }); history.replaceState(null, '', '#' + p); window.scrollTo(0, 0); }; }
-  static H1 = 'Formalize the domain. Constrain the system. Then let the model in.';
-  // coach chat demo — the coach never invents a number: the engine computed 100 kg, the plates confirm it
-  static CHAT = [
-    { me: true, text: 'Slept four hours. Kid was sick. Squat day.' },
-    { me: false, text: 'Lighter today. 5×3 at 72% — 100 kg. No guilt.' },
-    { me: true, text: 'Can I push to 105?' },
-    { me: false, text: 'Plates make 102.5 or 105. The plan says 100. Take 100 — the next heavy day is Thursday.' }
-  ];
-  componentDidMount() {
-    this.icons(); this.tick(); this._t = setInterval(() => this.tick(), 1000);
-    // Route on hash changes too: the browser's Back button had no effect, because nav
-    // handlers use replaceState and nothing listened. Same parsing as the initial state.
-    window.addEventListener('hashchange', () => {
-      this.setState({ page: Component.route(location.hash) });
-      window.scrollTo(0, 0);
-    });
-    const rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (rm) this.setState({ chatN: Component.CHAT.length });
-    else this._ct = setTimeout(() => this.runChat(), 1200);
-  }
-  componentDidUpdate() { this.icons(); }
-  componentWillUnmount() { clearInterval(this._t); clearTimeout(this._ct); }
-  icons() { if (window.lucide) window.lucide.createIcons(); }
-  tick() { const d = new Date(), p = n => String(n).padStart(2, '0'); this.setState({ utc: p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) }); }
-  setRec(k) { return () => this.setState({ rec: k }); }
-  researchVals() {
-    const R = window.RESEARCH || { papers: [], talks: [], teaching: [] };
-    const tab = this.state.rtab || 'papers', topic = this.state.rtopic || 'all', recId = this.state.rec;
-    const tabs = {};
-    ['papers', 'talks', 'teaching'].forEach(k => { const N = k[0].toUpperCase() + k.slice(1), on = tab === k;
-      tabs['is' + N] = on; tabs['tab' + N] = () => this.setState({ rtab: k }); tabs['tab' + N + 'B'] = on ? 'var(--ink)' : 'transparent'; tabs['tab' + N + 'C'] = on ? 'var(--ink)' : 'var(--ink-soft)'; });
-    const allTopics = ['all', ...new Set(R.papers.flatMap(p => p.topic.split(' · ')))];
-    const topics = allTopics.map(t => ({ name: t, n: t === 'all' ? R.papers.length : R.papers.filter(p => p.topic === t).length, pick: () => this.setState({ rtopic: t }), border: t === topic ? 'var(--ink)' : 'var(--crease)', bg: t === topic ? 'var(--ink)' : 'transparent', color: t === topic ? 'var(--paper)' : 'var(--ink-2)' }));
-    const papers = R.papers.filter(p => topic === 'all' || p.topic.split(' · ').includes(topic)).map(p => ({
-      ...p, sel: () => this.setState({ rec: p.id }), bg: p.id === recId ? 'var(--paper-card)' : 'transparent',
-      citedText: p.cited == null ? '—' : String(p.cited), hasPdf: !!p.pdf && p.pdf !== p.url,
-      linkLabel: p.kind === 'preprint' ? 'arXiv' : p.kind === 'thesis' ? 'HAL' : p.kind === 'conference' ? 'Proc.' : 'DOI'
-    }));
-    const rec = R.papers.find(p => p.id === recId);
-    const talks = R.talks.map(t => ({ ...t, slidesLabel: t.poster ? 'Poster' : (/\.pdf$/i.test(t.slides) ? 'Slides' : 'Talk page'), hasVideo: !!t.video }));
-    const teaching = R.teaching.map(c => ({ ...c, hasUrl: !!c.url, noUrl: !c.url }));
-    const holding = tab === 'papers' ? 'Holding ' + papers.length + ' / ' + R.papers.length : tab === 'talks' ? 'Talks ' + talks.length : 'Courses ' + teaching.length;
-    return { ...tabs, topics, papers, talks, teaching, holding,
-      recTitle: rec ? rec.title : 'No selection', recVenue: rec ? rec.venue : '—', recNote: rec ? rec.note : 'Hover a row to render its record.', recKeywords: rec && rec.keywords ? rec.keywords.join(' · ') : '—' };
-  }
-  renderVals() {
-    const pg = this.state.page;
-    const chat = Component.CHAT.slice(0, this.state.chatN).map(m => m.me
-      ? { text: m.text, side: 'flex-end', bg: 'var(--red)', fg: 'var(--chalk)', line: 'var(--red)' }
-      : { text: m.text, side: 'flex-start', bg: 'var(--iron-card)', fg: 'var(--iron-text)', line: 'var(--iron-line)' });
-    return {
-      chat, chatTyping: this.state.chatTyping,
-      isHome: !['research', 'cv'].includes(pg), isResearch: pg === 'research', isCv: pg === 'cv',
-      goHome: this.go('home'), goResearch: this.go('research'), goCv: this.go('cv'),
-      printCv: (e) => { e.preventDefault(); window.print(); },
-      utc: this.state.utc,
-      ...this.researchVals(),
-    };
-  }
-}
-</script>
+
+</main>
+
+<footer class="foot">
+  <div class="who"><span style="font:700 24px/1 var(--disp)" aria-hidden="true">DG</span><span>© 2026 Dmitry Grishchenko<br>Munich, Germany<br>Views are my own.</span></div>
+  <nav aria-label="Contact"><a href="https://scholar.google.com/citations?user=bQCAEVIAAAAJ" target="_blank" rel="noopener">Google Scholar</a><a href="mailto:mgrischenko57@gmail.com">mgrischenko57@gmail.com</a></nav>
+  <blockquote>"Simplicity is prerequisite for reliability."<br><span>— Edsger Dijkstra</span></blockquote>
+</footer>
+</div>
+
+<div class="strips" id="strips" aria-hidden="true" hidden></div>
+
+<script src="site.js" defer></script>
 </body>
 </html>
