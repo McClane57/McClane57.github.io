@@ -41,21 +41,31 @@
   // Seven strips in the portrait's colours cross the page, the view swaps under them, they leave.
   const COLORS = ['#14233B', '#14233B', '#14233B', '#1B1712', '#1B1712', '#F0357F', '#2EA6E6'];
   const rnd = (a, b) => a + Math.random() * (b - a);
+  // Thin, translucent bands at scattered heights cross the page while the content dips out and back:
+  // a glitch passing over the page, not a curtain over it.
   function strips(swap) {
-    const box = document.getElementById('strips');
+    const box = document.getElementById('strips'), main = document.getElementById('main');
     const order = COLORS.slice().sort(() => Math.random() - .5);
-    box.innerHTML = order.map(c => `<i style="background:${c}"></i>`).join('');
+    box.innerHTML = order.map((c, i) => {
+      const h = rnd(2.5, 7), top = (i / order.length) * 92 + rnd(0, 6);
+      return `<i style="background:${c};top:${top.toFixed(1)}%;height:${h.toFixed(1)}%"></i>`;
+    }).join('');
     box.style.top = Math.max(0, document.querySelector('header').getBoundingClientRect().bottom + 8) + 'px';  // the header stays
     box.hidden = false;
     const s = [...box.children];
-    const cover = s.map(el => el.animate([{ transform: 'translateX(-101%)' }, { transform: 'translateX(0)' }],
-      { duration: rnd(150, 200), delay: rnd(0, 70), easing: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' }).finished);
-    return Promise.all(cover).then(() => {
+    const ease = 'cubic-bezier(.77,0,.175,1)';
+    const sweep = s.map(el => el.animate(
+      [{ transform: 'translateX(-101%)' }, { transform: 'translateX(101%)' }],
+      { duration: rnd(380, 480), delay: rnd(0, 90), easing: ease, fill: 'both' }).finished);
+    const dip = main.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, easing: 'ease-out', fill: 'forwards' }).finished;
+    return dip.then(() => {
       swap();
-      const out = s.map(el => el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(101%)' }],
-        { duration: rnd(160, 220), delay: rnd(0, 80), easing: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' }).finished);
-      return Promise.all(out);
-    }).finally(() => { box.hidden = true; box.innerHTML = ''; });
+      return main.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 240, easing: 'cubic-bezier(.23,1,.32,1)' }).finished;
+    }).then(() => Promise.all(sweep)).finally(() => {
+      main.getAnimations().forEach(a => a.cancel());
+      box.hidden = true; box.innerHTML = '';
+    });
   }
 
   async function route(e) {
@@ -107,7 +117,18 @@
     if (heroPlayed) return;
     heroPlayed = true;
     requestAnimationFrame(() => h1.classList.add('in'));
-    const go = () => portrait.clientHeight && glitchPortrait();
+    // assemble when the portrait is actually on screen: on a phone it sits below the text
+    const go = () => {
+      if (!portrait.clientHeight) return;
+      const r = portrait.getBoundingClientRect();
+      if (r.top < innerHeight * .75 || !('IntersectionObserver' in window)) { glitchPortrait(); return; }
+      portrait.classList.add('wait');
+      const pio = new IntersectionObserver(es => {
+        if (!es.some(x => x.isIntersecting)) return;
+        pio.disconnect(); portrait.classList.remove('wait'); glitchPortrait();
+      }, { threshold: .35 });
+      pio.observe(portrait);
+    };
     pimg.complete ? go() : pimg.addEventListener('load', go, { once: true });
   }
 
