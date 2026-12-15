@@ -85,7 +85,7 @@ export function city(shadow){
   const pad=add(new T.PlaneGeometry(4.9,4.0).rotateX(-Math.PI/2),flat(0x7A1240),NEW.x,NEW.z,Y+.03).material.uniforms.o;
 
   // cars: one speed for all; the gap divides the round, so the trunk carries on without a jump
-  const V=4.5, GAP=6.3, QUEUE=10, SIDE=4, car=taxi(), paint=toy(), cars=Array.from({length:QUEUE+2*SIDE},()=>add(car,paint));
+  const V=4.5, GAP=12.6, QUEUE=5, SIDE=2, EVERY=15, car=taxi(), paint=toy(), cars=Array.from({length:QUEUE+2*SIDE},()=>add(car,paint));
   const drive=(m,r,s,show=1)=>{ m.visible=s>.1&&s<r.len-.1&&show>.02; if(!m.visible) return; const [x,z]=r.pos(s), k=Math.min(1,s/.8,r.len-s)*show; m.position.set(x,Y+.05+.02*Math.sin(s*9),z); m.rotation.y=r.dir(s); m.scale.setScalar(1.12*Math.max(.01,k)); };
   // the digger and what it throws up
   const D=new T.Group(), dm=toy(), joined=(geo,p,x,y)=>{ const m=new T.Mesh(geo,dm); m.position.set(x,y,0); p.add(m); return m; }; joined(digger(),D,0,0); const boom=joined(mergeGeometries([arm(1.75,.15),joint(.2)]),D,.75,1.15), stick=joined(mergeGeometries([arm(1.25,.12),joint(.17)]),boom,1.75,0), scoop=joined(bucket(),stick,1.25,0); g.add(D); D.traverse(o=>{o.frustumCulled=false;});
@@ -103,7 +103,7 @@ export function city(shadow){
     // the second datacenter goes dark for a while
     const off=sm(s,DOWN[0],DOWN[0]+.5)*(1-sm(s,DOWN[1],DOWN[1]+.8)), two=old[1].u; two.lit.value=1.05*(1-off); two.dim.value=1-.9*off; two.warn.value=off*(.5+.5*Math.sin(s*8));
     // a taxi picks its road at the fork: to datacenter 2 while it answers, to N+1 when it does not, and by turns when both are up
-    let c=0; for(const [r,ph] of [[R.one,1],[R.n,4.5]]) for(let i=0;i<SIDE;i++) drive(cars[c++],r,(Math.max(0,clock)*V+ph+i*7.5)%(SIDE*7.5));
+    let c=0; for(const [r,ph] of [[R.one,1],[R.n,4.5]]) for(let i=0;i<SIDE;i++) drive(cars[c++],r,(Math.max(0,clock)*V+ph+i*EVERY)%(SIDE*EVERY));
     for(let i=0;i<QUEUE;i++){ const n=Math.floor(s*V/GAP)-i, t0=n*GAP/V, at=t0+FORK/V, turn=at>OPEN&&(n%2===0||(at>DOWN[0]-.5&&at<DOWN[1])); drive(cars[c++],turn?R.fresh:R.two,(s-t0)*V,turn?here:1); } };
   return {g,tick};
 }
