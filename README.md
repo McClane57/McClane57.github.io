@@ -13,6 +13,11 @@ The portrait's sunglass lenses open into three rooms. The page is complete witho
 - `tools/lens/make_cards.py` draws the three cards into `index.html`.
 - `assets/lens/me-*.webp`, `gym.webp` and the three stills are AI-generated from a portrait; they are not photographs of real events.
 
+## Fonts
+Self-hosted in `assets/fonts/`, declared at the top of the `<style>` block in `index.html`; no page asks Google Fonts for anything.
+- The woff2 files are the ones Google Fonts serves, unmodified: Archivo v25, Oswald v57 and Caveat v23 (variable, one file for all weights), Space Mono v17 (one file per weight). All are under the SIL Open Font License; the texts are next to the files.
+- Only the subsets the copy needs are here: Latin for every family, Latin Extended for Archivo (`č`) and Space Mono 400 (`ℓ`). Other scripts and Space Mono italic fall back to system fonts or a synthetic slant; add a file if the copy starts to need one.
+
 ## Deploy
 Push to `master`. GitHub Pages serves the root. `.nojekyll` keeps Jekyll from touching anything.
 `/files/` and `/img/` are inherited from the previous (Hugo) site and stay in place — slides and thesis PDFs are linked from Research.
