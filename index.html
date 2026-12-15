@@ -254,6 +254,9 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 .cv-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:22px}
 .cv-intro h1{font:700 40px/.95 var(--disp);text-transform:uppercase;letter-spacing:-.01em;margin:0 0 6px}
 .cv-intro p{margin:0;font-size:15px;color:var(--text-dim)}
+/* one column, like the PDF: short facts sit in rows, label on the left */
+.cv-rows{display:grid;grid-template-columns:92px minmax(0,1fr);gap:7px 14px;border-top:1px solid var(--hairline);margin-top:13px;padding-top:11px}
+.cv-l{font:10px/17px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--text-dim)} .cv-r{font-size:12px;line-height:17px;color:var(--text2)} .cv-r p{margin:0} .cv-d{color:var(--text-dim)}
 .cv-skills > span{display:inline}
 .cv-skills > span:not(:last-child)::after{content:"\00a0·";color:var(--brass);margin-right:4px}
 
@@ -303,7 +306,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
   .foot blockquote{text-align:left}
   .cv-wrap{padding:20px 12px 28px}
   .cv-pin{width:auto !important;padding:22px 16px !important}
-  .cv-grid{grid-template-columns:1fr !important;gap:20px !important}
+  .cv-rows{grid-template-columns:minmax(0,1fr);gap:2px} .cv-r{margin-bottom:10px}
   .cv-tagline{white-space:normal !important}
   .cv-pin div[style*="space-between"][style*="baseline"]{flex-wrap:wrap !important;gap:0 12px !important}
   .cv-pin div[style*="space-between"][style*="baseline"] > span:last-child{white-space:nowrap}
@@ -648,7 +651,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
           <a href="https://scholar.google.com/citations?user=bQCAEVIAAAAJ" target="_blank" rel="noopener">Google Scholar</a>
         </div>
       </div>
-      <div class="cv-grid" style="display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.55fr);gap:32px;margin-top:14px">
+      <div class="cv-grid" style="margin-top:14px">
         <div>
           <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--hairline);padding-bottom:5px;margin-bottom:11px">Experience</div>
           <div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline"><span style="font-weight:700;font-size:13px">SWE-SRE <span style="font-weight:400;color:var(--text-dim)">— Google, Munich</span></span><span style="font-family:'Space Mono',monospace;font-size:10px;color:var(--text-dim)">Jan 2023 — now</span></div>
@@ -684,13 +687,11 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
             <li style="margin-bottom:2px">Kept the model on a short leash: it never calculates or changes a plan, a guard replaces replies with invented numbers, and the app works without it.</li>
           </ul>
         </div>
-        <div>
-          <div style="border:1.5px solid var(--brass);border-radius:var(--r);background:#FCF7EC;padding:11px 13px;margin-bottom:16px">
-            <div style="font-family:'Space Mono',monospace;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--text-dim);margin-bottom:7px">Links</div>
-            <div style="font-family:'Space Mono',monospace;font-size:10.5px;line-height:1.9"><a href="https://powerlift.me" target="_blank" rel="noopener">powerlift.me</a><br><a href="https://scholar.google.com/citations?user=bQCAEVIAAAAJ" target="_blank" rel="noopener">Scholar</a></div>
-          </div>
-          <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--hairline);padding-bottom:4px;margin-bottom:7px">Skills</div>
-          <div class="cv-skills" style="font-size:11.5px;line-height:1.5;color:var(--text2);margin-bottom:16px">
+        <div class="cv-rows">
+          <div class="cv-l">Links</div>
+          <div class="cv-r"><a href="https://powerlift.me" target="_blank" rel="noopener">powerlift.me</a> · <a href="https://scholar.google.com/citations?user=bQCAEVIAAAAJ" target="_blank" rel="noopener">Scholar</a></div>
+          <div class="cv-l">Skills</div>
+          <div class="cv-r cv-skills">
             <span>C++</span>
             <span>Python</span>
             <span>Go</span>
@@ -709,16 +710,16 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
             <span>monitoring and alerts</span>
             <span>incident response, on call</span>
           </div>
-          <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--hairline);padding-bottom:4px;margin-bottom:7px">Education</div>
-          <p style="margin:0 0 5px;font-size:11.5px;color:var(--text2)"><b>PhD, applied mathematics</b> — Université Grenoble Alpes, 2020</p>
-          <p style="margin:0 0 5px;font-size:11.5px;color:var(--text2)"><b>MSc, applied mathematics</b> — HSE, Moscow, 2017</p>
-          <p style="margin:0 0 16px;font-size:11.5px;color:var(--text2)"><b>BSc, mathematics</b> — HSE, Moscow, 2015</p>
-          <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--hairline);padding-bottom:4px;margin-bottom:7px">Languages</div>
-          <div style="display:flex;justify-content:space-between;font-size:11.5px;padding:2px 0;border-bottom:1px dotted var(--hairline)"><span>Russian</span><span style="color:var(--text-dim)">native</span></div>
-          <div style="display:flex;justify-content:space-between;font-size:11.5px;padding:2px 0;border-bottom:1px dotted var(--hairline)"><span>English</span><span style="color:var(--text-dim)">fluent</span></div>
-          <div style="display:flex;justify-content:space-between;gap:10px;font-size:11.5px;padding:2px 0;margin-bottom:16px"><span style="flex:none">German</span><span style="color:var(--text-dim);text-align:right">B1</span></div>
-          <div style="font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--hairline);padding-bottom:4px;margin-bottom:7px">Also</div>
-          <p style="margin:0;font-size:11.5px;line-height:1.55;color:var(--text2)">Competing powerlifter &amp; coach<br><a href="https://worldpuzzle.org" target="_blank" rel="noopener" style="border-bottom:1px solid var(--hairline)">World Puzzle Championship</a> — Russia first team when I can make the trip<br>Codeforces Candidate Master, earned pre-AI</p>
+          <div class="cv-l">Education</div>
+          <div class="cv-r">
+          <p><b>PhD, applied mathematics</b> — Université Grenoble Alpes, 2020</p>
+          <p><b>MSc, applied mathematics</b> — HSE, Moscow, 2017</p>
+          <p><b>BSc, mathematics</b> — HSE, Moscow, 2015</p>
+          </div>
+          <div class="cv-l">Languages</div>
+          <div class="cv-r">Russian <span class="cv-d">native</span> · English <span class="cv-d">fluent</span> · German <span class="cv-d">B1</span></div>
+          <div class="cv-l">Also</div>
+          <div class="cv-r">Competing powerlifter &amp; coach<br><a href="https://worldpuzzle.org" target="_blank" rel="noopener" style="border-bottom:1px solid var(--hairline)">World Puzzle Championship</a> — Russia first team when I can make the trip<br>Codeforces Candidate Master, earned pre-AI</div>
         </div>
       </div>
     </div>
