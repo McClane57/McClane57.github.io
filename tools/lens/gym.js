@@ -2,12 +2,12 @@
 // The bench press is made of rigid pieces on joints, the deadlift of a few drawings led by one skeleton (both in rig.js).
 import * as T from 'three';
 import { CHEST, LIFTS, TOP, press as bench, puppet } from './rig.js';
-const FRAMES={'bench-body':[275,70,876,837],'bench-legs':[332,449,819,641], // left, top, right, bottom on the 1152x864 sheet
+const FRAMES={'bench-body':[275,70,876,837],'bench-legs':[332,449,819,641],'bench-chest':[465,304,687,437], // left, top, right, bottom on the 1152x864 sheet
   'bench-bar':[21,705,1130,957],'bench-fist':[543.7,809.4,614.9,874.1],'bench-fore':[540.1,737.6,604.1,859.2],'bench-upper':[530.3,811.2,623.1,990.4], // these move: each lies with its joint at x 576, y 834
   sumo0:[543.2,331.2,928.8,831.2],sumo1:[543.2,298.4,928.8,831.2],sumo2:[543.2,247.2,928.8,831.2],sumo3:[543.2,215.2,928.8,831.2],sumo4:[543.2,172.8,928.8,831.2],sumo5:[543.2,152.0,928.8,831.2],sumo6:[543.2,124.8,928.8,831.2],sarm:[618.4,333.6,860.8,518.4],sbar:[420.0,652.8,1052.0,816.8],sl:[640.0,693.6,691.2,756.0],sr:[780.8,693.6,835.2,756.0],
   coach0:[176,64,452.8,838.4],coach1:[176.8,64,460,838.4],desk0:[178.4,89.6,968,840.8],desk1:[178.4,89.6,968,840.8],desk2:[179.2,89.6,968,840.8]};
 const SCREEN=[[279,104],[586,124],[597,327],[293,365]]; // corners of the monitor on the sheet, clockwise from the top left
-const START=['bench-body','bench-upper','bench-fore','bench-legs','bench-bar','bench-fist']; // the bench press from back to front
+const START=['bench-body','bench-upper','bench-chest','bench-fore','bench-legs','bench-bar','bench-fist']; // the bench press from back to front
 export const FIRST=['gym',...START.map(n=>'gym-'+n)], LATER=[...Object.keys(FRAMES).filter(n=>!START.includes(n)).map(n=>'gym-'+n),'gym-icon','gym-app'];
 const A1=8.3, A2=8.8, A3=11.4, LOOP=A1+A2+A3, WAIT=1.1; // seconds
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), sm=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);}, mix=(a,b,u)=>a+(b-a)*u;
