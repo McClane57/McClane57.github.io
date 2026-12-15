@@ -1,0 +1,60 @@
+// One skeleton per lift. The drawings were made one by one, so a knee or an elbow lands a little differently in each of them, and shown in turn they make the body wander.
+// Here every joint has one smooth path as a function of the bar's height. The two drawings nearest to that height are moved onto the skeleton and cross-faded.
+// Limbs keep the lengths they have in the drawings; the bar and the plates move as rigid pieces. Numbers are pixels of the 1152x864 sheet (src/rig.py in the drafts fits the paths).
+import * as T from 'three';
+import { FLOW } from './flow.js';
+const mix=(a,b,u)=>a+(b-a)*u, sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+
+// Bench press: the body never moves, the bar and the plates are rigid, and only the arms are led by the skeleton: hand, elbow, shoulder, wrist.
+// h and r are the heights of the bar's left and right end; towards the chest it drifts a little to the feet, as it should. The far arm goes down behind the chest.
+export const BAR=h=>{ const u=(h-183)/201.5, r=185+.735*(h-183); return {u,r,j:14*u*u,y:x=>h+(r-h)*(x-107)/718}; };
+const arm=(x,y,ex,ey,sx,sy)=>[[x,y],[ex,ey],[sx,sy],[x,y+50]], on=(h,r,x)=>h+(r-h)*(x-107)/718;
+const near=(h,r,ex,ey)=>[h,arm(411,on(h,r,411),ex,ey,430,470)], far=(h,r,ex,ey)=>[h,arm(606,on(h,r,606),ex,ey,560,385)];
+const nearPath=h=>{ const {u,j,y}=BAR(h); return arm(411+j,y(411),421-2*u+j*.5,y(411)+151-29*u,430,470); }, farPath=h=>{ const {u,j,y}=BAR(h); return arm(606+j,y(606),593+20*u+j*.5,y(606)+120-6*u,560,385); };
+// shapes say which joints a piece of the drawing follows: joint, joint, radius, weight; a fifth number makes it an upright ellipse (joint, -, width, weight, height)
+const ARM=[[0,3,34,40],[3,1,24,8],[1,2,28,3],[2,2,26,4]];
+// Sumo: only the athlete's body is led by the skeleton; his straight arms, the bar with its plates and the two hands are rigid pieces in front of him. The torso, hips and knees; the feet stay where they are.
+const sumo=(h,p)=>[[452,h],[1051,h],[516,h],[955,h],...p,[598,764],[869,764],[575,812],[888,812]];
+const sumoPath=h=>{ const v=(734.8-h)/208.4, s=h-254, hip=600.5-94.5*v-45*v*v; return sumo(h,[[633,h-40],[833,h-40],[641,h-144],[829.5,h-144],[665.5,s],[807,s],[738,s-70-9*v],[684.5,hip],[782,hip],[607+33*v*v,625-11*v*v],[861-38*v*v,625-11*v*v]]); };
+const S=(h,...p)=>[h,sumo(h,[[p[0],h-40],[p[1],h-40],...p.slice(2)])];
+export const LIFTS={
+  near:{keys:[near(183,185,423,336),near(233.5,229,418,369),near(252.5,241,415,385),near(299.5,269,418,419),near(336.5,287.5,414,435),near(361.5,313.5,418,457),near(384.5,333,420,497)],path:nearPath,flow:FLOW.near,shapes:ARM,order:2.06,fade:[.2,.8]},
+  far:{keys:[far(183,185,592,304),[384.5,far(183,185,592,304)[1]]],path:farPath,shapes:ARM,order:2.02,reach:[520,140,670,419]},
+  sumo:{keys:[S(734.8,652,806,[653,578],[810,593],[667,473],[798,476],[729,404],[683,601],[774,603],[609,627],[856,626]),
+      S(693.2,652,806,[654,548],[811,550],[667,437],[800,437],[735,365],[689,583],[779,582],[607,625],[862,628]),
+      S(650.4,632,836,[640,507],[829,507],[665,394],[808,394],[739,314],[685,558],[786,558],[597,627],[870,624]),
+      S(610,633,833,[641,469],[829,468],[666,357],[807,357],[738,284],[687,528],[782,528],[600,632],[863,634]),
+      S(565.2,634,832,[641,421],[830,421],[664,311],[808,311],[739,236],[686,483],[785,483],[618,610],[849,611]),
+      S(549.2,635,832,[642,409],[829,408],[665,295],[809,296],[740,218],[685,477],[785,476],[624,609],[845,609]),
+      S(526.4,636,832,[643,384],[828,385],[665,271],[808,271],[739,192],[685,460],[784,462],[636,610],[829,611])], path:sumoPath,fade:[.25,.75],
+    flow:FLOW.sumo,feet:764,shapes:[[8,8,46,8,50],[9,9,46,8,50],[10,10,52,8],[8,9,24,5],[8,11,20,3],[9,12,20,3],[11,12,30,4],[11,13,28,5],[12,14,28,5],[13,15,24,6],[14,16,24,6],[15,17,32,30],[16,18,32,30]]}};
+
+// At height h, between drawings k and k+1: where a point of the posed figure lies in each of the two, as offsets from (x,y)
+export function bend({keys,path,shapes},h,k){ const J=path(h), Ja=keys[k][1], Jb=keys[k+1][1];
+  const sh=shapes.map(([i,j,r,w,ry])=>{ const a=J[i], b=ry?a:J[j], d=q=>[J[q],Ja[q],Jb[q]], [ji,ai,bi]=d(i), [jj,aj,bj]=d(ry?i:j); return [a[0],a[1],b[0]-a[0],b[1]-a[1],r,w,ry||0,ai[0]-ji[0],ai[1]-ji[1],aj[0]-jj[0],aj[1]-jj[1],bi[0]-ji[0],bi[1]-ji[1],bj[0]-jj[0],bj[1]-jj[1]]; });
+  return (x,y)=>{ let W=0,ax=0,ay=0,bx=0,by=0;
+    for(const s of sh){ const dx=x-s[0], dy=y-s[1]; let t=0,d; if(s[6]){ const e=Math.hypot(dx/s[4],dy/s[6]); d=e<=1?0:(e-1)*Math.min(s[4],s[6]); } else { const L=s[2]*s[2]+s[3]*s[3]; t=L?Math.min(1,Math.max(0,(dx*s[2]+dy*s[3])/L)):0; d=Math.max(0,Math.hypot(dx-t*s[2],dy-t*s[3])-s[4]); }
+      const w=s[5]/(d*d+40); W+=w; ax+=w*mix(s[7],s[9],t); ay+=w*mix(s[8],s[10],t); bx+=w*mix(s[11],s[13],t); by+=w*mix(s[12],s[14],t); }
+    return [ax/W,ay/W,bx/W,by/W]; }; }
+
+// What the skeleton leaves unaligned between two neighbouring drawings (the outline of the thighs, the shorts, the belt): a field of small shifts, so that the shape flows instead of being swapped.
+function field({box:[x0,y0],step,w,h,data}){ const s=atob(data), d=Int8Array.from(s,c=>c.charCodeAt(0)); return (k,x,y,o)=>{ const u=Math.min(w-1.001,Math.max(0,(x-x0)/step)), v=Math.min(h-1.001,Math.max(0,(y-y0)/step)), i=u|0, j=v|0, a=u-i, b=v-j, q=2*(k*w*h+j*w+i), l=2*w;
+  for(const c of [0,1]) o[c]=mix(mix(d[q+c],d[q+c+2],a),mix(d[q+l+c],d[q+l+c+2],a),b)/4; return o; }; }
+
+// The mesh of one lift. tex: its drawings in the order of keys; boxes: their left, top, right, bottom on the sheet; at: sheet pixel to metres
+export function puppet(lift,tex,boxes,at,frag,nx=52,ny=44){
+  const {keys,flow,feet,order=2.1,fade=[.3,.7],reach}=lift, all=reach?[...boxes,reach]:boxes, x0=Math.min(...all.map(b=>b[0]))-16, y0=Math.min(...all.map(b=>b[1]))-16, x1=Math.max(...all.map(b=>b[2]))+24, y1=Math.max(...all.map(b=>b[3]))+6;
+  const geo=new T.PlaneGeometry(1,1,nx,ny), p=geo.attributes.position, n=p.count, X=new Float32Array(n), Y=new Float32Array(n), A=new Float32Array(n*2), B=new Float32Array(n*2);
+  for(let i=0;i<n;i++){ X[i]=mix(x0,x1,p.getX(i)+.5); Y[i]=mix(y0,y1,.5-p.getY(i)); p.setXYZ(i,...at(X[i],Y[i]),0); }
+  geo.setAttribute('ua',new T.BufferAttribute(A,2)).setAttribute('ub',new T.BufferAttribute(B,2));
+  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{a:{value:null},b:{value:null},m:{value:0}},vertexShader:'attribute vec2 ua,ub;varying vec2 p,q;void main(){p=ua;q=ub;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:frag(`varying vec2 p,q;uniform sampler2D a,b;uniform float m;vec4 s(sampler2D t,vec2 u){ vec4 c=texture2D(t,u); c.a*=step(0.,min(min(u.x,u.y),min(1.-u.x,1.-u.y))); return vec4(c.rgb*c.a,c.a); } void main(){ vec4 c=mix(s(a,p),s(b,q),m); if(c.a<.01)discard; gl_FragColor=vec4(c.rgb/c.a,c.a); }`)});
+  const mesh=new T.Mesh(geo,mat); mesh.frustumCulled=false; mesh.renderOrder=order; let last=null;
+  // the field was measured halfway between the two drawings: it travels with the bar, and fades out towards feet that stand still
+  const shift=flow?.data&&field(flow), o=[0,0];
+  mesh.pose=h=>{ if(h===last) return; last=h; let k=0; while(k<keys.length-2&&(h-keys[k+1][0])*(keys[1][0]-keys[0][0])>0) k++;
+    const bA=boxes[k], bB=boxes[k+1], f=bend(lift,h,k), u=(h-keys[k][0])/(keys[k+1][0]-keys[k][0]), off=h-(keys[k][0]+keys[k+1][0])/2; mat.uniforms.a.value=tex[k]; mat.uniforms.b.value=tex[k+1]; mat.uniforms.m.value=sm(...fade,u);
+    for(let i=0;i<n;i++){ const x=X[i], y=Y[i], [ax,ay,bx,by]=f(x,y); if(shift) shift(k,x,y-off*(feet?Math.min(1,Math.max(0,(feet-y)/214)):1),o);
+      const p0=u*o[0], p1=u*o[1], q0=(1-u)*o[0], q1=(1-u)*o[1]; A[i*2]=(x+ax-p0-bA[0])/(bA[2]-bA[0]); A[i*2+1]=1-(y+ay-p1-bA[1])/(bA[3]-bA[1]); B[i*2]=(x+bx+q0-bB[0])/(bB[2]-bB[0]); B[i*2+1]=1-(y+by+q1-bB[1])/(bB[3]-bB[1]); }
+    geo.attributes.ua.needsUpdate=geo.attributes.ub.needsUpdate=true; };
+  return mesh; }

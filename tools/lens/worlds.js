@@ -34,7 +34,7 @@ function engineer(t){
   const {g,tick}=city(shadow), top=new T.Mesh(new T.BoxGeometry(16,-FLOOR,6.2),new T.ShaderMaterial({vertexShader:'varying vec3 w,n;void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
     fragmentShader:frag(`varying vec3 w,n;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} void main(){ vec3 c=mix(vec3(.055,.018,.07),vec3(.13,.045,.10),smoothstep(-2.5,3.,w.x)); c*=1.+(h(floor(w.xz*70.))-.5)*.22; float e=w.z+.85; c=mix(c,vec3(1.,.52,.22),(1.-smoothstep(.0,.05,e))*.8); c=mix(c,vec3(1.,.90,.78),(1.-smoothstep(.012,.022,abs(e-.22)))*.75);
       float d=length(w.xz-vec2(-1.12,-.10)); c=mix(c,vec3(1.,.90,.78),(1.-smoothstep(.012,.024,abs(d-.13)))*.85); if(n.y<.5) c*=.6; gl_FragColor=vec4(c,1.); }`)})); top.position.set(0,FLOOR/2,2.25); top.frustumCulled=false; g.add(top);
-  const me=person(t['me-engineer'],t['me-engineer-z'],{height:1.98}); me.position.set(.80,-.03,0); g.add(shadow(1.5,.7,.9,.76,-.06),shadow(.42,.22,1.6,.60,.02),shadow(.42,.22,1.6,1.18,.05),shadow(.5,.22,1.5,.36,.06),me);
+  const me=person(t['me-engineer'],t['me-engineer-z'],{height:1.98}); me.position.set(.80,0,0); g.add(shadow(1.3,.42,.8,.80,-.08),shadow(.40,.15,1.7,.67,-.075),shadow(.28,.14,1.7,1.07,-.015),shadow(.26,.12,1.6,.42,-.085),me);
   return {g,tick,smooth:true,pose:24.9,fit:.75,bg:SKY,cam:[[0,2.7,4.55],[0,1.72,0],42],phone:[[0,2.7,4.5],[0,1.82,0],62],pre:[[.1,2.5,4.2],[.2,1.6,0],44]};
 }
 
