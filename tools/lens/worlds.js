@@ -1,9 +1,9 @@
-// The three destinations. A generated figure of Dmitry, made from his portrait, stands at the origin; the room is a generated picture projected onto real geometry, so the camera can move in it.
+// The three destinations. A generated drawing of Dmitry, made from his portrait in the style of the PowerliftME pictures, stands at the origin; the gym is a drawn picture projected onto real geometry, so the camera can move in it.
 import * as T from 'three';
 import { run, height, M } from './async.js';
 import { gnome, gnomeSkin } from './gnome.js';
 import { city, FLOOR, SKY } from './city.js';
-export const C={cyan:0x2EA6E6,pink:0xF0357F,navy:0x14233B,paper:0xF0E6CE,card:0xFBF4E1,brass:0xC6902C,iron:0x15120D,ink:0x1B1712};
+export const C={cyan:0x2EA6E6,pink:0xF0357F,navy:0x14233B,paper:0xFFF3E6,card:0xFFFCF8,brass:0xC6902C,iron:0x15120D,ink:0x1B1712};
 const rnd=(()=>{let s=11;return(a=0,b=1)=>{s=(s*16807)%2147483647;return a+(b-a)*(s/2147483647);};})();
 const frag=s=>s.replace(/}\s*$/,'\n#include <colorspace_fragment>\n}');
 
@@ -32,7 +32,7 @@ function engineer(t){
   const {g,tick}=city(shadow), top=new T.Mesh(new T.BoxGeometry(16,-FLOOR,6.2),new T.ShaderMaterial({vertexShader:'varying vec3 w,n;void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
     fragmentShader:frag(`varying vec3 w,n;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} void main(){ vec3 c=mix(vec3(.055,.018,.07),vec3(.13,.045,.10),smoothstep(-2.5,3.,w.x)); c*=1.+(h(floor(w.xz*70.))-.5)*.22; float e=w.z+.85; c=mix(c,vec3(1.,.52,.22),(1.-smoothstep(.0,.05,e))*.8); c=mix(c,vec3(1.,.90,.78),(1.-smoothstep(.012,.022,abs(e-.22)))*.75);
       float d=length(w.xz-vec2(-1.12,-.10)); c=mix(c,vec3(1.,.90,.78),(1.-smoothstep(.012,.024,abs(d-.13)))*.85); if(n.y<.5) c*=.6; gl_FragColor=vec4(c,1.); }`)})); top.position.set(0,FLOOR/2,2.25); top.frustumCulled=false; g.add(top);
-  const me=person(t['me-engineer'],t['me-engineer-z'],{height:1.98}); me.position.set(.86,-.03,0); g.add(shadow(1.5,.7,.9,.82,-.06),shadow(.42,.22,1.6,.66,.02),shadow(.42,.22,1.6,1.24,.05),shadow(.5,.22,1.5,.42,.06),me);
+  const me=person(t['me-engineer'],t['me-engineer-z'],{height:1.98}); me.position.set(.80,-.03,0); g.add(shadow(1.5,.7,.9,.76,-.06),shadow(.42,.22,1.6,.60,.02),shadow(.42,.22,1.6,1.18,.05),shadow(.5,.22,1.5,.36,.06),me);
   return {g,tick,smooth:true,pose:24.9,fit:.75,bg:SKY,cam:[[0,2.7,4.55],[0,1.72,0],42],phone:[[0,2.7,4.5],[0,1.82,0],62],pre:[[.1,2.5,4.2],[.2,1.6,0],44]};
 }
 
@@ -58,7 +58,7 @@ function researcher(t){
   // the far chain is a picture behind it
   t.peaks.wrapS=t.peaks.wrapT=T.MirroredRepeatWrapping; const sky=new T.Mesh(new T.PlaneGeometry(1200,420),new T.ShaderMaterial({depthWrite:false,uniforms:{map:{value:t.peaks}},vertexShader:'varying vec2 u;void main(){u=vec2(position.x/204.+.42,position.y/115.+.16);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:frag('varying vec2 u;uniform sampler2D map;void main(){gl_FragColor=vec4(texture2D(map,vec2(u.x,min(u.y,.97))).rgb*1.12,1.);}')})); sky.position.set(0,42,-300); sky.renderOrder=-1; g.add(sky);
-  const me=person(t['me-researcher'],t['me-researcher-z'],{}), gy=ground(.5,0); me.position.set(.80,gy-.02,0); g.add(shadow(1.3,.6,.38,.89,-.1,gy+.02),shadow(.4,.24,.4,.56,-.05,gy+.03),shadow(.4,.24,.4,.92,-.05,gy+.03),shadow(.3,.2,.5,1.2,-.02,gy+.03),me);
+  const me=person(t['me-researcher'],t['me-researcher-z'],{}), gy=ground(.5,0); me.position.set(.68,gy-.02,0); g.add(shadow(1.3,.6,.38,.77,-.1,gy+.02),shadow(.4,.24,.4,.44,-.05,gy+.03),shadow(.4,.24,.4,.80,-.05,gy+.03),shadow(.3,.2,.5,1.08,-.02,gy+.03),me);
 
   const {rides,shared,link}=run(RUN), now={value:0}, end={value:0};
   // The run gives each rider a list of straight steps. He rides the same steps as one smooth line: averaged over about half a second, with turns of constant length laid over it
@@ -115,12 +115,12 @@ function researcher(t){
 function powerlifter(t){
   const g=new T.Group(), mat=projector(t.gym,{src:[0,.9,4],f:1.0164,hy:.4814,far:0xF7A27E}); const w=14,b=-3.4;
   g.add(quad([-w,0,b],[w,0,b],[w,0,6],[-w,0,6],mat,48),quad([-w,0,b],[w,0,b],[w,8,b],[-w,8,b],mat,48));
-  const me=person(t['me-powerlifter'],t['me-powerlifter-z'],{deep:.14}); g.add(shadow(1.5,.8,.45,0,-.10),shadow(.34,.20,1.5,-.21,-.02),shadow(.34,.20,1.5,.21,-.02),shadow(.7,.5,.45,-.86,-.1),shadow(.7,.5,.45,.86,-.1),me);
+  const me=person(t['me-powerlifter'],t['me-powerlifter-z'],{deep:.14}); g.add(shadow(1.4,.9,.45,.05,-.20),shadow(.34,.24,1.5,-.10,-.07),shadow(.38,.24,1.5,.24,-.36),shadow(.7,.5,.42,-.64,0),shadow(.7,.5,.42,.62,-.42),me); // the soles and plates of the drawing, dropped to the floor along the view
   const N=110,P=new Float32Array(N*3),vy=[], soft=document.createElement('canvas'); soft.width=soft.height=32; { const x=soft.getContext('2d'), r=x.createRadialGradient(16,16,0,16,16,16); r.addColorStop(0,'#fff'); r.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=r; x.fillRect(0,0,32,32); } for(let i=0;i<N;i++){P[i*3]=rnd(-1.5,1.5);P[i*3+1]=rnd(0,2.8);P[i*3+2]=rnd(-1.2,1.3);vy.push(rnd(.02,.08));}
   const pg=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(P,3)), dust=new T.Points(pg,new T.PointsMaterial({map:new T.CanvasTexture(soft),color:0xFFF1DF,size:.035,transparent:true,opacity:.5,depthWrite:false})); dust.renderOrder=3; dust.frustumCulled=false; g.add(dust);
   let lt=0; const tick=(s,since)=>{ const dt=Math.min(.05,Math.max(0,s-lt)); lt=s; for(let i=0;i<N;i++){P[i*3+1]+=vy[i]*dt;if(P[i*3+1]>2.8)P[i*3+1]=0;} pg.attributes.position.needsUpdate=true;
     const k=T.MathUtils.smoothstep(since,.0,.9), v=1.5-.5*k; mat.uniforms.gain.value=v; me.material.uniforms.gain.value=1.15-.15*k; }; // a flash of light that settles on arrival
-  return {g,tick,arrive:1.1,fit:.93,wide:47,bg:0xF7A27E,cam:[[.30,1.02,4.75],[0,.94,0],31],phone:[[.25,1.1,5.0],[0,.96,0],49],pre:[[.15,1.1,4.0],[0,1.05,0],27]};
+  return {g,tick,arrive:1.1,fit:.96,wide:62,bg:0xF7A27E,cam:[[.30,1.02,4.75],[0,.94,0],31],phone:[[.25,1.1,5.0],[0,.96,0],49],pre:[[.15,1.1,4.0],[0,1.05,0],27]};
 }
 export const TEX=['gym','peaks','me-engineer','me-engineer-z','me-researcher','me-researcher-z','me-powerlifter','me-powerlifter-z'];
 export const makeWorlds=t=>({engineer:engineer(t),researcher:researcher(t),powerlifter:powerlifter(t)});
