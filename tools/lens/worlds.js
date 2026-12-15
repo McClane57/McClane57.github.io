@@ -1,5 +1,6 @@
 // The three destinations. A generated figure of Dmitry, made from his portrait, stands at the origin; the room is a generated picture projected onto real geometry, so the camera can move in it.
 import * as T from 'three';
+import { run, M, D } from './async.js';
 export const C={cyan:0x2EA6E6,pink:0xF0357F,navy:0x14233B,paper:0xF0E6CE,card:0xFBF4E1,brass:0xC6902C,iron:0x15120D,ink:0x1B1712};
 const rnd=(()=>{let s=11;return(a=0,b=1)=>{s=(s*16807)%2147483647;return a+(b-a)*(s/2147483647);};})();
 const frag=s=>s.replace(/}\s*$/,'\n#include <colorspace_fragment>\n}');
@@ -41,24 +42,48 @@ function engineer(t){
   return {g,tick,bg:0xF59A8C,cam:[[.22,1.46,2.15],[0,1.31,0],40],phone:[[.16,1.52,2.5],[0,1.46,0],44],pre:[[.1,1.5,1.75],[0,1.50,0],40]};
 }
 
-const f=(x,z)=>.055*(x*x+z*z)+.17*Math.cos(x*2.1+.6)*Math.cos(z*1.9)+.06*Math.sin(x*3.3);
-function researcher(tex){
-  const g=new T.Group(), S=9,N=72,geo=new T.PlaneGeometry(S,S,N,N); geo.rotateX(-Math.PI/2); const p=geo.attributes.position, cols=[], lo=new T.Color(0xFF9E57),hi=new T.Color(0xFFE9D2),pk=new T.Color(C.pink),cy=new T.Color(C.cyan),t=new T.Color();
-  const OZ=-2.6, H0=(x,z)=>f(x,z-OZ)*1.25-.62, H=(x,z)=>H0(x,z)-.75*Math.exp(-(x*x+(z-.7)*(z-.7))/1.5); // a hollow around the plinth keeps the surface from cutting through it
-  for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i)+OZ; p.setZ(i,z); const y=H0(x,z); p.setY(i,H(x,z)); t.copy(lo).lerp(hi,Math.min(1,Math.max(0,(y+.72)/1.3))); if(y<-.68)t.lerp(cy,.5); if(y>.25)t.lerp(pk,Math.min(.55,(y-.25)*.45)); cols.push(t.r,t.g,t.b);}
-  geo.setAttribute('color',new T.Float32BufferAttribute(cols,3));
-  g.add(new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})));
-  const L=[], id=(i,j)=>j*(N+1)+i, pt=k=>L.push(p.getX(k),p.getY(k)+.002,p.getZ(k)); for(let j=0;j<=N;j+=2)for(let i=0;i<N;i++){pt(id(i,j));pt(id(i+1,j));pt(id(j,i));pt(id(j,i+1));}
-  g.add(new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(L,3)),new T.LineBasicMaterial({color:0xB5432A,transparent:true,opacity:.45})));
-  // gradient descent: real steps down this surface to a minimum, then again
-  let x=-2.9,z=-5.1; const path=[]; for(let i=0;i<46;i++){path.push(new T.Vector3(x,H(x,z)+.06,z)); const h=.001,gx=(H(x+h,z)-H(x-h,z))/(2*h),gz=(H(x,z+h)-H(x,z-h))/(2*h); x-=gx*.28;z-=gz*.28;}
-  const curve=new T.CatmullRomCurve3(path), tube=new T.Mesh(new T.TubeGeometry(curve,160,.022,8),new T.MeshBasicMaterial({color:C.pink,fog:false})); g.add(tube); const tot=tube.geometry.index.count;
-  const ink=new T.MeshBasicMaterial({color:C.ink,fog:false}), ball=new T.Mesh(new T.SphereGeometry(.085,24,16),ink); g.add(ball);
-  const dots=new T.InstancedMesh(new T.SphereGeometry(.035,10,8),ink,path.length),M=new T.Matrix4(); path.forEach((v,i)=>dots.setMatrixAt(i,M.makeTranslation(v.x,v.y,v.z))); g.add(dots);
-  const top=new T.MeshBasicMaterial({color:0xFFF6EA}), side=new T.MeshBasicMaterial({color:0xF2C9A4}), ped=new T.Mesh(new T.CylinderGeometry(.52,.52,1.2,64),[side,top,top]); ped.position.y=-.6; ped.add(new T.LineSegments(new T.EdgesGeometry(ped.geometry,30),new T.LineBasicMaterial({color:C.ink}))); g.add(ped);
-  g.add(shadow(1.0,.5,.5,0,-.12),shadow(.36,.22,.6,-.2,-.06),shadow(.36,.22,.6,.2,-.06),person(tex['me-researcher'],tex['me-researcher-z'],{turn:.20}));
-  const tick=s=>{const u=Math.min(1,(s*.17)%1.35),k=1-Math.pow(1-u,2.2); tube.geometry.setDrawRange(0,Math.floor(tot*k/3)*3); ball.position.copy(curve.getPointAt(Math.min(.999,k))); dots.count=Math.max(1,Math.floor(k*path.length));};
-  return {g,tick,bg:0xFFF0E0,fog:[5,13],cam:[[.75,1.62,3.0],[-.02,1.0,0],39],phone:[[1.25,1.75,4.4],[0,1.10,0],40],pre:[[.6,1.6,2.6],[0,1.2,0],34]};
+// Asynchronous distributed optimisation around him: six dials are workers, each with its own pace; the row of bars over his head is the shared x.
+// A dial that completes its turn sends the few coordinates it was asked for, they land on their bars and x changes at once, nobody waits.
+// Every move is taken from a real run of the method (async.js), then a new run starts.
+const HALL={f:1.30,hy:.488,z:-4.4,a:3.87,c:3.59}; // how the room was drawn: focal length, horizon, back wall, half width, height
+const LOOP=19, RUN=17.4;
+const DIALS=[[.47,1.76,.02,.125],[-.60,1.66,-.50,.145],[-.70,1.14,-.80,.170],[.66,1.22,-.70,.150],[-.58,.66,-.45,.130],[.66,.70,-.85,.165]]; // x, y, z, radius of each worker; the first one hangs over his open hand
+function researcher(t){
+  const g=new T.Group(), me=person(t['me-researcher'],t['me-researcher-z'],{}), mat=projector(t.hall,{src:[0,1.35,4],f:HALL.f,hy:HALL.hy,far:0xF7A27E}), {a,c,z:e}=HALL, n=6;
+  g.add(quad([-a,0,e],[a,0,e],[a,0,n],[-a,0,n],mat),quad([-a,0,n],[-a,0,e],[-a,c,e],[-a,c,n],mat),quad([a,0,e],[a,0,n],[a,c,n],[a,c,e],mat),quad([-a,c,n],[a,c,n],[a,c,e],[-a,c,e],mat),quad([-a,0,e],[a,0,e],[a,c,e],[-a,c,e],mat));
+  g.add(shadow(1.0,.5,.5,0,-.12),shadow(.36,.22,.6,-.22,-.06),shadow(.36,.22,.6,.2,-.06),me); me.position.x=.09; mat.uniforms.gain.value=1.22;
+  const {jobs,states,fly}=run(RUN), pink=new T.Color(C.pink), sun=new T.Color(0xFFE25C), down=new T.Color(0xFF7A1A), white=new T.Color(0xFFF6EA), m4=new T.Matrix4(), v=new T.Vector3(), q=new T.Quaternion(), sc=new T.Vector3(), col=new T.Color();
+  const X=j=>(j-(D-1)/2)*.072, BY=2.16, BZ=-.62, bend=x=>BZ-.16*x*x; // where bar j stands
+  // the shared x: a bar per coordinate, up for positive and down for negative; a coordinate that became zero stays as a small stub
+  const flat=c=>new T.MeshBasicMaterial({color:c,fog:false}), box=new T.BoxGeometry(1,1,1), bars=new T.InstancedMesh(box,flat(0xFFFFFF),D), rail=new T.Mesh(new T.BoxGeometry(D*.072+.06,.008,.012),flat(0xFFF6EA)); rail.position.set(0,BY,BZ-.03); g.add(bars,rail);
+  const H=v=>Math.sign(v)*.26*Math.abs(v)**.8;
+  const dial=([x,y,z,r])=>{ const m=new T.Mesh(new T.PlaneGeometry(r*2.2,r*2.2),new T.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,uniforms:{k:{value:0},hot:{value:0}},
+    vertexShader:'varying vec2 u;void main(){u=(uv*2.-1.)*1.1;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:frag(`varying vec2 u;uniform float k,hot;void main(){ float d=length(u),e=fwidth(d)+.002,a=atan(u.x,u.y)/6.2831853; a=a<0.?a+1.:a;
+      vec3 c=mix(vec3(1.,.955,.87),vec3(.875,.034,.212),step(a,k)*smoothstep(.80+e,.80,d)*.92);
+      float tk=abs(fract(a*12.+.5)-.5)/12.*6.2831853*d; c=mix(c,vec3(.011,.008,.006),(1.-smoothstep(.012,.012+e,tk))*step(.82,d));
+      vec2 h=vec2(sin(k*6.2831853),cos(k*6.2831853)); float on=dot(u,h),of=abs(dot(u,vec2(h.y,-h.x))); c=mix(c,vec3(.011,.008,.006),(1.-smoothstep(.03,.03+e,of))*step(-.12,on)*(1.-step(.78,on)));
+      c=mix(c,vec3(.011,.008,.006),1.-smoothstep(.07,.07+e,d)); c=mix(c,vec3(1.,.76,.11),hot*smoothstep(.80,.82,d)); c=mix(c,vec3(.011,.008,.006),smoothstep(.95-e,.95,d));
+      gl_FragColor=vec4(c,1.-smoothstep(1.-e,1.,d)); }`)})); m.position.set(x,y,z); m.rotation.y=-x*.35; m.renderOrder=1; g.add(m); return m; };
+  const dials=DIALS.map(dial);
+  // chalk threads between each dial and the row
+  const path=DIALS.map(([x,y,z,r])=>new T.QuadraticBezierCurve3(new T.Vector3(x,y+r,z),new T.Vector3(x*1.12,(y+BY)/2+.12,(z+BZ)/2),new T.Vector3(x*.8,BY-.03,bend(x*.8)-.02)));
+  path.forEach(c=>g.add(new T.Mesh(new T.TubeGeometry(c,40,.0045,5),flat(0xFFF6EA))));
+  // the messages: one small cube per coordinate sent
+  const MAX=M*D, bits=new T.InstancedMesh(box,flat(0xFFFFFF),MAX); bits.frustumCulled=bars.frustumCulled=false; bits.renderOrder=3; g.add(bits);
+  const put=(mesh,i,x,y,z,a,b,c,color)=>{ mesh.setMatrixAt(i,m4.compose(v.set(x,y,z),q,sc.set(a,b,c))); mesh.setColorAt(i,color); };
+  const from=new T.Vector3(), tick=s=>{ const now=s%LOOP, end=T.MathUtils.smoothstep(now,RUN,LOOP-.1); let n=0, at=0; while(at+1<states.length&&states[at+1].t<=now) at++;
+    const S=states[at], P=states[Math.max(0,at-1)], mix=at?T.MathUtils.smoothstep(now-S.t,0,.28):1, job=jobs.filter(o=>now>=o.start&&now<o.back), sent=at?jobs[at-1].up:[], flash=Math.max(0,1-(now-S.t)/.45);
+    for(let j=0;j<D;j++){ let y=P.x[j]+(S.x[j]-P.x[j])*mix; y+=(states[0].x[j]-y)*end; const h=H(y), zero=Math.abs(h)<.012; col.copy(zero?white:h>0?pink:down); if(at&&sent.includes(j)) col.lerp(white,flash*.3);
+      put(bars,j,X(j),BY+(zero?0:h/2),bend(X(j)),.046,zero?.024:Math.abs(h),.046,col); }
+    DIALS.forEach((d,i)=>{ const o=job.find(o=>o.i===i), u=dials[i].material.uniforms; if(!o){ u.k.value=0; u.hot.value=0; return; }
+      const k=Math.min(1,(now-o.start)/(o.done-o.start)), sendT=(now-o.done)/fly; u.k.value=k*(1-T.MathUtils.smoothstep(sendT,.0,.35)); u.hot.value=sendT>0?Math.max(0,1-sendT):0; if(sendT<=0) return;
+      const up=sendT<1, list=up?o.up:o.down, p=up?sendT:sendT-1;
+      list.forEach((j,a)=>{ const lag=.35*a/Math.max(1,list.length), r=T.MathUtils.smoothstep((p-lag)/.65,0,1), e=up?r:1-r; if(n>=MAX||r<=0||r>=1) return;
+        path[i].getPoint(Math.min(1,e),from); const m=T.MathUtils.smoothstep(e,.45,1); from.x+=(X(j)-from.x)*m; from.y+=(BY-from.y)*m*m; from.z+=(bend(X(j))-from.z)*m;
+        put(bits,n++,from.x,from.y,from.z,.030,.030,.030,up?(S.x[j]||o.down.includes(j)?sun:white):white); }); });
+    bits.count=n; bits.instanceMatrix.needsUpdate=bars.instanceMatrix.needsUpdate=true; if(bits.instanceColor) bits.instanceColor.needsUpdate=true; bars.instanceColor.needsUpdate=true; };
+  return {g,tick,fit:.75,bg:0xF7A27E,cam:[[.24,1.50,2.75],[0,1.42,0],40],phone:[[.16,1.60,3.2],[0,1.64,0],49],pre:[[.1,1.6,2.1],[0,1.62,0],40]};
 }
 
 function powerlifter(t){
@@ -71,5 +96,5 @@ function powerlifter(t){
     const k=T.MathUtils.smoothstep(since,.0,.9), v=1.5-.5*k; mat.uniforms.gain.value=v; me.material.uniforms.gain.value=1.15-.15*k; }; // a flash of light that settles on arrival
   return {g,tick,arrive:1.1,bg:0xF7A27E,cam:[[.30,1.02,4.75],[0,.94,0],31],phone:[[.25,1.1,5.0],[0,.96,0],49],pre:[[.15,1.1,4.0],[0,1.05,0],27]};
 }
-export const TEX=['aisle','gym','me-engineer','me-engineer-z','me-researcher','me-researcher-z','me-powerlifter','me-powerlifter-z'];
+export const TEX=['aisle','hall','gym','me-engineer','me-engineer-z','me-researcher','me-researcher-z','me-powerlifter','me-powerlifter-z'];
 export const makeWorlds=t=>({engineer:engineer(t),researcher:researcher(t),powerlifter:powerlifter(t)});

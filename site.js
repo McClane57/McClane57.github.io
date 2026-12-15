@@ -128,7 +128,7 @@
   // a tap during a flight lands at once, and is not also a tap on what appears under the finger
   let tap = -1e9;
   addEventListener('pointerdown', () => { if (lens?.flying()) { lens.skip(); tap = performance.now(); } });
-  addEventListener('click', e => { if (performance.now() - tap < 500 && !e.target.closest?.('header')) { e.preventDefault(); e.stopPropagation(); } }, true);
+  addEventListener('click', e => { if (performance.now() - tap < 500 && !e.target.closest?.('header')) { tap = -1e9; e.preventDefault(); e.stopPropagation(); } }, true); // that one click only
 
   // ---------- the 3D scene: loaded after the page is usable; without it stories open next to a still picture ----------
   function loadLens() {

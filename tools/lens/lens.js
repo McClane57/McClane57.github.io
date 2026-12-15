@@ -58,7 +58,9 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
   /* state */
   let area=null, shown='engineer', over=null, foc=null, target=0, p=0, from=0, t0=0, dur=1, wt0=now(), visits=0, dark=1, land=null, dirty=4, lastMove=0;
   const mouse={x:0,y:0,sx:0,sy:0};
-  const wcam=k=>{ const c=phone()?worlds[k].phone:worlds[k].cam, pos=V(...c[0]), at=V(...c[1]); return {pos,q:lookQ(pos,at),fov:c[2]}; };
+  const wcam=k=>{ const c=phone()?worlds[k].phone:worlds[k].cam, pos=V(...c[0]), at=V(...c[1]), room=W*.47/H, need=worlds[k].fit;
+    const fov=!phone()&&need>room?360/Math.PI*Math.atan(Math.tan(c[2]*Math.PI/360)*need/room):c[2]; // a narrow window sees further up and down, so nothing slips under the story
+    return {pos,q:lookQ(pos,at),fov}; };
   const wake=()=>{dirty=4;lastMove=now();};
   function dress(){ const k=area||shown; for(const a of AREAS) worlds[a].g.visible=a===k; wake(); }
   settle=()=>{ const l=land; land=null; l?.(); };
