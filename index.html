@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-at="home">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,7 +8,7 @@
 <meta name="author" content="Dmitry Grishchenko">
 <meta property="og:title" content="Dmitry Grishchenko">
 <meta property="og:description" content="SRE &amp; AI engineer. Googler, ex-Yandex, ex-Huawei, forever Ph.D.">
-<meta property="og:image" content="https://grishchenko.org/assets/hero-portrait-paper.png">
+<meta property="og:image" content="https://grishchenko.org/assets/web/og.jpg">
 <meta property="og:url" content="https://grishchenko.org/">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
@@ -17,7 +17,7 @@
   "@type": "Person",
   "name": "Dmitry Grishchenko",
   "url": "https://grishchenko.org/",
-  "image": "https://grishchenko.org/assets/hero-portrait-paper.png",
+  "image": "https://grishchenko.org/assets/web/og.jpg",
   "sameAs": [
     "https://scholar.google.com/citations?user=bQCAEVIAAAAJ"
   ]
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Oswald:wght@600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Caveat:wght@500;600&display=swap">
-<link rel="preload" as="image" href="assets/web/portrait-1142.jpg" imagesrcset="assets/web/portrait-640.jpg 640w, assets/web/portrait-1142.jpg 1142w" imagesizes="(max-width: 820px) 100vw, 55vw">
+<link rel="preload" as="image" href="assets/lens/portrait.webp">
 <script>document.documentElement.classList.add('js')</script>
 <style>
 /* ---------- tokens (the site's own palette, from the earlier design kit) ---------- */
@@ -99,55 +99,7 @@ img{max-width:100%;display:block}
 .js .view.on{display:grid;gap:16px}
 .view{display:grid;gap:16px}
 
-/* ---------- hero ---------- */
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);overflow:hidden}
-.hero .copy{padding:44px 28px 40px}
-.role{font-size:var(--fs-body);font-weight:600;line-height:1.4;color:var(--ink-2);margin:0 0 18px}
-h1.hl{font:700 var(--fs-hero)/1.08 var(--sans);letter-spacing:-.025em;margin:0 0 20px;max-width:14em;text-wrap:pretty}
-h1.hl .ln{display:inline}
-.lead{font-size:var(--fs-lead);font-weight:600;line-height:1.4;margin:0 0 14px;max-width:30em}
-.lead2{font-size:var(--fs-lead);line-height:1.55;margin:0 0 30px;max-width:34em}
-.logos{margin-top:28px;display:flex;flex-direction:column;gap:12px;align-items:center;max-width:34em}
-.logos .g{height:46px;width:auto}
-.exes{display:flex;align-items:center;justify-content:center;gap:8px 22px;flex-wrap:wrap}
-.exes span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
-.exes i{font:500 22px/1 var(--hand);font-style:normal;color:var(--ink-2);transform:rotate(-3deg);display:inline-block}
-.exes img{height:17px;width:auto}
-.exes img.alt{height:15px}
-.phd{font:600 34px/1 var(--hand);color:var(--brass-ink);transform:rotate(-2deg);margin-top:2px}
-.portrait{position:relative;min-height:520px;background:var(--paper);overflow:hidden}
-.portrait > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
-.portrait::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(90deg,var(--paper) 0%,rgba(240,230,206,0) 30%),linear-gradient(180deg,var(--paper) 0%,rgba(240,230,206,0) 14%)}
-.portrait .slices{position:absolute;inset:0;z-index:1}
-.portrait .slices div{position:absolute;left:0;right:0;overflow:hidden}
-.portrait .slices img{position:absolute;left:0;width:100%;object-fit:cover;object-position:50% 40%}
-.portrait .flash{position:absolute;height:7px;z-index:2;opacity:0;pointer-events:none}
-
-/* ---------- trajectory ---------- */
-.sec{padding:30px 28px 34px}
-.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;margin-bottom:22px}
-.kicker{font:700 var(--fs-label)/1.2 var(--mono);letter-spacing:.16em;text-transform:uppercase;margin:0}
-.kicker-r{font:var(--fs-label)/1.2 var(--mono);letter-spacing:.1em;color:var(--ink-soft)}
-.arc{font:500 var(--fs-script)/1 var(--hand);color:var(--brass-ink);margin:0 0 12px;transform:rotate(-1deg);display:inline-block}
-.arc.red{color:var(--red-ink)}
-.tl{position:relative;display:grid;gap:16px;padding-top:22px;margin:0 0 34px;list-style:none;padding-left:0}
-.tl.four{grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.45fr)}
-.tl.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:0}
-.tl::before{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:var(--ink);transform-origin:left}
-.tl::after{content:"▶";position:absolute;right:-2px;top:-2px;font-size:var(--fs-label);line-height:1}
-.tl li{position:relative}
-.tl li::before{content:"";position:absolute;top:-21px;left:0;width:12px;height:12px;border:2px solid var(--ink);background:var(--paper)}
-.tl li.now::before{background:var(--brass)}
-.tl li.mine::before{background:var(--red)}
-.when{font:var(--fs-label)/1.4 var(--mono);color:var(--ink-soft);margin-bottom:6px;text-transform:uppercase}
-.now .when{color:var(--brass-ink)} .mine .when{color:var(--red-ink)}
-.tl h3{font:700 var(--fs-h3)/.95 var(--disp);text-transform:uppercase;margin:0 0 8px}
-.tl p{margin:0;max-width:34em;line-height:1.55}
-
-/* ---------- selected work ---------- */
-.work{padding:26px 28px 30px}
-.work-row{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+/* ---------- phones ---------- */
 .phones{display:flex;gap:12px;align-items:flex-start;flex:none}
 .phone{flex:none;width:140px;height:290px;padding:6px;background:var(--ink);border-radius:30px;box-shadow:var(--shadow-block),inset 0 0 0 1px rgba(240,230,206,.12);position:relative}
 .phone:nth-child(2){margin-top:18px} .phone:nth-child(3){margin-top:36px}
@@ -169,26 +121,9 @@ h1.hl .ln{display:inline}
 .typing i:nth-child(2){animation-delay:.15s} .typing i:nth-child(3){animation-delay:.3s}
 @keyframes dot{50%{opacity:.25}}
 .compose{margin:0 6px 18px;border:1px solid var(--iron-line);border-radius:9px;padding:5px 7px;font-size:7px;color:var(--iron-dim)}
-.work-text{flex:1 1 260px;min-width:0}
-.work-text h3{font-size:var(--fs-h2);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0}
-.work-text .sub{font:var(--fs-label)/1.4 var(--mono);color:var(--ink-soft);margin:4px 0 12px}
-.work-text p{margin:0 0 14px;max-width:34em}
-.tags{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px;padding:0;list-style:none}
-.tags li{font:700 var(--fs-label)/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;border:1.5px solid var(--ink);padding:5px 8px;background:var(--paper-card)}
 .go{font-weight:600}
 .go span{display:inline-block;transition:transform .2s var(--ease)}
 .go:hover span{transform:translateX(4px)}
-
-/* ---------- experience / education band ---------- */
-.band{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))}
-.band a{display:flex;align-items:center;justify-content:space-between;gap:14px 20px;flex-wrap:wrap;padding:20px 28px;transition:background .2s}
-.band a:first-child{border-right:var(--rule)}
-.band a:hover{background:var(--paper-2)}
-.band .chips{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
-.chip{display:inline-flex;align-items:center;background:var(--paper);border:1px solid var(--crease);border-radius:var(--r-sm);padding:3px 8px;font:var(--fs-label)/1.6 var(--mono);letter-spacing:.08em;white-space:nowrap}
-.chip img{height:18px;width:auto} .chip img.alt{height:15px}
-.chip.b{font-weight:700} .chip.d{color:var(--ink-2)}
-.band .go{white-space:nowrap}
 
 /* ---------- footer ---------- */
 .foot{background:var(--iron);color:var(--iron-text);display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:16px 28px;border-top:var(--rule)}
@@ -261,40 +196,130 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 .strips{position:fixed;inset:0;z-index:40;pointer-events:none}
 .strips i{position:absolute;left:0;right:0;display:block;opacity:.88;mix-blend-mode:multiply;transform:translateX(-101%)}
 .strips i:nth-child(odd){mix-blend-mode:normal;opacity:.82}
-.motion .portrait.wait > img{opacity:0}
 
-/* ---------- entrance states (only when motion is allowed; set by script) ---------- */
-.motion .rise{opacity:0;transform:translateY(14px)}
-.motion .rise.in{opacity:1;transform:none;transition:opacity .5s var(--ease),transform .6s var(--ease)}
-.motion .tl:not(.in)::before{transform:scaleX(0)}
-.motion .tl.in::before{transform:scaleX(1);transition:transform .9s var(--ease)}
-.motion .tl:not(.in) li{opacity:0;transform:translateY(10px)}
-.motion .tl.in li{opacity:1;transform:none;transition:opacity .45s var(--ease),transform .5s var(--ease)}
-.motion .tl.in li:nth-child(2){transition-delay:.12s}
-.motion .tl.in li:nth-child(3){transition-delay:.24s}
-.motion .tl.in li:nth-child(4){transition-delay:.36s}
-.motion h1.hl .ln{display:inline-block;clip-path:inset(0 0 100% 0);transform:translateY(.35em)}
-.motion h1.hl.in .ln{clip-path:inset(0 0 -10% 0);transform:none;transition:clip-path .6s var(--ease),transform .6s var(--ease)}
-.motion h1.hl.in .ln:nth-child(2){transition-delay:.08s}
-.motion h1.hl.in .ln:nth-child(3){transition-delay:.16s}
+/* ---------- home: the hub. One screen; the portrait's lenses open into three stories ---------- */
+#stage,#veil{display:none}
+.hub{position:relative;min-height:max(100svh,560px);overflow:hidden;--u:calc(max(100svh,560px) * .3984)} /* --u: one unit of the 3D scene, so the still and the canvas line up */
+.js .hub.on{display:block}
+.hub-pic{position:absolute;max-width:none;width:calc(var(--u) * 3.125);height:calc(var(--u) * 2);left:calc(50% - var(--u) * 1.4);top:calc(50% - var(--u) * .72)}
+.intro{position:absolute;left:0;right:0;top:20px;text-align:center;padding:0 370px;pointer-events:none}
+.role{font:600 15px/1.3 var(--sans);color:var(--ink-2);margin:0 0 6px}
+.intro h1{font:800 clamp(26px,2.9vw,44px)/1.04 var(--sans);letter-spacing:-.03em;margin:0 auto;max-width:19em;text-wrap:balance}
+.node{position:absolute;width:248px;background:var(--paper-card);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--accent);transition:transform .22s var(--ease),box-shadow .22s var(--ease)}
+.node .art{display:block;width:100%;height:clamp(58px,12.5svh,116px);border-bottom:2px solid var(--ink)}
+.node .tx{display:block;padding:12px 14px 13px}
+.node:hover,.node:focus-visible{transform:translate(-3px,-3px);box-shadow:10px 10px 0 var(--accent)}
+.node:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--accent)}
+.node .k{display:block;font:700 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent-ink)}
+.node b{display:block;font:700 32px/1 var(--disp);text-transform:uppercase;margin:7px 0 5px}
+.node .s{display:block;font:13.5px/1.4 var(--sans);color:var(--ink-2)}
+.node[data-area=engineer]{--accent:var(--pink);--accent-ink:#B31254;left:6vw;top:30%}
+.node[data-area=researcher]{--accent:#FF8A3D;--accent-ink:#A63608;right:6vw;top:20%}
+.node[data-area=powerlifter]{--accent:#D92B2B;--accent-ink:var(--red-ink);right:6vw;bottom:calc(54px + 6vh)}
+/* the artwork answers the pointer: the road to N+1 is laid, riders at their own pace, a pull. At rest without motion it shows the finished picture */
+.motion .node .draw path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .45s var(--ease) var(--d)}
+.motion .node:hover .draw path,.motion .node:focus-visible .draw path{stroke-dashoffset:0}
+.motion .node:hover .ride,.motion .node:focus-visible .ride{stroke-dasharray:1;animation:ride var(--t) var(--d) linear backwards} @keyframes ride{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.node .lift{transition:transform .5s var(--ease)} .node .bar{transition:d .5s var(--ease)}
+.motion .node:hover .lift,.motion .node:focus-visible .lift{transform:translateY(-15px)} .motion .node:hover .bar,.motion .node:focus-visible .bar{d:path("M38 67Q120 54 202 67")}
+.hub-bar{position:absolute;left:0;right:0;bottom:0;min-height:54px;padding:6px 28px;display:flex;align-items:center;justify-content:space-between;gap:6px 24px;background:var(--paper);border-top:var(--rule)}
+.logos,.exes{display:flex;align-items:center;gap:6px 20px} .logos .g{height:24px;width:auto}
+.exes span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.exes i{font:500 19px/1 var(--hand);font-style:normal;color:var(--ink-2);transform:rotate(-3deg);display:inline-block}
+.exes img{height:15px;width:auto} .exes img.alt{height:13px}
+.hub-foot{margin:0;font:var(--fs-label)/1.4 var(--mono);color:var(--ink-2);display:flex;gap:4px 20px;align-items:center;white-space:nowrap}
+.hub-foot a{border-bottom:1.5px solid var(--brass);padding:8px 0 2px;margin-bottom:6px} .hub-foot a:hover{color:var(--brass-ink)}
+
+/* ---------- stories: a full page without script, a panel beside the 3D world with it ---------- */
+.story{--fg:var(--ink);--dim:#65504a;--acc:#C0135A;--acc2:var(--pink);--line:rgba(27,23,18,.18);--bg:#FFEFF2;--bg-a:rgba(255,239,242,.95);background:var(--bg);color:var(--fg)}
+#researcher{--acc:#B03A0A;--acc2:#FF7A33;--bg:#FFF3E6;--bg-a:rgba(255,243,230,.95)}
+#powerlifter{--acc:#B8291A;--acc2:#FF7A33;--bg:#FFEBDD;--bg-a:rgba(255,235,221,.95)}
+.story,.js .story.on{gap:0}
+.story :focus-visible{outline-color:var(--acc)}
+.s-bar{display:flex;justify-content:space-between;align-items:center;padding:16px 34px}
+.crumb{font:700 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.back{font:700 13px/1 var(--mono);border:2px solid var(--fg);padding:13px 14px;transition:background .15s,color .15s} .back:hover{background:var(--fg);color:var(--bg)}
+.s-in{padding:8px 34px 60px;max-width:1000px}
+.story .arc{font:500 26px/1 var(--hand);color:var(--acc);margin:0 0 8px;transform:rotate(-1deg);display:inline-block}
+.s-title{font:700 clamp(54px,7vw,112px)/1 var(--disp);text-transform:uppercase;letter-spacing:-.01em;margin:0}
+.s-sub{font:600 18px/1.4 var(--sans);color:var(--dim);margin:8px 0 18px;max-width:36em}
+.s-lead{margin:0 0 30px;max-width:40em;font-size:17px;line-height:1.6} .story .link{border-color:var(--acc2)} .story .link:hover{color:var(--acc)}
+.big{display:flex;align-items:center;gap:14px 24px;flex-wrap:wrap;border-top:2px solid var(--fg);padding:22px 0;margin:0}
+.big > b,.stats b{font:700 clamp(54px,6vw,88px)/.9 var(--disp);color:var(--acc);font-variant-numeric:tabular-nums}
+.big > div{flex:1 1 260px} .big p{margin:0;max-width:40em;line-height:1.6}
+.stats{gap:34px} .stats > div{flex:none;font:12px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)} .stats b{display:block;letter-spacing:0;margin-bottom:8px}
+.chap{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px 24px;padding:24px 0;border-top:1px solid var(--line)}
+.when{font:12.5px/1.5 var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.04em} .when b{display:block;font:700 22px/1.1 var(--disp);color:var(--acc);letter-spacing:.02em;margin-top:4px}
+.s-lead + .chap{border-top:2px solid var(--fg)}
+.chap h2,.big h2{font:700 26px/1.05 var(--disp);text-transform:uppercase;margin:0 0 10px} .big h2{margin:4px 0 8px}
+.chap p{margin:0;font-size:16px;line-height:1.6;max-width:40em}
+.chap .deg{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap} .deg span{font:700 var(--fs-label)/1 var(--mono);letter-spacing:.06em;border:1.5px solid var(--line);padding:7px 9px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px;padding:0;list-style:none} .tags li{font:700 var(--fs-label)/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;border:1.5px solid var(--fg);padding:6px 9px}
+.story .phones{flex-wrap:wrap} .story .phone{background:#000;box-shadow:0 0 0 1px var(--line)}
+.papers{list-style:none;margin:0;padding:0} .papers li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;padding:14px 0;border-top:1px solid var(--line)} .papers li:first-child{border-top:0;padding-top:0}
+.papers .t{font-weight:600;line-height:1.35} .papers .v{font-size:14px;color:var(--dim)} .papers .c{font:700 28px/1 var(--disp);color:var(--acc);text-align:right} .papers .c small{display:block;font:11px/1.4 var(--mono);color:var(--dim)}
+.story .s-go{margin:20px 0 0} .s-go .go{display:inline-block;padding:10px 0;border-bottom:2px solid var(--acc2)}
+.next{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:40px;padding-top:24px;border-top:2px solid var(--fg)}
+.next small{font:12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.next a{font:700 clamp(28px,4vw,44px)/1.1 var(--disp);text-transform:uppercase} .next a span{color:var(--acc);display:inline-block;transition:transform .2s var(--ease)} .next a:hover span{transform:translateX(8px)}
+.s-foot{display:none;margin:34px 0 0;font:var(--fs-label)/1.5 var(--mono);color:var(--dim)}
+
+@media screen{
+  .stage,.stage body{height:100%;overflow:hidden}
+  .stage .frame{max-width:none;padding:0;display:block}
+  .stage .top{position:fixed;z-index:12;inset:0 0 auto;border:0;background:none;padding:12px 28px;pointer-events:none} .stage .top a{pointer-events:auto}
+  .stage .foot{display:none} .stage .s-foot{display:block}
+  .stage #stage{display:block;position:fixed;inset:0;height:100svh;z-index:0;background:var(--paper)}
+  .stage #gl{position:absolute;inset:0;width:100%;height:100%;opacity:0} .gl #gl{opacity:1}
+  .stage #veil{display:block;position:fixed;inset:0;z-index:30;opacity:0;pointer-events:none}
+  .stage .hub{position:fixed;inset:0;height:100svh;min-height:0;--u:calc(100svh * .3984)}
+  .hub-pic{transition:opacity .35s} .gl .hub-pic{opacity:0}
+  .fly .hub,.fly .top{pointer-events:none} .fly .top{opacity:0;transition:opacity .25s} .fly .hub *{pointer-events:none}
+  html:not([data-at=home]).stage .top{display:none}
+  .stage .story.on{display:block;position:fixed;z-index:20;inset:0 0 0 auto;width:53vw;overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:84px;background:var(--bg-a);border-left:2px solid var(--acc)}
+  .stage .s-bar{position:sticky;top:0;z-index:2;background:var(--bg)}
+  .motion.stage .story.on{animation:story-in .45s var(--ease)}
+  .still{position:absolute;inset:0 53vw 0 0;background:50% 20%/cover no-repeat} .gl .still{display:none}
+  [data-at=engineer].stage,[data-at=engineer].stage body,[data-at=engineer] #stage{background:#FFEFF2} [data-at=researcher].stage,[data-at=researcher].stage body,[data-at=researcher] #stage{background:#FFF3E6} [data-at=powerlifter].stage,[data-at=powerlifter].stage body,[data-at=powerlifter] #stage{background:#FFEBDD}
+  [data-at=engineer] .still{background-image:url(assets/lens/engineer.webp)} [data-at=researcher] .still{background-image:url(assets/lens/researcher.webp)} [data-at=powerlifter] .still{background-image:url(assets/lens/powerlifter.webp)}
+  #work:focus{outline:none}
+}
+@keyframes story-in{from{opacity:0;transform:translateX(40px)}}
+@keyframes story-up{from{opacity:0;transform:translateY(40px)}}
+@media screen and (min-width:861px) and (max-width:1280px){
+  .intro{top:26px;padding:0 28px} .role{margin-bottom:30px} .node{width:200px} .node b{font-size:27px} .node[data-area=engineer]{left:28px;top:32%} .node[data-area=researcher]{right:28px;top:19%} .node[data-area=powerlifter]{right:28px} .hub-foot span{display:none}
+}
+@media screen and (min-width:861px) and (max-height:760px){ .node .s{display:none} .node .tx{padding:9px 12px 10px} .node b{font-size:25px;margin-bottom:0} .hub-foot span{display:none} .intro h1{font-size:26px} .role{margin-bottom:20px} }
+@media screen and (max-width:860px){
+  .hub,.stage .hub{--u:min(100vw / 1.22,100svh * .3447,(50svh - 172px) / .81)} .hub-pic{left:calc(50% - var(--u) * 1.5);top:calc(50% - var(--u) * .87)}
+  .stage .top{padding:8px 16px;flex-wrap:nowrap} .stage .brand > span:last-child{display:none}
+  .intro{top:62px;padding:0 16px} .intro h1{font-size:min(24px,6.2vw)} .role{font-size:14px;margin-bottom:4px}
+  .node,.node[data-area]{top:auto;bottom:58px;width:calc((100% - 48px) / 3);box-shadow:4px 4px 0 var(--accent)} .node .art{height:clamp(52px,17.5vw,86px)} .node .tx{padding:9px 4px 10px;text-align:center} .node b{font-size:clamp(13px,4.6vw,24px);margin:0} .node .k,.node .s{display:none}
+  .node[data-area=engineer]{left:12px;right:auto} .node[data-area=researcher]{left:calc(24px + (100% - 48px) / 3);right:auto} .node[data-area=powerlifter]{left:auto;right:12px}
+  .hub-bar{display:contents} .logos{position:absolute;left:8px;right:8px;top:160px;justify-content:center;gap:11px} .logos .g{height:16px} .exes{gap:9px} .exes span{gap:3px} .exes i{font-size:14px} .exes img{height:11px} .exes img.alt{height:9px}
+  .hub-foot{position:absolute;left:14px;right:14px;bottom:2px;justify-content:space-between;font-size:12px} .hub-foot span{display:none}
+  .s-bar{padding:8px 16px} .s-in{padding:8px 16px 40px} .s-title{font-size:52px} .chap{grid-template-columns:minmax(0,1fr)} .story .phones{justify-content:flex-start}
+  .stage .story.on{inset:46% 0 0;width:auto;border-left:0;border-top:2px solid var(--acc)} .motion.stage .story.on{animation-name:story-up} .still{inset:0 0 54%;background-position:50% 12%}
+}
+@media screen and (max-width:860px) and (max-height:520px){ .hub,.stage .hub{--u:min(100vw / 1.22,100svh * .3447)} } /* the camera in lens.js uses the same two sizes */
+@media screen and (max-width:860px) and (max-height:300px){ .node .art{display:none} }
+@media screen and (max-width:540px) and (max-height:540px){ .intro{top:54px} .intro h1{font-size:15px} .role{font-size:12px;margin:0} .logos{display:none} }
+@media screen and (min-width:541px) and (max-width:640px) and (max-height:520px){ .hub .intro h1{font-size:14px} }
+@media screen and (min-width:861px) and (max-height:520px){ /* a wide, very short window: cards in one row over the bar */
+  .stage .tg{display:none} .intro{top:14px;padding:0 250px} .intro h1{font-size:19px} .role{font-size:12px;margin:0 0 4px}
+  .node,.node[data-area]{top:auto;bottom:66px;width:150px} .node .art{height:62px} .node .tx{padding:6px 4px 7px;text-align:center} .node .k{display:none} .node b{font-size:17px;margin:0}
+  .node[data-area=engineer]{left:28px} .node[data-area=researcher]{left:auto;right:192px} .node[data-area=powerlifter]{left:auto;right:28px}
+}
+@media screen and (min-width:541px) and (max-width:860px) and (max-height:520px){ /* a phone on its side */
+  .intro{top:10px;padding:0 190px 0 70px} .intro h1{font-size:18px} .role{font-size:12px;margin:0} .logos{display:none}
+  .node,.node[data-area]{bottom:46px;width:156px} .node .art{height:70px} .node .tx{padding:6px 4px 7px} .node b{font-size:17px} .node[data-area=researcher]{left:calc(50% - 78px)}
+}
 
 /* ---------- responsive ---------- */
 @media screen and (max-width:820px){
   .frame{padding:8px;gap:8px}
   .top{padding:10px 14px}
-  .hero{grid-template-columns:1fr}
-  .hero .copy{padding:28px 16px 8px}
-  .portrait{min-height:0;height:300px}
-  .portrait::after{background:linear-gradient(180deg,var(--paper) 0%,rgba(240,230,206,0) 22%)}
-  .sec,.work,.research{padding:24px 16px 28px}
-  .band a{padding:18px 16px}
-  .band a:first-child{border-right:0;border-bottom:var(--rule)}
-  .tl.four,.tl.three{grid-template-columns:1fr;padding-top:0;padding-left:26px;gap:22px}
-  .tl::before{left:5px;right:auto;top:0;bottom:0;width:2px;height:auto;transform-origin:top}
-  .motion .tl:not(.in)::before{transform:scaleY(0)}
-  .motion .tl.in::before{transform:scaleY(1)}
-  .tl::after{display:none}
-  .tl li::before{left:-26px;top:3px}
+  .research{padding:24px 16px 28px}
   .phones{justify-content:center;width:100%;flex-wrap:wrap}
   .phone:nth-child(n){margin-top:0}
   .paper-row{grid-template-columns:minmax(0,1fr) auto}
@@ -322,7 +347,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 @page{size:A4;margin:0}
 @media print{
   html,body{background:#fff !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body::before,.skip,.top,.foot,.strips,.cv-intro,.view:not(#cv){display:none !important}
+  body::before,.skip,#stage,.top,.foot,.strips,.cv-intro,.view:not(#cv){display:none !important}
   .frame{display:block;padding:10mm 13mm !important;max-width:none}
   .panel{border:0 !important;background:#fff !important}
   .js .view#cv{display:block !important}
@@ -333,13 +358,14 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 </style>
 </head>
 <body>
+<div id="stage" aria-hidden="true"><div class="still"></div><canvas id="gl"></canvas></div>
 <a class="skip" href="#main">Skip to content</a>
 <div class="frame">
 
 <header class="panel top">
   <a class="brand" href="#home" aria-label="Dmitry Grishchenko, home">
     <span class="mono-dg" aria-hidden="true">DG</span>
-    <span><span class="nm">Dmitry Grishchenko</span><span class="tg">Engineer · Optimizer · Powerlifter</span></span>
+    <span><span class="nm">Dmitry Grishchenko</span><span class="tg">Engineer · Researcher · Powerlifter</span></span>
   </a>
   <nav class="nav" aria-label="Site">
     <a href="#home" data-view="home">Home</a>
@@ -350,16 +376,17 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 
 <main id="main" tabindex="-1">
 
-<!-- ================= HOME ================= -->
-<div class="view on" id="home">
-<section class="panel hero" aria-labelledby="h-home">
-  <div class="copy">
-    <p class="role">SRE &amp; AI engineer.</p>
-    <h1 class="hl" id="h-home" tabindex="-1"><span class="ln">Formalize the domain.</span> <span class="ln">Constrain the system.</span> <span class="ln">Then let the model in.</span></h1>
-    <p class="lead rise">SRE in the agentic world: validators, postmortems and on-call discipline, applied to systems that include agents.</p>
-    <p class="lead2 rise">I build AI systems for domains that resist automation — agents that need less trust, not more. Blind trust in an LLM is <a class="link" href="https://www.youtube.com/watch?v=L_WYIui8CAo" target="_blank" rel="noopener">Morty trusting Rick</a>: fine, right up until the episode turns dark.</p>
-    <a class="btn rise" href="#work">View my work</a>
-    <div class="logos rise">
+<!-- ================= HOME: a portrait whose lenses open into three stories ================= -->
+<section class="view hub on" id="home" aria-labelledby="h-home">
+  <img class="hub-pic" src="assets/lens/portrait.webp" alt="Dmitry Grishchenko" width="1200" height="768" fetchpriority="high">
+  <div class="intro"><p class="role">SRE &amp; AI engineer.</p><h1 id="h-home" tabindex="-1"><span class="ln">Formalize the domain.</span> <span class="ln">Constrain the system.</span> <span class="ln">Then let the model in.</span></h1></div>
+  <nav class="nodes" aria-label="Stories">
+  <a class="node" href="#engineer" data-area="engineer"><!--art:engineer--><svg class="art" viewBox="0 0 240 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="ce" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#E0317F"/><stop offset="1" stop-color="#F0506A"/></linearGradient></defs><rect width="240" height="110" fill="url(#ce)"/><g stroke="#FF9DB8" stroke-width="1.2" fill="none"><path d="M0 92H34L46 104V112"/><path d="M240 70H206L190 86V112"/><path d="M98 0V8L110 20V26"/><path d="M0 96H32.4L44.4 108V112"/><path d="M240 74H207.6L191.6 90V112"/><path d="M102 0V6.4L114 18.4V26"/><path d="M0 100H30.8L42.8 112V112"/><path d="M240 78H209.2L193.2 94V112"/><path d="M106 0V4.8L118 16.8V26"/><path d="M0 104H29.2L41.2 116V112"/><path d="M240 82H210.8L194.8 98V112"/><path d="M110 0V3.2L122 15.2V26"/></g><g fill="none" stroke-linejoin="round"><path d="M30 112V80L14 64V30" stroke="#F2B23C" stroke-width="11"/><path d="M30 112V80L14 64V30" stroke="#2B1833" stroke-width="7.6"/><path d="M142 112V66L164 44V30" stroke="#F2B23C" stroke-width="11"/><path d="M142 112V66L164 44V30" stroke="#2B1833" stroke-width="7.6"/><path d="M142 112V66L164 44V30" stroke="#FFF3E2" stroke-width="1" stroke-dasharray="4 4"/><g class="draw"><path pathLength="1" style="--d:0s" d="M142 112V84L126 68H99" stroke="#F2B23C" stroke-width="11"/><path pathLength="1" style="--d:0s" d="M142 112V84L126 68H99" stroke="#2B1833" stroke-width="7.6"/></g></g><path d="M-2 14h36M-2 20h36M-2 26h36" stroke="#F2B23C" stroke-width="2.6"/><rect x="2" y="8" width="28" height="24" rx="2.5" fill="#3B1C58" stroke="#1B1712" stroke-width="1.6"/><path d="M7 15h18" stroke="#FFE27A" stroke-width="2" stroke-dasharray="4 2.2"/><path d="M7 20h18" stroke="#FFE27A" stroke-width="2" stroke-dasharray="4 2.2"/><path d="M7 25h18" stroke="#FFE27A" stroke-width="2" stroke-dasharray="4 2.2"/><path d="M146 14h36M146 20h36M146 26h36" stroke="#F2B23C" stroke-width="2.6"/><rect x="150" y="8" width="28" height="24" rx="2.5" fill="#3B1C58" stroke="#1B1712" stroke-width="1.6"/><path d="M155 15h18" stroke="#FFE27A" stroke-width="2" stroke-dasharray="4 2.2"/><path d="M155 20h18" stroke="#FFE27A" stroke-width="2" stroke-dasharray="4 2.2"/><path d="M155 25h18" stroke="#FFE27A" stroke-width="2" stroke-dasharray="4 2.2"/><path d="M192 20h36M192 26h36M192 32h36" stroke="#F2B23C" stroke-width="2.6"/><rect x="196" y="14" width="28" height="24" rx="2.5" fill="#3B1C58" stroke="#1B1712" stroke-width="1.6"/><path d="M201 21h18" stroke="#FFE27A" stroke-width="2" stroke-dasharray="4 2.2"/><path d="M201 26h18" stroke="#FFE27A" stroke-width="2" stroke-dasharray="4 2.2"/><path d="M201 31h18" stroke="#FFE27A" stroke-width="2" stroke-dasharray="4 2.2"/><path d="M54 58h46M54 64h46M54 70h46" stroke="#F2B23C" stroke-width="2.6"/><rect x="58" y="52" width="38" height="30" rx="2.5" fill="#12B5A0" stroke="#1B1712" stroke-width="1.6"/><path d="M63 59h28" stroke="#FFE27A" stroke-width="2" stroke-dasharray="4 2.2"/><path d="M63 64h28" stroke="#FFE27A" stroke-width="2" stroke-dasharray="4 2.2"/><path d="M63 69h28" stroke="#FFE27A" stroke-width="2" stroke-dasharray="4 2.2"/><path d="M63 74h28" stroke="#FFE27A" stroke-width="2" stroke-dasharray="4 2.2"/><rect x="58" y="32" width="38" height="17" rx="1.5" fill="#F0357F" stroke="#1B1712" stroke-width="1.6"/><text x="77" y="45.2" text-anchor="middle" font-family="Oswald,sans-serif" font-weight="700" font-size="13" fill="#FFF6EA">N+1</text><g transform="translate(142 98) rotate(-90)"><rect x="-5.5" y="-3.2" width="11" height="6.4" rx="2" fill="#FFC414" stroke="#1B1712" stroke-width="1.3"/><rect x="-2" y="-2.2" width="3.4" height="4.4" fill="#1B2340"/></g><g transform="translate(153 55) rotate(-45)"><rect x="-5.5" y="-3.2" width="11" height="6.4" rx="2" fill="#FFC414" stroke="#1B1712" stroke-width="1.3"/><rect x="-2" y="-2.2" width="3.4" height="4.4" fill="#1B2340"/></g></svg><!--/art--><span class="tx"><span class="k">01 · the desk</span><b>Engineer</b><span class="s">SRE → agents. Google, before that Yandex and Huawei.</span></span></a>
+  <a class="node" href="#researcher" data-area="researcher"><!--art:researcher--><svg class="art" viewBox="0 0 240 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="cr" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FF6FA8"/><stop offset="1" stop-color="#FFB05E"/></linearGradient></defs><rect width="240" height="110" fill="url(#cr)"/><path fill="#FFF3E6" d="M0 46L18 34 30 40 52 20 66 30 84 18 104 27 121 12 140 25 158 17 176 31 196 21 214 35 228 30 240 40V110H0z"/><path fill="#F3B7CC" d="M121 12L140 25 158 17 176 31 196 21 214 35 228 30 240 40V60Q170 44 128 30z" opacity=".75"/><g stroke="#B5436B" stroke-opacity=".32" fill="none"><path d="M0 30Q120 38 240 30"/><path d="M0 40Q120 46 240 40"/><path d="M0 50Q120 54 240 50"/><path d="M0 62Q120 62 240 62"/><path d="M0 75Q120 71 240 75"/><path d="M0 89Q120 81 240 89"/><path d="M0 104Q120 92 240 104"/></g><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path class="ride" pathLength="1" style="--t:0.9s;--d:0s" stroke="#FFC21A" stroke-width="2.4" d="M121 26L119 26.6L117 27.4L115.2 28.4L113.2 29.4L111.2 30.5L108.9 31.6L106.4 32.8L103.9 34L101.3 35.3L99 36.6L97.1 37.9L95.7 39.3L94.7 40.7L94.1 42.2L93.4 43.6L92.6 45.1L91.2 46.6L89.1 48.1L86.5 49.7L83.5 51.2L80.5 52.8L77.8 54.4L75.8 56L74.7 57.7L74.4 59.3L74.7 61L75.3 62.7L75.8 64.4L75.8 66.1L75.1 67.9L73.9 69.6L72.2 71.4L70.4 73.2L68.8 75L67.7 76.8L67.2 78.6L67.2 80.4L67.5 82.3L67.9 84.1L68 86"/><path class="ride" pathLength="1" style="--t:1.5s;--d:0.1s" stroke="#8A3DF0" stroke-width="2.4" d="M121 26L119.9 26.7L118.8 27.7L117.9 28.8L117 30L116.1 31.3L115.1 32.6L114 34L112.7 35.5L111.2 37L109.5 38.6L107.7 40.1L105.8 41.8L104 43.4L102.4 45.1L101 46.8L100 48.6L99.4 50.4L99.2 52.2L99.4 54L99.8 55.9L100.3 57.7L100.8 59.6L101.1 61.6L101 63.5L100.6 65.5L99.7 67.4L98.4 69.4L96.8 71.5L95 73.5L93.3 75.6L91.7 77.6L90.5 79.7L89.6 81.8L89.2 83.9L89.2 86.1L89.5 88.2L90 90.4L90.5 92.6L90.9 94.8L91 97"/><path class="ride" pathLength="1" style="--t:0.7s;--d:0.05s" stroke="#FF6A13" stroke-width="2.4" d="M121 26L122 26.7L123.2 27.7L124.3 28.8L125.4 30L126.4 31.4L127.1 32.7L127.6 34.1L128 35.6L128.3 37.2L128.9 38.7L129.8 40.3L131.1 42L132.9 43.7L134.8 45.4L136.8 47.1L138.4 48.9L139.5 50.7L139.8 52.5L139.5 54.4L138.7 56.3L137.8 58.2L137.1 60.1L137.1 62.1L137.8 64L139.2 66L141.2 68L143.4 70.1L145.3 72.1L146.6 74.2L147.2 76.3L147.1 78.4L146.4 80.5L145.4 82.6L144.6 84.8L144.2 86.9L144.2 89.1L144.7 91.3L145.3 93.5L145.8 95.8L146 98"/><path class="ride" pathLength="1" style="--t:1.2s;--d:0.15s" stroke="#1E8FE6" stroke-width="2.4" d="M121 26L123 26.6L125.2 27.4L127.4 28.3L129.6 29.3L131.9 30.3L134 31.4L136 32.6L137.7 33.8L139.2 35L140.5 36.3L141.6 37.6L142.6 38.9L143.6 40.2L144.7 41.6L146 43L147.6 44.5L149.5 45.9L151.8 47.4L154.3 48.9L157.1 50.4L159.8 51.9L162.4 53.5L164.7 55L166.6 56.6L167.9 58.2L168.7 59.9L169 61.5L168.9 63.1L168.6 64.8L168.1 66.5L167.7 68.2L167.5 69.9L167.6 71.6L168 73.3L168.7 75.1L169.5 76.8L170.4 78.6L171.2 80.4L171.8 82.2L172 84"/><path class="ride" pathLength="1" style="--t:1.6s;--d:0s" stroke="#F0357F" stroke-width="5" d="M121 26L120.9 26.6L120.9 27.5L120.9 28.4L120.9 29.5L120.9 30.6L120.9 31.8L120.9 33L121 34.3L121 35.6L121.1 37L121.1 38.3L121.1 39.8L121 41.2L121 42.7L120.8 44.2L120.7 45.7L120.4 47.3L120.2 48.9L119.9 50.4L119.6 52.1L119.3 53.7L118.9 55.4L118.6 57L118.3 58.7L118.1 60.5L117.9 62.2L117.7 63.9L117.6 65.7L117.6 67.5L117.6 69.3L117.7 71.1L117.8 72.9L118 74.7L118.2 76.6L118.4 78.5L118.6 80.3L118.7 82.2L118.9 84.1L119 86.1L119 88"/></g><circle cx="68" cy="86" r="4.2" fill="#FFC21A" stroke="#1B1712" stroke-width="1.6"/><circle cx="91" cy="97" r="4.2" fill="#8A3DF0" stroke="#1B1712" stroke-width="1.6"/><circle cx="146" cy="98" r="4.2" fill="#FF6A13" stroke="#1B1712" stroke-width="1.6"/><circle cx="172" cy="84" r="4.2" fill="#1E8FE6" stroke="#1B1712" stroke-width="1.6"/><circle cx="119" cy="88" r="7" fill="#FBF4E1" stroke="#F0357F" stroke-width="4"/></svg><!--/art--><span class="tx"><span class="k">02 · the theory</span><b>Researcher</b><span class="s">PhD at UGA. Papers, talks, teaching.</span></span></a>
+  <a class="node" href="#powerlifter" data-area="powerlifter"><!--art:powerlifter--><svg class="art" viewBox="0 0 240 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="cp" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FF4F8B"/><stop offset="1" stop-color="#FF9A3D"/></linearGradient></defs><rect width="240" height="110" fill="url(#cp)"/><circle cx="120" cy="66" r="42" fill="#FFD27A"/><circle cx="120" cy="66" r="30" fill="#FFE9B0"/><path d="M0 96H240V110H0z" fill="#7A2217"/><path d="M0 96H240" stroke="#1B1712" stroke-width="2"/><g class="lift"><path class="bar" d="M38 64Q120 64 202 64" fill="none" stroke="#1B1712" stroke-width="5" stroke-linecap="round"/><g fill="#D92B2B" stroke="#1B1712" stroke-width="2"><rect x="78" y="34" width="8" height="60" rx="2.5"/><rect x="69" y="34" width="8" height="60" rx="2.5"/><rect x="60" y="34" width="8" height="60" rx="2.5"/><rect x="51" y="34" width="8" height="60" rx="2.5"/><rect x="154" y="34" width="8" height="60" rx="2.5"/><rect x="163" y="34" width="8" height="60" rx="2.5"/><rect x="172" y="34" width="8" height="60" rx="2.5"/><rect x="181" y="34" width="8" height="60" rx="2.5"/></g><g fill="#FBF4E1" stroke="#1B1712" stroke-width="1.6"><rect x="87.5" y="59" width="5" height="10"/><rect x="147.5" y="59" width="5" height="10"/><rect x="44" y="59" width="6" height="10"/><rect x="190" y="59" width="6" height="10"/></g></g></svg><!--/art--><span class="tx"><span class="k">03 · the bar</span><b>Powerlifter</b><span class="s">Athlete, coach, and the coach app: PowerliftME.</span></span></a>
+  </nav>
+  <div class="hub-bar">
+  <div class="logos">
       <img class="g" src="assets/web/logo-google.png" alt="Google" width="358" height="100">
       <div class="exes">
         <span><i>ex-</i><img src="assets/web/logo-yandex.png" alt="Yandex" width="274" height="76"></span>
@@ -367,87 +394,86 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
         <span><i>ex-</i><img class="alt" src="assets/web/logo-altium.png" alt="Altium" width="236" height="56"></span>
         <span><i>ex-</i><img src="assets/web/logo-citi.png" alt="Citi" width="100" height="60"></span>
       </div>
-      <div class="phd">Forever Ph.D.</div>
-    </div>
   </div>
-  <div class="portrait" id="portrait">
-    <img id="portrait-img" src="assets/web/portrait-1142.jpg" srcset="assets/web/portrait-640.jpg 640w, assets/web/portrait-1142.jpg 1142w" sizes="(max-width: 820px) 100vw, 55vw" alt="Dmitry Grishchenko" width="1142" height="512" fetchpriority="high">
+  <p class="hub-foot"><span>Munich, Germany · Views are my own.</span> <a href="https://scholar.google.com/citations?user=bQCAEVIAAAAJ" target="_blank" rel="noopener">Google Scholar</a> <a href="mailto:mgrischenko57@gmail.com">mgrischenko57@gmail.com</a></p>
   </div>
 </section>
 
-<section class="panel sec" id="about" aria-labelledby="h-traj">
-  <div class="sec-head">
-    <h2 class="kicker" id="h-traj">Trajectory</h2>
-    <div class="kicker-r">TWO ARCS · THE DESK AND THE BAR</div>
+<!-- ================= ENGINEER ================= -->
+<article class="view story" id="engineer" aria-labelledby="h-engineer">
+  <div class="s-bar"><a class="back" href="#home">← Back</a><span class="crumb">01 · Engineer</span></div>
+  <div class="s-in">
+    <p class="arc">Arc I · from theory to practice</p>
+    <h1 class="s-title" id="h-engineer" tabindex="-1">Engineer</h1>
+    <p class="s-sub">SRE in the agentic world: validators, postmortems and on-call discipline, applied to systems that include agents.</p>
+    <p class="s-lead">I build AI systems for domains that resist automation — agents that need less trust, not more. Blind trust in an LLM is <a class="link" href="https://www.youtube.com/watch?v=L_WYIui8CAo" target="_blank" rel="noopener">Morty trusting Rick</a>: fine, right up until the episode turns dark.</p>
+    <section class="chap"><div class="when">Jan 2023 — now<b>Google</b></div><div><h2>SRE → agents</h2><p>Automation for reliable resource use across internal services. On-call, incident management, postmortems — failure turns out to be a domain like any other, and it formalizes. Lately that meant making about 2,000 single-homed services multi-homed in two months, shipped as large-scale changes that about ten resource owners signed off — and an AI agent with skills that holds my team's on-call expertise and helps triage incidents. Someone still has to own the outcome.</p></div></section>
+    <section class="chap"><div class="when">Nov 2021 — Dec 2022<b>Yandex</b></div><div><h2>R&amp;D → users</h2><p>Driver-position prediction on the road graph — the first thing I built that I could watch working from the back seat. −20% wrong assignments, −15% cancellations. Learned to listen to the business, take their metric and translate it into one the algorithm can optimise — no cost or cancellation counts inside the model.</p></div></section>
+    <section class="chap"><div class="when">Aug 2020 — Nov 2021<b>Huawei</b></div><div><h2>Applied math → R&amp;D</h2><p>Tech lead of a PCB-router team built from zero: hiring, delegating, an integer geometry library from scratch. Exact science — no floating-point slack, and every algorithm judged on speed and optimality. Not a high-RPS service; the first time math had a deadline and a team.</p></div></section>
+    <p class="s-go"><a class="go" href="#cv">Full CV, one page A4 &nbsp;<span>→</span></a></p>
+    <div class="next"><small>Next</small><a href="#researcher">Researcher <span>→</span></a></div>
+    <p class="s-foot">© 2026 Dmitry Grishchenko · Munich, Germany · Views are my own.</p>
   </div>
-  <p class="arc">Arc I · from theory to practice</p>
-  <ol class="tl four">
-    <li><div class="when">Oct 2017 — Nov 2020 · UGA</div><h3>Math optimization</h3><p>PhD on proximal methods that reduce dimension on their own. Main takeaway: if the math isn't provable, the algorithm may fail somewhere — no matter how many experiments converged.</p></li>
-    <li><div class="when">Aug 2020 — Nov 2021 · Huawei</div><h3>Applied math → R&amp;D</h3><p>Tech lead of a PCB-router team built from zero: hiring, delegating, an integer geometry library from scratch. Exact science — no floating-point slack, and every algorithm judged on speed and optimality. Not a high-RPS service; the first time math had a deadline and a team.</p></li>
-    <li><div class="when">Nov 2021 — Dec 2022 · Yandex</div><h3>R&amp;D → users</h3><p>Driver-position prediction on the road graph — the first thing I built that I could watch working from the back seat. −20% wrong assignments, −15% cancellations. Learned to listen to the business, take their metric and translate it into one the algorithm can optimise — no cost or cancellation counts inside the model.</p></li>
-    <li class="now"><div class="when">Jan 2023 — now · Google</div><h3>SRE → agents</h3><p>Automation for reliable resource use across internal services. On-call, incident management, postmortems — failure turns out to be a domain like any other, and it formalizes. Lately that meant making about 2,000 single-homed services multi-homed in two months, shipped as large-scale changes that about ten resource owners signed off — and an AI agent with skills that holds my team's on-call expertise and helps triage incidents. Someone still has to own the outcome.</p></li>
-  </ol>
-  <p class="arc red">Arc II · under the bar</p>
-  <ol class="tl three">
-    <li><div class="when">2020 — now · Athlete</div><h3>Trained with a coach</h3><p>Lifting since 2020, first meet in 2021. Long cycles, slow progress, and the cost of over-reacting to one bad day.</p></li>
-    <li><div class="when">2025 — now · Coach</div><h3>Trained as a coach</h3><p>Coaching one athlete since 2025 — competing since the same year. First on my own programmes adapted to his life, then on plans written with ChatGPT from the literature. The real work is the adjusting — his schedule, his sleep, what actually happened in the session, and whether last week's change was the right call.</p></li>
-    <li class="mine"><div class="when">2026 — now · Founder</div><h3>Built the coach</h3><p>PowerliftME — for people who chase the weight on the bar, not the abs in the mirror. It started as the tool I wanted for coaching: programmes, progression and honest logging, usable with no model installed. In progress: wiring the periodization engine to the live planner, and the plan linter.</p></li>
-  </ol>
-</section>
+</article>
 
-<section class="panel work" id="work" aria-labelledby="h-work">
-  <h2 class="kicker" id="h-work" style="margin-bottom:18px">Selected work</h2>
-  <div class="work-row">
-    <div class="phones">
-      <div class="phone rise"><div class="screen"><img src="assets/web/cockpit.jpg" alt="PowerliftME cockpit — 225 kg on the bar, plates per side, target RPE" width="414" height="900" loading="lazy"></div></div>
-      <div class="phone rise"><div class="screen"><img src="assets/web/today.jpg" alt="PowerliftME — Today" width="414" height="900" loading="lazy"></div></div>
-      <div class="phone rise"><div class="screen">
-        <div class="chat" id="chat">
-          <span class="clock" aria-hidden="true">9:41</span>
-          <div class="chat-top"><b>Coach</b><span>ON-DEVICE</span></div>
-          <div class="msgs">
-            <div class="msg me">Slept four hours. Kid was sick. Squat day.</div>
-            <div class="msg">Lighter today. 5×3 at 72% — 100 kg. No guilt.</div>
-            <div class="msg me">Can I push to 105?</div>
-            <div class="msg">Plates make 102.5 or 105. The plan says 100. Take 100 — the next heavy day is Thursday.</div>
-            <div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>
-          </div>
-          <div class="compose">Tell the coach how today feels…</div>
-        </div>
-      </div></div>
-    </div>
-    <div class="work-text">
-      <h3>PowerliftME</h3>
-      <div class="sub">iOS · pre-release</div>
-      <p>The app's live planner generates sessions and adapts future training from your logs. A separate 16-week periodization engine is implemented and tested, but is not yet integrated with that planner. An on-device model explains values supplied by the app, with output checks for unsupported numbers.</p>
+<!-- ================= RESEARCHER ================= -->
+<article class="view story" id="researcher" aria-labelledby="h-researcher">
+  <div class="s-bar"><a class="back" href="#home">← Back</a><span class="crumb">02 · Researcher</span></div>
+  <div class="s-in">
+    <p class="arc">Forever Ph.D.</p>
+    <h1 class="s-title" id="h-researcher" tabindex="-1">Researcher</h1>
+    <p class="s-sub">Peer-reviewed, unlike this website. The optimisation years — where the habit of formalising first comes from.</p>
+    <div class="big stats"><div><b>173</b>Citations</div><div><b>7</b>h-index</div><div><b>5</b>i10</div></div>
+    <section class="chap"><div class="when">Oct 2017 — Nov 2020<b>UGA</b></div><div><h2>Math optimization</h2><p>PhD on proximal methods that reduce dimension on their own. Main takeaway: if the math isn't provable, the algorithm may fail somewhere — no matter how many experiments converged.</p><p class="deg"><span>PhD · UGA · 2020</span> <span>MSc · BSc · HSE</span></p></div></section>
+    <section class="chap"><div class="when">Most cited<b>Papers</b></div><div><h2 class="sr-only">Papers</h2>
+      <!-- DEBT: repeats research.js; generate in tools/render-research.mjs -->
+      <ul class="papers">
+        <li><div><div class="t">Randomized progressive hedging methods for multi-stage stochastic programming</div><div class="v">Annals of Operations Research · 2020</div></div><div class="c">43<small>cited</small></div></li>
+        <li><div><div class="t">Adaptive catalyst for smooth convex optimization</div><div class="v">OPTIMA · 2021</div></div><div class="c">41<small>cited</small></div></li>
+        <li><div><div class="t">Proximal gradient methods with adaptive subspace sampling</div><div class="v">Mathematics of Operations Research · 2021</div></div><div class="c">24<small>cited</small></div></li>
+        <li><div><div class="t">Privacy preserving randomized gossip algorithms</div><div class="v">arXiv · 2017</div></div><div class="c">22<small>cited</small></div></li>
+      </ul>
+      <p class="s-go"><a class="go" href="#research">Papers, talks, teaching &nbsp;<span>→</span></a></p></div></section>
+    <div class="next"><small>Next</small><a href="#powerlifter">Powerlifter <span>→</span></a></div>
+    <p class="s-foot">© 2026 Dmitry Grishchenko · Munich, Germany · Views are my own.</p>
+  </div>
+</article>
+
+<!-- ================= POWERLIFTER ================= -->
+<article class="view story" id="powerlifter" aria-labelledby="h-powerlifter">
+  <div class="s-bar"><a class="back" href="#home">← Back</a><span class="crumb">03 · Powerlifter</span></div>
+  <div class="s-in">
+    <p class="arc">Arc II · under the bar</p>
+    <h1 class="s-title" id="h-powerlifter" tabindex="-1">Powerlifter</h1>
+    <p class="s-sub">PowerliftME — for people who chase the weight on the bar, not the abs in the mirror.</p>
+    <section class="big"><b>2020</b><div><div class="when">2020 — now · Athlete</div><h2>Trained with a coach</h2><p>Lifting since 2020, first meet in 2021. Long cycles, slow progress, and the cost of over-reacting to one bad day.</p></div></section>
+    <section class="chap"><div class="when">2025 — now<b>Coach</b></div><div><h2>Trained as a coach</h2><p>Coaching one athlete since 2025 — competing since the same year. First on my own programmes adapted to his life, then on plans written with ChatGPT from the literature. The real work is the adjusting — his schedule, his sleep, what actually happened in the session, and whether last week's change was the right call.</p></div></section>
+    <section class="chap"><div class="when">2026 — now<b>Vibecoder</b></div><div><h2>Built the coach</h2><p>It started as the tool I wanted for coaching: programmes, progression and honest logging, usable with no model installed. In progress: wiring the periodization engine to the live planner, and the plan linter.</p></div></section>
+    <section class="chap" id="work"><div class="when">iOS · pre-release<b>PowerliftME</b></div><div><h2 class="sr-only">PowerliftME</h2><p>The app's live planner generates sessions and adapts future training from your logs. A separate 16-week periodization engine is implemented and tested, but is not yet integrated with that planner. An on-device model explains values supplied by the app, with output checks for unsupported numbers.</p>
       <ul class="tags"><li>Swift</li><li>MLX · llama.cpp</li><li>Gemma 4</li></ul>
-      <a class="go" href="https://powerlift.me" target="_blank" rel="noopener">powerlift.me &nbsp;<span>→</span></a>
-    </div>
+      <div class="phones">
+            <div class="phone rise"><div class="screen"><img src="assets/web/cockpit.jpg" alt="PowerliftME cockpit — 225 kg on the bar, plates per side, target RPE" width="414" height="900" loading="lazy"></div></div>
+            <div class="phone rise"><div class="screen"><img src="assets/web/today.jpg" alt="PowerliftME — Today" width="414" height="900" loading="lazy"></div></div>
+            <div class="phone rise"><div class="screen">
+              <div class="chat" id="chat">
+                <span class="clock" aria-hidden="true">9:41</span>
+                <div class="chat-top"><b>Coach</b><span>ON-DEVICE</span></div>
+                <div class="msgs">
+                  <div class="msg me">Slept four hours. Kid was sick. Squat day.</div>
+                  <div class="msg">Lighter today. 5×3 at 72% — 100 kg. No guilt.</div>
+                  <div class="msg me">Can I push to 105?</div>
+                  <div class="msg">Plates make 102.5 or 105. The plan says 100. Take 100 — the next heavy day is Thursday.</div>
+                  <div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>
+                </div>
+                <div class="compose">Tell the coach how today feels…</div>
+              </div>
+            </div></div>
+          </div>
+      <p class="s-go"><a class="go" href="https://powerlift.me" target="_blank" rel="noopener">powerlift.me &nbsp;<span>→</span></a></p></div></section>
+    <div class="next"><small>Next</small><a href="#engineer">Engineer <span>→</span></a></div>
+    <p class="s-foot">© 2026 Dmitry Grishchenko · Munich, Germany · Views are my own.</p>
   </div>
-</section>
-
-<nav class="panel band" id="experience" aria-label="CV and research">
-  <a href="#cv">
-    <span class="chips">
-      <span class="kicker">Experience</span>
-      <span class="chip"><img src="assets/web/logo-google.png" alt="Google" width="64" height="18"></span>
-      <span class="chip"><img src="assets/web/logo-yandex.png" alt="Yandex" width="65" height="18"></span>
-      <span class="chip"><img src="assets/web/logo-huawei.png" alt="Huawei" width="65" height="18"></span>
-      <span class="chip"><img class="alt" src="assets/web/logo-altium.png" alt="Altium" width="63" height="15"></span>
-      <span class="chip"><img src="assets/web/logo-citi.png" alt="Citi" width="30" height="18"></span>
-    </span>
-    <span class="go">Full CV, one page A4 &nbsp;<span>→</span></span>
-  </a>
-  <a href="#research">
-    <span class="chips">
-      <span class="kicker">Education</span>
-      <span class="chip b">PhD · UGA · 2020</span>
-      <span class="chip d">MSc · BSc · HSE</span>
-    </span>
-    <span class="go">Papers, talks, teaching &nbsp;<span>→</span></span>
-  </a>
-</nav>
-</div>
+</article>
 
 <!-- ================= RESEARCH ================= -->
 <div class="view" id="research">
@@ -736,6 +762,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 </footer>
 </div>
 
+<div id="veil" aria-hidden="true"></div>
 <div class="strips" id="strips" aria-hidden="true" hidden></div>
 
 <script src="site.js" defer onerror="document.documentElement.classList.remove('js')"></script>
