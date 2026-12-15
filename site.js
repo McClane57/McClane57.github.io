@@ -7,7 +7,7 @@
   if (!still()) root.classList.add('motion');
   mq.addEventListener?.('change', () => {
     root.classList.toggle('motion', !still());
-    lens?.still(still());
+    lens?.still(still()); follow();
     if (!still()) return;
     document.querySelectorAll('.rise').forEach(el => el.classList.add('in'));
     document.getElementById('strips').getAnimations({ subtree: true }).forEach(a => a.finish());
@@ -36,6 +36,17 @@
     return spot;
   }
 
+  // On a phone the picture scrolls away with the story: CSS does it where it can, and the scene stops drawing once it is out of sight.
+  const stage = document.getElementById('stage'), narrow = matchMedia('(max-width:860px)');
+  const byCss = !!window.CSS?.supports('(animation-timeline:scroll()) and (timeline-scope:--story)');
+  function follow() {
+    const y = narrow.matches && STORIES.includes(current) ? views[current].scrollTop : 0;
+    stage.style.transform = y > 0 && (!byCss || still()) ? `translateY(${-y}px)` : '';   // reduced motion switches CSS animations off
+    lens?.rest(y > 0 && y >= stage.clientHeight * .46);
+  }
+  STORIES.forEach(v => views[v].addEventListener('scroll', follow, { passive: true }));
+  narrow.addEventListener?.('change', follow);
+
   function show(view, anchor, focus) {
     VIEWS.forEach(v => views[v].classList.toggle('on', v === view));
     root.dataset.at = view;
@@ -48,6 +59,7 @@
     views[view].scrollTop = 0; scrollTo(0, 0);
     if (STORIES.includes(view)) story = view;
     const spot = toAnchor(anchor);
+    follow();
     // back from a story: focus the card that opened it
     if (focus) ((view === 'home' && card()) || spot || document.getElementById('h-' + view))?.focus({ preventScroll: true });
     observe();
@@ -141,7 +153,7 @@
       canvas: document.getElementById('gl'), veil: document.getElementById('veil'), hub: views.home,
       nodes: [...document.querySelectorAll('.node')], base: 'assets/lens/', still: still(), fine: matchMedia('(pointer:fine)').matches, onLost: lost,
     })).then(l => {
-      lens = window.__lens = l; l.still(still()); l.set(STORIES.includes(current) ? current : null);
+      lens = window.__lens = l; l.still(still()); l.set(STORIES.includes(current) ? current : null); follow();
       requestAnimationFrame(() => requestAnimationFrame(() => { if (lens === l) root.classList.add('gl'); }));
     })
       .catch(err => { console.warn('3D scene is off:', err.message); });

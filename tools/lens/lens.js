@@ -56,7 +56,7 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
   const HOLE=V(...px(440,372),0);
 
   /* state */
-  let area=null, shown='engineer', over=null, foc=null, target=0, p=0, from=0, t0=0, dur=1, wt0=now(), visits=0, dark=1, land=null, dirty=4, lastMove=0;
+  let area=null, shown='engineer', over=null, foc=null, target=0, p=0, from=0, t0=0, dur=1, wt0=now(), visits=0, dark=1, land=null, dirty=4, lastMove=0, resting=false;
   const mouse={x:0,y:0,sx:0,sy:0};
   const wcam=k=>{ const c=phone()?worlds[k].phone:worlds[k].cam, pos=V(...c[0]), at=V(...c[1]), room=W*.47/H, need=worlds[k].fit;
     const fov=!phone()&&need>room?Math.min(worlds[k].wide||90,360/Math.PI*Math.atan(Math.tan(c[2]*Math.PI/360)*need/room)):c[2]; // a narrow window sees further up and down, so nothing slips under the story
@@ -78,6 +78,7 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
       if(id!==gen||dead) return; unveil(); place(k); mid(); veil.animate([{opacity:1},{opacity:0}],{duration:320}); },
     cancel(){ gen++; unveil(); }, // a swap called off before the next world was placed: the scene stays as it is
     still(v){ still=v; if(v){ mouse.x=mouse.y=mouse.sx=mouse.sy=0; if(p!==target) finish(); } wake(); },
+    rest(v){ if(resting&&!v) wake(); resting=v; }, // the picture is scrolled out of sight: draw nothing
     flying:()=>p!==target, skip(){ if(p!==target) t0=-99; },
     state:()=>({area,shown,p,target,ratio,world:area||(want()===shown?shown:null),portal:[RT.width,RT.height]}), freeze(x){ p=target=from=x; wake(); }, // freeze: for screenshots of the flight
   };
@@ -105,7 +106,7 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
     if(dead) return; requestAnimationFrame(frame);
     if(document.hidden||!canvas.clientWidth) return; // hidden on Research and CV
     if(canvas.clientWidth!==W||canvas.clientHeight!==H) resize();
-    const t=ts?ts/1000:now(), flying=p!==target; if(still&&dirty<=0) return; // ts: the display's own clock, so steps are even
+    const t=ts?ts/1000:now(), flying=p!==target; if(resting&&!flying||still&&dirty<=0) return; // ts: the display's own clock, so steps are even
     const calm=!flying&&t-lastMove>1.5&&t-wt0>4&&!(area&&worlds[area].smooth); if(t-last<(calm?.030:.012)) return;
     const dt=t-last; last=t; dirty--;
     // drop resolution rather than frames on a slow GPU

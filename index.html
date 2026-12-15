@@ -299,8 +299,12 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
   .hub-bar{display:contents} .logos{position:absolute;left:8px;right:8px;top:160px;justify-content:center;gap:11px} .logos .g{height:16px} .exes{gap:9px} .exes span{gap:3px} .exes i{font-size:14px} .exes img{height:11px} .exes img.alt{height:9px}
   .hub-foot{position:absolute;left:14px;right:14px;bottom:2px;justify-content:space-between;font-size:12px} .hub-foot span{display:none}
   .s-bar{padding:8px 16px} .s-in{padding:8px 16px 40px} .s-title{font-size:52px} .chap{grid-template-columns:minmax(0,1fr)} .story .phones{justify-content:flex-start}
-  .stage .story.on{inset:46% 0 0;width:auto;border-left:0;border-top:2px solid var(--acc)} .motion.stage .story.on{animation-name:story-up} .still{inset:0 0 54%;background-position:50% 12%}
+  /* the story scrolls over the whole screen and starts below the picture; the picture goes up with it (site.js does the same where scroll timelines are missing) */
+  .stage .story.on{inset:0;width:auto;border-left:0;background:none;scroll-timeline:--story block} .stage .story.on::before{content:"";display:block;height:46svh} .motion.stage .story.on{animation-name:story-up}
+  .stage .s-bar{border-top:2px solid var(--acc)} .stage .s-in{background:var(--bg);min-height:60svh} .still{inset:0 0 54%;background-position:50% 12%}
+  @supports (animation-timeline:scroll()) and (timeline-scope:--story){ .stage{timeline-scope:--story} .stage:not([data-at=home]) #stage{animation:lift linear both;animation-timeline:--story;animation-range:0 100svh} }
 }
+@keyframes lift{to{transform:translateY(-100svh)}}
 @media screen and (max-width:860px) and (max-height:520px){ .hub,.stage .hub{--u:min(100vw / 1.22,100svh * .3447)} } /* the camera in lens.js uses the same two sizes */
 @media screen and (max-width:860px) and (max-height:300px){ .node .art{display:none} }
 @media screen and (max-width:540px) and (max-height:540px){ .intro{top:54px} .intro h1{font-size:15px} .role{font-size:12px;margin:0} .logos{display:none} }
