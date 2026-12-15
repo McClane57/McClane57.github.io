@@ -11,7 +11,7 @@ Static personal site, served by GitHub Pages. Plain HTML + JS; only the 3D scene
 The portrait's sunglass lenses open into three rooms. The page is complete without it: without script, WebGL or with data saver on, the same text comes with still pictures; with reduced motion there is no flight.
 - Source: `tools/lens/lens.js` (camera, portals) and `tools/lens/worlds.js` (rooms). Build: `cd tools/lens && npm i && npm run build`, then commit `assets/lens/lens.js`.
 - `tools/lens/make_cards.py` draws the three cards into `index.html`.
-- `assets/lens/me-*.webp`, `aisle.webp`, `gym.webp` and the three stills are AI-generated from a portrait; they are not photographs of real events.
+- `assets/lens/me-*.webp`, `gym.webp` and the three stills are AI-generated from a portrait; they are not photographs of real events.
 
 ## Deploy
 Push to `master`. GitHub Pages serves the root. `.nojekyll` keeps Jekyll from touching anything.
