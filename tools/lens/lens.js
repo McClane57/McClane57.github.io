@@ -59,7 +59,7 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
   let area=null, shown='engineer', over=null, foc=null, target=0, p=0, from=0, t0=0, dur=1, wt0=now(), visits=0, dark=1, land=null, dirty=4, lastMove=0;
   const mouse={x:0,y:0,sx:0,sy:0};
   const wcam=k=>{ const c=phone()?worlds[k].phone:worlds[k].cam, pos=V(...c[0]), at=V(...c[1]), room=W*.47/H, need=worlds[k].fit;
-    const fov=!phone()&&need>room?360/Math.PI*Math.atan(Math.tan(c[2]*Math.PI/360)*need/room):c[2]; // a narrow window sees further up and down, so nothing slips under the story
+    const fov=!phone()&&need>room?Math.min(worlds[k].wide||90,360/Math.PI*Math.atan(Math.tan(c[2]*Math.PI/360)*need/room)):c[2]; // a narrow window sees further up and down, so nothing slips under the story
     return {pos,q:lookQ(pos,at),fov}; };
   const wake=()=>{dirty=4;lastMove=now();};
   function dress(){ const k=area||shown; for(const a of AREAS) worlds[a].g.visible=a===k; wake(); }
@@ -93,7 +93,7 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
       if(e<cut){ const t=e/cut,u=1-t,B=HOLE.clone().setZ(Math.min(1.1,hp.distanceTo(HOLE)*.3)),D=HOLE.clone().setZ(.012); pos=hp.clone().multiplyScalar(u*u).addScaledVector(B,2*u*t).addScaledVector(D,t*t); q=hq.clone().slerp(new T.Quaternion(),sm(0,.8,t)); f=35+(w.fov-35)*t; }
       else { const t=(e-cut)/(1-cut); pos=w.pos.clone().add(V(0,0,DIST*(1-t)).applyQuaternion(w.q)); q=w.q; f=w.fov+Math.sin(Math.PI*t)*10; inside=true; side=sm(.25,1,t); }
       if(e>.98&&fine&&!still) pos=pos.clone().add(V(mouse.sx*.22,-mouse.sy*.10,0).applyQuaternion(q)); }
-    cam.position.copy(pos); cam.quaternion.copy(q); cam.fov=f; cam.aspect=asp;
+    cam.position.copy(pos); cam.quaternion.copy(q); cam.fov=f; cam.aspect=asp; cam.near=inside?.15:.01; // only the flight through the lens needs to see that close
     if(side>0){ if(phone()) cam.setViewOffset(W,H,0,H*.27*side,W,H); else cam.setViewOffset(W,H,W*.255*side,0,W,H); } else cam.clearViewOffset(); // make room for the story
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); return {e,inside};
   }
@@ -101,12 +101,12 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
   const into=(target_,c)=>{ R.setRenderTarget(target_); R.render(S2,c); R.setRenderTarget(null); };
 
   let last=0, slow=0, n=0;
-  function frame(){
+  function frame(ts){
     if(dead) return; requestAnimationFrame(frame);
     if(document.hidden||!canvas.clientWidth) return; // hidden on Research and CV
     if(canvas.clientWidth!==W||canvas.clientHeight!==H) resize();
-    const t=now(), flying=p!==target; if(still&&dirty<=0) return;
-    const calm=!flying&&t-lastMove>1.5&&t-wt0>4; if(t-last<(calm?.030:.012)) return;
+    const t=ts?ts/1000:now(), flying=p!==target; if(still&&dirty<=0) return; // ts: the display's own clock, so steps are even
+    const calm=!flying&&t-lastMove>1.5&&t-wt0>4&&!(area&&worlds[area].smooth); if(t-last<(calm?.030:.012)) return;
     const dt=t-last; last=t; dirty--;
     // drop resolution rather than frames on a slow GPU
     if(flying&&dt<.25){ slow+=dt; if(++n===24){ if(slow/n>.026&&ratio>.8){ ratio=Math.max(.75,ratio*.75); resize(); } slow=n=0; } }
@@ -114,13 +114,13 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
     const hover=want();
     if(!area){ if(hover&&shown!==hover&&(dark>.6||still)){ shown=hover; wt0=t; dress(); }
       if(!hover&&dark>.995&&t-lastMove>1.5&&dirty<=0) return; } // nothing moves at rest
-    const {e,inside}=camera(), k=area||shown, w=worlds[k], wt=still?6:t-wt0;
+    const {e,inside}=camera(), k=area||shown, w=worlds[k], wt=still?6:Math.max(0,t-wt0);
     face.uniforms.off.value=area?e*.35:0; face.uniforms.seed.value=Math.floor(t*6);
     w.tick(still?6:t,still?9:area?wt-(w.arrive||0):9,still?w.pose:area?wt:t); // time, time since arrival, time of a run that starts with the visit
     air(w);
     hub.style.opacity=area?1-sm(0,.16,e):'';
     if(inside){ R.render(S2,cam); return; }
-    pcam.clearViewOffset(); pcam.position.set(...w.pre[0]); pcam.quaternion.copy(lookQ(V(...w.pre[0]),V(...w.pre[1]))); pcam.fov=w.pre[2]; pcam.aspect=900/620; pcam.updateProjectionMatrix(); pcam.updateMatrixWorld(true); into(PRE,pcam);
+    pcam.clearViewOffset(); pcam.position.set(...w.pre[0]); pcam.quaternion.copy(lookQ(V(...w.pre[0]),V(...w.pre[1]))); pcam.fov=w.pre[2]; pcam.aspect=900/620; pcam.near=.15; pcam.updateProjectionMatrix(); pcam.updateMatrixWorld(true); into(PRE,pcam);
     const thru=area?sm(.10,.24,e):0;
     if(thru>0){ const c=wcam(area), M=new T.Matrix4().compose(c.pos.clone().add(V(0,0,DIST).applyQuaternion(c.q)),c.q,ONE).multiply(new T.Matrix4().makeTranslation(-HOLE.x,-HOLE.y,-HOLE.z)).multiply(cam.matrixWorld);
       M.decompose(pcam.position,pcam.quaternion,pcam.scale); pcam.projectionMatrix.copy(cam.projectionMatrix); pcam.projectionMatrixInverse.copy(cam.projectionMatrixInverse); pcam.updateMatrixWorld(true); into(RT,pcam); }

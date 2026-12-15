@@ -1,6 +1,7 @@
 // The three destinations. A generated figure of Dmitry, made from his portrait, stands at the origin; the room is a generated picture projected onto real geometry, so the camera can move in it.
 import * as T from 'three';
 import { run, height, M } from './async.js';
+import { gnome, gnomeSkin } from './gnome.js';
 export const C={cyan:0x2EA6E6,pink:0xF0357F,navy:0x14233B,paper:0xF0E6CE,card:0xFBF4E1,brass:0xC6902C,iron:0x15120D,ink:0x1B1712};
 const rnd=(()=>{let s=11;return(a=0,b=1)=>{s=(s*16807)%2147483647;return a+(b-a)*(s/2147483647);};})();
 const frag=s=>s.replace(/}\s*$/,'\n#include <colorspace_fragment>\n}');
@@ -14,7 +15,7 @@ function projector(tex,{src,f,hy,far}){ tex.wrapS=tex.wrapT=T.MirroredRepeatWrap
       // closer than the picture reaches: mirror in world space, so floor boards and racks run on straight
       if(al>.5){ float e=f*max(abs(d.y)/(d.y<0.?hy:1.-hy),abs(d.x)/(.5*asp)); if(z<e) z=2.*e-z; }
       z=max(.35,z); vec2 uv=vec2(.5+d.x/z*f/asp,hy+d.y/z*f); vec3 c=texture2D(map,uv).rgb;
-      vec2 o=max(vec2(0.),abs(uv-.5)-.5); c=mix(c,far,smoothstep(0.,.42,max(o.x,o.y))); gl_FragColor=vec4(c*gain,1.); }`)}); }
+      vec2 o=max(vec2(0.),abs(uv-.5)-.5); c=mix(c,far,smoothstep(0.,.42,max(o.x,o.y))); vec2 g=floor(gl_FragCoord.xy*.75); c*=1.+(fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5)-.5)*.10; gl_FragColor=vec4(c*gain,1.); }`)}); }
 
 // The cut-out with a little relief: it catches parallax like a low bas-relief, the face and folds stay photographic.
 function person(tex,ztex,{height=1.85,y=0,turn=0,fade=0,deep=.16}){ const asp=tex.image.width/tex.image.height, geo=new T.PlaneGeometry(height*asp,height,Math.round(90*Math.max(1,asp)),130); geo.translate(0,height/2,0);
@@ -44,7 +45,7 @@ function engineer(t){
 
 // The mountain is the function six workers minimise together, and the riders are the workers (async.js is the real run).
 // Every rider goes to his own hollow at his own pace; each arrival moves the shared pink point at once, and that one goes down to the common minimum.
-const RUN=21, LOOP=23.5, RIDERS=[0xFFC21A,0x1E8FE6,0x8A3DF0,0xFF6A13,0x0FAE97,0xC8102E];
+const RUN=21, LOOP=23.5, PACE=.84, FPS=60, RIDERS=[0xFFC21A,0x1E8FE6,0x8A3DF0,0xFF6A13,0x0FAE97,0xC8102E];
 const NEAR=-2, base=height(0,NEAR), ground=(x,z)=>{ const d=z-NEAR, c=NEAR+.5*(d-Math.sqrt(d*d+1.2)); // the slope flattens into a ledge where he stands
   const r=T.MathUtils.smoothstep(-z,100,122), k=T.MathUtils.smoothstep(Math.abs(x),18,60); return height(x,c)-base+r*(4.4*Math.abs(Math.sin(x*.050+.9+z*.03))+2.2*Math.abs(Math.sin(x*.105+z*.17))+1.*Math.abs(Math.sin(x*.27-z*.25))-3.2)+k*(1.8*Math.sin(x*.13+z*.09)+1.1*Math.sin(z*.21-x*.07)); };
 function researcher(t){
@@ -67,19 +68,26 @@ function researcher(t){
   const me=person(t['me-researcher'],t['me-researcher-z'],{}), gy=ground(.5,0); me.position.set(.80,gy-.02,0); g.add(shadow(1.3,.6,.38,.89,-.1,gy+.02),shadow(.4,.24,.4,.56,-.05,gy+.03),shadow(.4,.24,.4,.92,-.05,gy+.03),shadow(.3,.2,.5,1.2,-.02,gy+.03),me);
 
   const {rides,shared,link}=run(RUN), now={value:0}, end={value:0};
-  // where rider i is at time s: along the step, carving
-  const at=(o,u,out)=>{ const dx=o.b[0]-o.a[0], dz=o.b[1]-o.a[1], len=Math.hypot(dx,dz)||1, n=Math.max(1,Math.round(len/8)), k=Math.min(1.5,len*.13)*Math.sin(2*Math.PI*n*u)*Math.sqrt(Math.sin(Math.PI*u)||0); out.x=o.a[0]+dx*u-dz/len*k; out.z=o.a[1]+dz*u+dx/len*k; out.y=ground(out.x,out.z); out.turn=Math.cos(2*Math.PI*n*u)*(len>2?1:.4); return out; };
+  // The run gives each rider a list of straight steps. He rides the same steps as one smooth line: averaged over about half a second, with turns of constant length laid over it
+  const K=RUN*FPS+1, soft=(f,sd)=>{ const n=Math.ceil(sd*FPS*3), w=Array.from({length:2*n+1},(_,i)=>Math.exp(-.5*((i-n)/(sd*FPS))**2)), sum=w.reduce((a,b)=>a+b), raw=Array.from({length:K},(_,i)=>f(i/FPS)); return raw.map((_,i)=>[0,1].map(c=>w.reduce((a,q,j)=>a+q*raw[Math.min(K-1,Math.max(0,i+j-n))][c],0)/sum)); };
+  const lines=rides.map((l,i)=>{ const step=soft(s=>{ const o=l.findLast(o=>o.t0<=s)||l[0], u=T.MathUtils.clamp((s-o.t0)/(o.t1-o.t0),0,1); return [o.a[0]+(o.b[0]-o.a[0])*u,o.a[1]+(o.b[1]-o.a[1])*u]; },.5), pts=[]; let way=i*.37, hx=0, hz=1, lean=0;
+    step.forEach((p,k)=>{ const a=step[Math.max(0,k-1)], b=step[Math.min(K-1,k+1)], dx=(b[0]-a[0])*FPS/2, dz=(b[1]-a[1])*FPS/2, v=Math.hypot(dx,dz); way+=v/FPS/9; const m=Math.min(1.35,v*.26)*Math.sin(2*Math.PI*way), e=v>.05?1/v:0; pts.push({x:p[0]-dz*e*m,z:p[1]+dx*e*m,t:k/FPS,v}); });
+    pts.forEach((q,k)=>{ const a=pts[Math.max(0,k-1)], b=pts[Math.min(K-1,k+1)], dx=b.x-a.x, dz=b.z-a.z, v=Math.hypot(dx,dz)*FPS/2, g=Math.min(1,v/1.2)*.16; const ox=hx, oz=hz; if(v>.05){ hx+=(dx/(v/FPS*2)-hx)*g; hz+=(dz/(v/FPS*2)-hz)*g; const n=Math.hypot(hx,hz)||1; hx/=n; hz/=n; } const turn=(ox*hz-oz*hx)*FPS; lean+=(T.MathUtils.clamp(turn*v*.085,-.62,.62)-lean)*.10; q.hx=hx; q.hz=hz; q.lean=lean; q.y=ground(q.x,q.z); }); return pts; });
+  const mid=(l,s,out)=>{ const f=T.MathUtils.clamp(s*FPS,0,K-1), i=Math.min(K-2,Math.floor(f)), u=f-i, a=l[i], b=l[i+1]; for(const k in a) out[k]=a[k]+(b[k]-a[k])*u; return out; };
   // a track on the snow that appears as it is ridden
   function track(pts,width,color,a0,a1){ const P=[], A=[], I=[]; pts.forEach((q,i)=>{ const f=pts[Math.max(0,i-1)], l=pts[Math.min(pts.length-1,i+1)], dx=l.x-f.x, dz=l.z-f.z, m=Math.hypot(dx,dz)||1; for(const s of [-1,1]){ const x=q.x-dz/m*s*width, z=q.z+dx/m*s*width; P.push(x,ground(x,z)+.10,z); A.push(q.t,s); } if(i) I.push(2*i-2,2*i-1,2*i,2*i,2*i-1,2*i+1); });
     const b=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(P,3)).setAttribute('a',new T.Float32BufferAttribute(A,2)); b.setIndex(I);
     const m=new T.Mesh(b,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8,uniforms:{now,end,c:{value:new T.Color(color)}},vertexShader:'attribute vec2 a;varying vec2 u;void main(){u=a;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:frag(`varying vec2 u;uniform float now,end;uniform vec3 c;void main(){float age=now-u.x;if(age<0.)discard;gl_FragColor=vec4(c,mix(${a0.toFixed(2)},${a1.toFixed(2)},smoothstep(0.,7.,age))*(1.-end)*(1.-smoothstep(.7,1.,abs(u.y))));}`)})); m.frustumCulled=false; m.renderOrder=1; g.add(m); }
-  rides.forEach((l,i)=>track(l.flatMap(o=>{ const n=Math.max(4,Math.round(Math.hypot(o.b[0]-o.a[0],o.b[1]-o.a[1])*1.6)); return Array.from({length:n},(_,k)=>{ const q=at(o,k/n,{}); q.t=o.t0+(o.t1-o.t0)*k/n; return q; }); }),.26,RIDERS[i],.95,.55));
-  const HOP=.3, where=(s,out)=>{ let k=0; while(k+1<shared.length&&shared[k+1].t<=s) k++; const a=shared[Math.max(0,k-1)].p, b=shared[k].p, u=k?T.MathUtils.smoothstep(s-shared[k].t,0,HOP):1; out.x=a[0]+(b[0]-a[0])*u; out.z=a[1]+(b[1]-a[1])*u; out.y=ground(out.x,out.z); out.hit=k?Math.max(0,1-(s-shared[k].t)/.5):0; return out; };
-  track(Array.from({length:RUN*12},(_,k)=>{ const q=where(k/12,{}); q.t=k/12; return q; }).filter((q,i,a)=>!i||Math.hypot(q.x-a[i-1].x,q.z-a[i-1].z)>.02),.62,C.pink,1,1);
+  const thin=l=>l.filter((q,k)=>!(k%2)); lines.forEach((l,i)=>track(thin(l),.26,RIDERS[i],.95,.55));
+  const common=soft(s=>(shared.findLast(q=>q.t<=s)||shared[0]).p,.28).map((p,k)=>({x:p[0],z:p[1],t:k/FPS,y:ground(...p)})), hit=s=>shared.reduce((m,q)=>{ const u=(s-q.t)/.7; return q.i>=0&&u>0&&u<1?Math.max(m,Math.sin(Math.PI*u)**2):m; },0);
+  track(thin(common).filter((q,i,a)=>!i||Math.hypot(q.x-a[i-1].x,q.z-a[i-1].z)>.01),.62,C.pink,1,1);
   // riders, the shared point with its light, and the wire between them that flashes on every report
-  const quadG=new T.PlaneGeometry(1,1); quadG.translate(0,.5,0); const asp=t.rider.image.width/t.rider.image.height;
-  const men=RIDERS.map(c=>{ const m=new T.Mesh(quadG,new T.ShaderMaterial({transparent:true,side:T.DoubleSide,uniforms:{map:{value:t.rider},c:{value:new T.Color(c)}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:frag('varying vec2 u;uniform sampler2D map;uniform vec3 c;void main(){vec4 q=texture2D(map,u);if(q.a<.3)discard;float l=dot(q.rgb,vec3(.3,.6,.1));gl_FragColor=vec4(mix(q.rgb,c*l*2.1,smoothstep(.06,.22,l)),q.a);}')})); m.renderOrder=2; m.frustumCulled=false; g.add(m); return m; });
+  const quadG=new T.PlaneGeometry(1,1); quadG.translate(0,.5,0);
+  const bodies=[gnome(false),gnome(true)], men=RIDERS.map((c,i)=>{ const m=new T.Mesh(bodies[i%2],gnomeSkin(c,frag)), s=shadow(1.3,.75,.62,0,0,.01); m.frustumCulled=s.frustumCulled=false; m.add(s); g.add(m); return m; });
+  // snow thrown up by the edge
+  const PUFF=16, dustP=new Float32Array(M*PUFF*3), dustA=new Float32Array(M*PUFF), dustG=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(dustP,3)).setAttribute('a',new T.BufferAttribute(dustA,1)), dust=new T.Points(dustG,new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'attribute float a;varying float o;void main(){o=a;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=min(26.,projectionMatrix[1][1]*(.16+.5*(1.-a))*420./-p.z);}',fragmentShader:frag('varying float o;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;gl_FragColor=vec4(1.,.95,.92,o*.75*(1.-d*d));}')})); dust.frustumCulled=false; dust.renderOrder=3; g.add(dust);
+  const jit=Array.from({length:M*PUFF*3},()=>rnd(-1,1));
   const ball=new T.Mesh(new T.SphereGeometry(1,28,18),flat(C.pink)), core=new T.Mesh(new T.SphereGeometry(.55,20,14),flat(0xFFF6EA)); core.position.set(0,.12,.62); ball.add(core); g.add(ball);
   const beam=new T.Mesh(quadG,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{c:{value:pink},a:{value:1}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:frag('varying vec2 u;uniform vec3 c;uniform float a;void main(){gl_FragColor=vec4(c,a*(1.-u.y)*(1.-abs(u.x*2.-1.)));}')})); beam.renderOrder=2; g.add(beam);
   const wire=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(M*6),3)), wires=new T.LineSegments(wire,flat(0xFFFFFF,.75)); wires.frustumCulled=false; wires.renderOrder=1; g.add(wires);
@@ -88,31 +96,38 @@ function researcher(t){
   const flag=(x,z,h,c)=>{ const y=ground(x,z), pole=new T.Mesh(new T.CylinderGeometry(.05,.05,h,6),flat(C.ink)), cl=new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([0,0,0,0,-h*.36,0,h*.5,-h*.18,0],3)),new T.MeshBasicMaterial({color:c,side:T.DoubleSide,fog:false})); pole.position.set(x,y+h/2,z); cl.position.set(x,y+h,z); g.add(pole,cl); };
   rides.forEach((l,i)=>{ const q=l[l.length-1].b; flag(q[0]+1.1,q[1]-.8,2,RIDERS[i]); });
   // the same run as six threads in the sky: a block is one step of one rider, its end is a report; the pink line takes all of them as they come
-  const cv=document.createElement('canvas'); cv.width=1200; cv.height=220; const x=cv.getContext('2d'), tx=new T.CanvasTexture(cv); tx.colorSpace=T.SRGBColorSpace; const hex=n=>'#'+n.toString(16).padStart(6,'0');
-  const lanes=new T.Mesh(new T.PlaneGeometry(4.9,.9),new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,fog:false})); lanes.position.set(0,4.86,-5.6); lanes.renderOrder=1; g.add(lanes); let drawn=-9;
-  const threads=(s,fade)=>{ if(Math.abs(s-drawn)<.045) return; drawn=s; const X=q=>1170-(s-q)*130, Y=i=>14+i*28, on=198; x.clearRect(0,0,1200,220); x.globalAlpha=1-fade; x.lineWidth=2; x.strokeStyle='rgba(255,255,255,.45)'; for(let i=0;i<M;i++){ x.beginPath(); x.moveTo(20,Y(i)); x.lineTo(1170,Y(i)); x.stroke(); }
-    rides.forEach((l,i)=>{ for(const o of l){ if(o.t0>s||X(o.t1)<20) continue; const a=Math.max(20,X(o.t0)), b=Math.min(1170,X(o.t1)); if(o.t1<=s){ x.strokeStyle='rgba(255,255,255,.8)'; x.beginPath(); x.moveTo(b,Y(i)); x.lineTo(b,on); x.stroke(); } x.fillStyle=hex(RIDERS[i]); x.beginPath(); x.roundRect(a,Y(i)-9,Math.max(4,b-a),18,5); x.fill(); } });
-    x.strokeStyle=hex(C.pink); x.lineWidth=8; x.beginPath(); x.moveTo(20,on); x.lineTo(1170,on); x.stroke(); for(const q of shared){ const u=q.t-link/2; if(u<=s&&q.i>=0&&X(u)>=20){ x.fillStyle='#FFF6EA'; x.beginPath(); x.arc(X(u),on,8,0,7); x.fill(); } } x.fillStyle='#FFF6EA'; x.fillRect(1168,0,4,212); tx.needsUpdate=true; };
+  const cv=document.createElement('canvas'); cv.width=1150+RUN*130; cv.height=220; const x=cv.getContext('2d'), tx=new T.CanvasTexture(cv); tx.colorSpace=T.SRGBColorSpace; const hex=n=>'#'+n.toString(16).padStart(6,'0');
+  const lanes=new T.Mesh(new T.PlaneGeometry(4.9,.9),new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,fog:false})); lanes.position.set(0,4.86,-5.6); lanes.renderOrder=1; g.add(lanes);
+  const PX=130, WIN=1150, LONG=WIN+RUN*PX, on=198, X=q=>WIN+q*PX, Y=i=>14+i*28; // drawn once, then the window slides over it
+  x.lineWidth=2; x.strokeStyle='rgba(255,255,255,.45)'; for(let i=0;i<M;i++){ x.beginPath(); x.moveTo(0,Y(i)); x.lineTo(LONG,Y(i)); x.stroke(); }
+  rides.forEach((l,i)=>l.forEach(o=>{ x.strokeStyle='rgba(255,255,255,.8)'; x.beginPath(); x.moveTo(X(o.t1),Y(i)); x.lineTo(X(o.t1),on); x.stroke(); x.fillStyle=hex(RIDERS[i]); x.beginPath(); x.roundRect(X(o.t0),Y(i)-9,X(o.t1)-X(o.t0),18,5); x.fill(); }));
+  x.strokeStyle=hex(C.pink); x.lineWidth=8; x.beginPath(); x.moveTo(0,on); x.lineTo(LONG,on); x.stroke(); x.fillStyle='#FFF6EA'; for(const q of shared) if(q.i>=0){ x.beginPath(); x.arc(X(q.t-link/2),on,8,0,7); x.fill(); } tx.repeat.x=WIN/LONG; tx.anisotropy=4;
+  const edge=new T.Mesh(new T.PlaneGeometry(.018,.87),flat(0xFFF6EA)); edge.position.set(2.45,4.86,-5.59); g.add(edge);
   const a={}, b={}, eye=new T.Vector3(0,1.7,4.4), far=q=>Math.max(1,Math.hypot(q.x-eye.x,q.z-eye.z)/42);
-  const tick=(_,__,clock)=>{ const s=((clock%LOOP)+LOOP)%LOOP; now.value=s; end.value=T.MathUtils.smoothstep(s,LOOP-.9,LOOP-.1); where(Math.min(s,RUN),a); const k=far(a), face=Math.atan2(eye.x-a.x,eye.z-a.z);
-    ball.position.set(a.x,a.y+.9*k,a.z); ball.rotation.y=face; ball.scale.setScalar(k*(.85+.35*a.hit)); beam.position.set(a.x,a.y+k,a.z); beam.rotation.y=face; beam.scale.set(1.5*k,(11+5*a.hit)*k,1); beam.material.uniforms.a.value=.35+.6*a.hit;
-    rides.forEach((l,i)=>{ const o=l.findLast(o=>o.t0<=s)||l[0], u=T.MathUtils.clamp((s-o.t0)/(o.t1-o.t0),0,1), m=men[i]; at(o,u,b); const r=far(b), H=2.9*Math.pow(r,.75), tn=T.MathUtils.clamp(b.turn*2.2,-1,1);
-      m.position.set(b.x,b.y-.05,b.z); m.rotation.y=Math.atan2(eye.x-b.x,eye.z-b.z); m.scale.set(H*asp*(Math.abs(tn)<.35?.35*Math.sign(tn||1):tn),H,1);
-      wire.attributes.position.set([b.x,b.y+H*.55,b.z,a.x,a.y+.9*k,a.z],i*6);
-      const e=(s-o.t1)/link, on=e>0&&e<1, w=on?(e<.5?e*2:2-e*2):0; pulses[i].visible=on; if(on){ pulses[i].position.set(b.x+(a.x-b.x)*w,b.y+H*.55+(a.y+.9*k-b.y-H*.55)*w,b.z+(a.z-b.z)*w); pulses[i].scale.setScalar(Math.pow(r,.8)); } });
-    wire.attributes.position.needsUpdate=true; threads(Math.min(s,RUN),end.value); };
-  return {g,tick,pose:12.5,fit:.75,bg:0xF7A58E,cam:[[0,1.75,4.4],[0,1.80,0],42],phone:[[0,1.75,3.6],[0,1.94,0],76],pre:[[.1,1.75,3.4],[.1,1.85,0],44]};
+  const X0=new T.Vector3(), Y0=new T.Vector3(), Z0=new T.Vector3(), B=new T.Matrix4(), R0=new T.Quaternion(), old={};
+  const tick=(_,__,clock)=>{ const s=Math.max(0,clock*PACE)%LOOP, e0=.3; now.value=s; end.value=T.MathUtils.smoothstep(s,LOOP-.9,LOOP-.1); const show=T.MathUtils.smoothstep(s,0,.45)*(1-end.value)+.001;
+    mid(common,s,a); const k=far(a), beat=hit(s), face=Math.atan2(eye.x-a.x,eye.z-a.z);
+    ball.position.set(a.x,a.y+.9*k,a.z); ball.rotation.y=face; ball.scale.setScalar(k*(.88+.20*beat)*show); beam.position.set(a.x,a.y+k,a.z); beam.rotation.y=face; beam.scale.set(1.5*k,(11+3*beat)*k,1); beam.material.uniforms.a.value=(.35+.45*beat)*show;
+    lines.forEach((l,i)=>{ mid(l,s,b); const r=far(b), H=2.35*Math.pow(r,.75), m=men[i], run_=Math.min(1,b.v/4), bob=Math.sin(s*5.2+i*1.7)*.018+Math.abs(b.lean)*-.10;
+      // stand on the slope, nose along the ride, leaning into the turn
+      X0.set(b.hx,(ground(b.x+b.hx*e0,b.z+b.hz*e0)-ground(b.x-b.hx*e0,b.z-b.hz*e0))/(2*e0),b.hz).normalize(); Y0.set(-(ground(b.x+e0,b.z)-ground(b.x-e0,b.z))/(2*e0),1,-(ground(b.x,b.z+e0)-ground(b.x,b.z-e0))/(2*e0)).normalize().lerp(Z0.set(0,1,0),.45).normalize(); Y0.applyQuaternion(R0.setFromAxisAngle(X0,b.lean)); Z0.crossVectors(X0,Y0).normalize(); Y0.crossVectors(Z0,X0); m.quaternion.setFromRotationMatrix(B.makeBasis(X0,Y0,Z0));
+      m.position.set(b.x,b.y+.03,b.z); m.scale.set(H*show,H*show*(1+bob),H*show); m.material.uniforms.sway.value.set(-.55*run_+Math.sin(s*6.1+i*2)*.10,b.lean*(i%2?1.2:-1.2)*-1+Math.sin(s*4.3+i)*.12);
+      wire.attributes.position.set([b.x,b.y+H*.45,b.z,a.x,a.y+.9*k,a.z],i*6);
+      for(let n=0;n<PUFF;n++){ const age=((s*1.9+n/PUFF)%1)*.55, c=i*PUFF+n, q=mid(l,s-age,old), w=Math.min(1,Math.abs(q.lean)*2.4)*Math.min(1,q.v/3)*(s>age?1:0), side=-Math.sign(q.lean||1); dustP[c*3]=q.x-q.hz*side*age*3.2+jit[c*3]*age*1.1; dustP[c*3+1]=q.y+.1+age*(2.3+jit[c*3+1])-age*age*4.2; dustP[c*3+2]=q.z+q.hx*side*age*3.2+jit[c*3+2]*age*1.1; dustA[c]=w*(1-age/.55)*show; }
+      const o=rides[i].findLast(o=>o.t1<=s), e=o?(s-o.t1)/(link*1.7):1, live=e<1, w=live?Math.sin(Math.PI*e)**2:0; pulses[i].visible=live; if(live){ pulses[i].position.set(b.x+(a.x-b.x)*w,b.y+H*.45+(a.y+.9*k-b.y-H*.45)*w,b.z+(a.z-b.z)*w); pulses[i].scale.setScalar(Math.pow(r,.8)*(.35+.65*Math.sqrt(w))); } });
+    wire.attributes.position.needsUpdate=dustG.attributes.position.needsUpdate=dustG.attributes.a.needsUpdate=true; wires.material.opacity=.7*show; tx.offset.x=Math.min(s,RUN)*PX/LONG; lanes.material.opacity=show; };
+  return {g,tick,smooth:true,pose:12.5/PACE,fit:.75,bg:0xF7A58E,cam:[[0,1.75,4.4],[0,1.80,0],42],phone:[[0,1.75,3.6],[0,1.94,0],76],pre:[[.1,1.75,3.4],[.1,1.85,0],44]};
 }
 
 function powerlifter(t){
-  const g=new T.Group(), mat=projector(t.gym,{src:[0,.9,4],f:1.807,hy:.467,far:0xF7A27E}); const w=14,b=-3.4;
+  const g=new T.Group(), mat=projector(t.gym,{src:[0,.9,4],f:1.0164,hy:.4814,far:0xF7A27E}); const w=14,b=-3.4;
   g.add(quad([-w,0,b],[w,0,b],[w,0,6],[-w,0,6],mat,48),quad([-w,0,b],[w,0,b],[w,8,b],[-w,8,b],mat,48));
-  const me=person(t['me-powerlifter'],t['me-powerlifter-z'],{deep:.14}); g.add(shadow(1.05,.55,.95,0,-.13),shadow(.34,.22,.9,-.19,-.07),shadow(.34,.22,.9,.19,-.07),shadow(.5,.5,.6,-.93,-.1),shadow(.5,.5,.6,.93,-.1),me);
-  const N=240,P=new Float32Array(N*3),vy=[]; for(let i=0;i<N;i++){P[i*3]=rnd(-1.5,1.5);P[i*3+1]=rnd(0,2.8);P[i*3+2]=rnd(-1.2,1.3);vy.push(rnd(.02,.08));}
-  const pg=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(P,3)), dust=new T.Points(pg,new T.PointsMaterial({color:0xFFFFFF,size:.012,transparent:true,opacity:.5,depthWrite:false})); dust.renderOrder=3; dust.frustumCulled=false; g.add(dust);
+  const me=person(t['me-powerlifter'],t['me-powerlifter-z'],{deep:.14}); g.add(shadow(1.5,.8,.45,0,-.10),shadow(.34,.20,1.5,-.21,-.02),shadow(.34,.20,1.5,.21,-.02),shadow(.7,.5,.45,-.86,-.1),shadow(.7,.5,.45,.86,-.1),me);
+  const N=110,P=new Float32Array(N*3),vy=[], soft=document.createElement('canvas'); soft.width=soft.height=32; { const x=soft.getContext('2d'), r=x.createRadialGradient(16,16,0,16,16,16); r.addColorStop(0,'#fff'); r.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=r; x.fillRect(0,0,32,32); } for(let i=0;i<N;i++){P[i*3]=rnd(-1.5,1.5);P[i*3+1]=rnd(0,2.8);P[i*3+2]=rnd(-1.2,1.3);vy.push(rnd(.02,.08));}
+  const pg=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(P,3)), dust=new T.Points(pg,new T.PointsMaterial({map:new T.CanvasTexture(soft),color:0xFFF1DF,size:.035,transparent:true,opacity:.5,depthWrite:false})); dust.renderOrder=3; dust.frustumCulled=false; g.add(dust);
   let lt=0; const tick=(s,since)=>{ const dt=Math.min(.05,Math.max(0,s-lt)); lt=s; for(let i=0;i<N;i++){P[i*3+1]+=vy[i]*dt;if(P[i*3+1]>2.8)P[i*3+1]=0;} pg.attributes.position.needsUpdate=true;
     const k=T.MathUtils.smoothstep(since,.0,.9), v=1.5-.5*k; mat.uniforms.gain.value=v; me.material.uniforms.gain.value=1.15-.15*k; }; // a flash of light that settles on arrival
-  return {g,tick,arrive:1.1,bg:0xF7A27E,cam:[[.30,1.02,4.75],[0,.94,0],31],phone:[[.25,1.1,5.0],[0,.96,0],49],pre:[[.15,1.1,4.0],[0,1.05,0],27]};
+  return {g,tick,arrive:1.1,fit:.93,wide:47,bg:0xF7A27E,cam:[[.30,1.02,4.75],[0,.94,0],31],phone:[[.25,1.1,5.0],[0,.96,0],49],pre:[[.15,1.1,4.0],[0,1.05,0],27]};
 }
-export const TEX=['aisle','gym','peaks','rider','me-engineer','me-engineer-z','me-researcher','me-researcher-z','me-powerlifter','me-powerlifter-z'];
+export const TEX=['aisle','gym','peaks','me-engineer','me-engineer-z','me-researcher','me-researcher-z','me-powerlifter','me-powerlifter-z'];
 export const makeWorlds=t=>({engineer:engineer(t),researcher:researcher(t),powerlifter:powerlifter(t)});
