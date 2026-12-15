@@ -1,0 +1,115 @@
+// The portrait whose sunglass lenses are holes into three worlds. Progressive: the page works without this file.
+// API: const lens = await start(...); lens.open(k) flies in, lens.swap(k) changes world behind a veil, lens.close() flies back, lens.set(k|null) places at once.
+import * as T from 'three';
+import { makeWorlds, TEX, C } from './worlds.js';
+
+const AREAS=['engineer','researcher','powerlifter'];
+const V=(x,y,z)=>new T.Vector3(x,y,z), clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), sm=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, now=()=>performance.now()/1000;
+const lookQ=(pos,at)=>new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(pos,at,V(0,1,0)));
+const ONE=V(1,1,1), DIST=2.0; // how far behind the destination camera the world side of the portal sits
+
+// Lens outlines, traced on the portrait (a 5x crop starting at 590,140 of the 1142x512 source; 256 px = 1 unit).
+const px=(x,y)=>[(590+x/5-571)/256,(256-(140+y/5))/256];
+const LENS=[[[340,270],[420,253],[500,261],[566,288],[586,314],[560,365],[510,430],[455,472],[390,488],[325,478],[303,440],[306,360],[320,295]],[[650,326],[662,290],[700,256],[760,238],[810,240],[818,262],[795,330],[760,395],[715,442],[674,458],[656,420],[645,370]]];
+const X0=(228-571)/256, X1=(1028-571)/256; // the part of the source that assets/lens/portrait.webp covers
+
+export async function start({canvas,veil,hub,nodes,base,still,fine,onLost}){
+  const R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+  const load=async n=>{ const x=await new T.TextureLoader().loadAsync(base+n+'.webp'); if(!n.endsWith('-z')) x.colorSpace=T.SRGBColorSpace; x.anisotropy=8; return x; };
+  const [tex,...rest]=await Promise.all(['portrait',...TEX].map(load)), photos=Object.fromEntries(TEX.map((n,i)=>[n,rest[i]]));
+  let W=1,H=1,ratio=1,dead=false; const phone=()=>W<=860;
+  const cam=new T.PerspectiveCamera(35,1,.01,80), pcam=new T.PerspectiveCamera(35,1,.01,80), size=new T.Vector2();
+  const S1=new T.Scene(), S2=new T.Scene(); S1.background=new T.Color(C.paper); S2.background=new T.Color(C.paper); S2.fog=new T.Fog(C.paper,8,30);
+  const rt=(w,h)=>{const r=new T.WebGLRenderTarget(w,h,{samples:4});r.texture.colorSpace=T.SRGBColorSpace;return r;}, PRE=rt(900,620), RT=rt(4,4);
+  const worlds=makeWorlds(photos); for(const k of AREAS) S2.add(worlds[k].g);
+
+  /* the portrait with two holes, and a portal surface in each */
+  const shapes=LENS.map(l=>new T.SplineCurve([...l,l[0]].map(a=>new T.Vector2(...px(...a)))).getPoints(60));
+  const face=new T.ShaderMaterial({uniforms:{t:{value:tex},paper:{value:new T.Color(C.paper)},off:{value:0},seed:{value:0}},
+    vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec2 p;uniform sampler2D t;uniform vec3 paper;uniform float off,seed;
+    float h(float n){return fract(sin(n*91.7+seed*13.1)*4375.5);}
+    void main(){ float row=floor(p.y*26.), sh=(h(row)-.5)*off*step(.45,h(row+7.)); vec2 uv=vec2((p.x+sh-(${X0.toFixed(5)}))/${(X1-X0).toFixed(5)},p.y/2.+.5);
+      vec2 u=clamp(uv,0.,1.); float in_=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
+      vec3 c=vec3(texture2D(t,u+vec2(off*.02,0)).r,texture2D(t,u).g,texture2D(t,u-vec2(off*.02,0)).b);
+      gl_FragColor=vec4(mix(paper,c,in_),1.);\n#include <colorspace_fragment>\n}`});
+  const sheet=new T.Shape([[-14,-9],[14,-9],[14,9],[-14,9]].map(a=>new T.Vector2(...a))); shapes.forEach(p=>sheet.holes.push(new T.Path(p))); S1.add(new T.Mesh(new T.ShapeGeometry(sheet),face));
+  // `pre` is a framed picture of the world, readable from afar; `thru` fades it into the view seen through the hole, so flying in has no seam
+  const glass=shapes.map(p=>{ const x=p.map(q=>q.x),y=p.map(q=>q.y),a=Math.min(...x),b=Math.min(...y),w=Math.max(...x)-a,h=Math.max(...y)-b;
+    const mat=new T.ShaderMaterial({uniforms:{map:{value:RT.texture},pre:{value:PRE.texture},bb:{value:new T.Vector4(a-w*.02,b-h*.02,w*1.04,h*1.04)},res:{value:new T.Vector2(1,1)},t:{value:tex},k:{value:1},thru:{value:0}},
+      vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:`varying vec2 p;uniform sampler2D map,pre;uniform vec4 bb;uniform vec2 res;uniform sampler2D t;uniform float k,thru;void main(){vec3 glass=texture2D(t,vec2((p.x-(${X0.toFixed(5)}))/${(X1-X0).toFixed(5)},p.y/2.+.5)).rgb;vec4 c=texture2D(map,gl_FragCoord.xy/res),a=texture2D(pre,(p-bb.xy)/bb.zw);gl_FragColor=vec4(mix(mix(a.rgb,c.rgb,thru),glass,k),1.);\n#include <colorspace_fragment>\n}`});
+    const o=new T.Mesh(new T.ShapeGeometry(new T.Shape(p)),mat); o.position.z=-.002; S1.add(o); return mat; });
+  const HOLE=V(...px(440,372),0);
+
+  /* state */
+  let area=null, shown='engineer', hover=null, target=0, p=0, from=0, t0=0, dur=1, wt0=now(), visits=0, dark=1, land=null, dirty=4, lastMove=0;
+  const mouse={x:0,y:0,sx:0,sy:0};
+  const wcam=k=>{ const c=phone()?worlds[k].phone:worlds[k].cam, pos=V(...c[0]), at=V(...c[1]); return {pos,q:lookQ(pos,at),fov:c[2]}; };
+  const wake=()=>{dirty=4;lastMove=now();};
+  function dress(){ const k=area||shown; for(const a of AREAS) worlds[a].g.visible=a===k; wake(); }
+  const settle=()=>{ const l=land; land=null; l?.(); };
+  function fly(to,d){ target=to; from=p; t0=now(); dur=still?0:d; wake(); settle(); return new Promise(r=>{land=r;}); }
+  const api={
+    open(k){ area=shown=k; wt0=now(); dress(); return fly(1,visits++?1.15:1.75); },
+    close(){ if(!area) return Promise.resolve(); return fly(0,.95); },
+    set(k){ area=k; if(k) shown=k; p=target=k?1:0; wt0=now(); dress(); settle(); },
+    async swap(k,mid){ if(still){ api.set(k); mid(); return; } veil.style.background='#'+new T.Color(worlds[k].bg).getHexString();
+      await veil.animate([{opacity:0},{opacity:1}],{duration:150,fill:'forwards'}).finished; api.set(k); mid(); veil.animate([{opacity:1},{opacity:0}],{duration:320,fill:'forwards'}); },
+    flying:()=>p!==target, skip(){ if(p!==target&&Math.abs(p-from)>.05) t0=-99; },
+    state:()=>({area,shown,p,target,ratio}), freeze(x){ p=target=from=x; wake(); },
+  };
+
+  /* camera: hub framing, then a curve into the lens, then the same camera inside the world */
+  function camera(){
+    const asp=W/H, at=phone()?V(.16,.13,0):V(.06,.28,0), hp=at.clone();
+    // pixels per unit on a phone: the same formula as --u in the page's CSS
+    const u=Math.min(W/1.22,H*.3447,H>520?(H*.5-172)/.81:1e9); hp.z=phone()?H/2/Math.tan(35*Math.PI/360)/u:3.98;
+    mouse.sx+=(mouse.x-mouse.sx)*.06; mouse.sy+=(mouse.y-mouse.sy)*.06; const calm=1-sm(0,.3,p); hp.x+=mouse.sx*.10*calm; hp.y-=mouse.sy*.05*calm;
+    const hq=lookQ(hp,at), e=ease(p); let pos=hp,q=hq,f=35,inside=false,side=0;
+    if(area&&e>0){ const w=wcam(area), cut=.62;
+      if(e<cut){ const t=e/cut,u=1-t,B=HOLE.clone().setZ(Math.min(1.1,hp.distanceTo(HOLE)*.3)),D=HOLE.clone().setZ(.012); pos=hp.clone().multiplyScalar(u*u).addScaledVector(B,2*u*t).addScaledVector(D,t*t); q=hq.clone().slerp(new T.Quaternion(),sm(0,.8,t)); f=35+(w.fov-35)*t; }
+      else { const t=(e-cut)/(1-cut); pos=w.pos.clone().add(V(0,0,DIST*(1-t)).applyQuaternion(w.q)); q=w.q; f=w.fov+Math.sin(Math.PI*t)*10; inside=true; side=sm(.25,1,t); }
+      if(e>.98&&fine&&!still) pos=pos.clone().add(V(mouse.sx*.22,-mouse.sy*.10,0).applyQuaternion(q)); }
+    cam.position.copy(pos); cam.quaternion.copy(q); cam.fov=f; cam.aspect=asp;
+    if(side>0){ if(phone()) cam.setViewOffset(W,H,0,H*.27*side,W,H); else cam.setViewOffset(W,H,W*.255*side,0,W,H); } else cam.clearViewOffset(); // make room for the story
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); return {e,inside};
+  }
+  const air=w=>{ S2.background.set(w.bg); S2.fog.color.set(w.bg); [S2.fog.near,S2.fog.far]=w.fog||[50,90]; };
+  const into=(target_,c)=>{ R.setRenderTarget(target_); R.render(S2,c); R.setRenderTarget(null); };
+
+  let last=0, slow=0, n=0;
+  function frame(){
+    if(dead) return; requestAnimationFrame(frame);
+    if(document.hidden||!canvas.clientWidth) return; // hidden on Research and CV
+    if(canvas.clientWidth!==W||canvas.clientHeight!==H) resize();
+    const t=now(), flying=p!==target; if(still&&dirty<=0) return; dirty--;
+    const calm=!flying&&t-lastMove>1.5&&t-wt0>4; if(t-last<(calm?.030:.012)) return;
+    const dt=t-last; last=t;
+    // drop resolution rather than frames on a slow GPU
+    if(flying&&dt<.25){ slow+=dt; if(++n===24){ if(slow/n>.026&&ratio>.8){ ratio=Math.max(.75,ratio*.75); resize(); } slow=n=0; } }
+    if(flying){ const u=dur?clamp((t-t0)/dur):1; p=from+(target-from)*u; if(u>=1){ p=target; if(!p){ area=null; dress(); } settle(); } }
+    if(!area){ if(hover&&shown!==hover&&(dark>.6||still)){ shown=hover; wt0=t; dress(); }
+      if(!hover&&dark>.995&&t-lastMove>1.5&&dirty<=0) return; } // nothing moves at rest
+    const {e,inside}=camera(), k=area||shown, w=worlds[k], wt=still?6:t-wt0;
+    face.uniforms.off.value=area?e*.35:0; face.uniforms.seed.value=Math.floor(t*6);
+    w.tick(still?6:t,still?9:area?wt-(w.arrive||0):9); air(w);
+    hub.style.opacity=area?1-sm(0,.16,e):'';
+    if(inside){ R.render(S2,cam); return; }
+    pcam.clearViewOffset(); pcam.position.set(...w.pre[0]); pcam.quaternion.copy(lookQ(V(...w.pre[0]),V(...w.pre[1]))); pcam.fov=w.pre[2]; pcam.aspect=900/620; pcam.updateProjectionMatrix(); pcam.updateMatrixWorld(true); into(PRE,pcam);
+    const thru=area?sm(.10,.24,e):0;
+    if(thru>0){ const c=wcam(area), M=new T.Matrix4().compose(c.pos.clone().add(V(0,0,DIST).applyQuaternion(c.q)),c.q,ONE).multiply(new T.Matrix4().makeTranslation(-HOLE.x,-HOLE.y,-HOLE.z)).multiply(cam.matrixWorld);
+      M.decompose(pcam.position,pcam.quaternion,pcam.scale); pcam.projectionMatrix.copy(cam.projectionMatrix); pcam.projectionMatrixInverse.copy(cam.projectionMatrixInverse); pcam.updateMatrixWorld(true); into(RT,pcam); }
+    const goal=area||hover===shown?0:1; dark+=(goal-dark)*(still?1:.16);
+    glass.forEach(g=>{ g.uniforms.k.value=dark; g.uniforms.thru.value=thru; });
+    R.render(S1,cam);
+  }
+  function resize(){ W=canvas.clientWidth||innerWidth; H=canvas.clientHeight||innerHeight; R.setPixelRatio(ratio); R.setSize(W,H,false); R.getDrawingBufferSize(size); RT.setSize(size.x,size.y); glass.forEach(g=>g.uniforms.res.value.copy(size)); wake(); }
+  ratio=Math.min(devicePixelRatio,innerWidth<=860?1.75:2); resize();
+  nodes.forEach(n=>{ const k=n.dataset.area, on=()=>{hover=k;wake();}, off=()=>{hover=null;wake();};
+    n.addEventListener('pointerenter',on); n.addEventListener('pointerleave',off); n.addEventListener('focus',()=>n.matches(':focus-visible')&&on()); n.addEventListener('blur',off); });
+  if(fine&&!still) addEventListener('pointermove',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=e.clientY/innerHeight*2-1;lastMove=now();});
+  canvas.addEventListener('webglcontextlost',()=>{ dead=true; settle(); onLost(); });
+  R.compile(S2,cam); dress(); frame(); return api;
+}

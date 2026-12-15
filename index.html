@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-at="home">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,7 +8,7 @@
 <meta name="author" content="Dmitry Grishchenko">
 <meta property="og:title" content="Dmitry Grishchenko">
 <meta property="og:description" content="SRE &amp; AI engineer. Googler, ex-Yandex, ex-Huawei, forever Ph.D.">
-<meta property="og:image" content="https://grishchenko.org/assets/hero-portrait-paper.png">
+<meta property="og:image" content="https://grishchenko.org/assets/web/og.jpg">
 <meta property="og:url" content="https://grishchenko.org/">
 <meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
@@ -17,7 +17,7 @@
   "@type": "Person",
   "name": "Dmitry Grishchenko",
   "url": "https://grishchenko.org/",
-  "image": "https://grishchenko.org/assets/hero-portrait-paper.png",
+  "image": "https://grishchenko.org/assets/web/og.jpg",
   "sameAs": [
     "https://scholar.google.com/citations?user=bQCAEVIAAAAJ"
   ]
@@ -29,7 +29,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Oswald:wght@600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Caveat:wght@500;600&display=swap">
-<link rel="preload" as="image" href="assets/web/portrait-1142.jpg" imagesrcset="assets/web/portrait-640.jpg 640w, assets/web/portrait-1142.jpg 1142w" imagesizes="(max-width: 820px) 100vw, 55vw">
+<link rel="preload" as="image" href="assets/lens/portrait.webp">
 <script>document.documentElement.classList.add('js')</script>
 <style>
 /* ---------- tokens (the site's own palette, from the earlier design kit) ---------- */
@@ -99,55 +99,7 @@ img{max-width:100%;display:block}
 .js .view.on{display:grid;gap:16px}
 .view{display:grid;gap:16px}
 
-/* ---------- hero ---------- */
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);overflow:hidden}
-.hero .copy{padding:44px 28px 40px}
-.role{font-size:var(--fs-body);font-weight:600;line-height:1.4;color:var(--ink-2);margin:0 0 18px}
-h1.hl{font:700 var(--fs-hero)/1.08 var(--sans);letter-spacing:-.025em;margin:0 0 20px;max-width:14em;text-wrap:pretty}
-h1.hl .ln{display:inline}
-.lead{font-size:var(--fs-lead);font-weight:600;line-height:1.4;margin:0 0 14px;max-width:30em}
-.lead2{font-size:var(--fs-lead);line-height:1.55;margin:0 0 30px;max-width:34em}
-.logos{margin-top:28px;display:flex;flex-direction:column;gap:12px;align-items:center;max-width:34em}
-.logos .g{height:46px;width:auto}
-.exes{display:flex;align-items:center;justify-content:center;gap:8px 22px;flex-wrap:wrap}
-.exes span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
-.exes i{font:500 22px/1 var(--hand);font-style:normal;color:var(--ink-2);transform:rotate(-3deg);display:inline-block}
-.exes img{height:17px;width:auto}
-.exes img.alt{height:15px}
-.phd{font:600 34px/1 var(--hand);color:var(--brass-ink);transform:rotate(-2deg);margin-top:2px}
-.portrait{position:relative;min-height:520px;background:var(--paper);overflow:hidden}
-.portrait > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
-.portrait::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(90deg,var(--paper) 0%,rgba(240,230,206,0) 30%),linear-gradient(180deg,var(--paper) 0%,rgba(240,230,206,0) 14%)}
-.portrait .slices{position:absolute;inset:0;z-index:1}
-.portrait .slices div{position:absolute;left:0;right:0;overflow:hidden}
-.portrait .slices img{position:absolute;left:0;width:100%;object-fit:cover;object-position:50% 40%}
-.portrait .flash{position:absolute;height:7px;z-index:2;opacity:0;pointer-events:none}
-
-/* ---------- trajectory ---------- */
-.sec{padding:30px 28px 34px}
-.sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px 16px;flex-wrap:wrap;margin-bottom:22px}
-.kicker{font:700 var(--fs-label)/1.2 var(--mono);letter-spacing:.16em;text-transform:uppercase;margin:0}
-.kicker-r{font:var(--fs-label)/1.2 var(--mono);letter-spacing:.1em;color:var(--ink-soft)}
-.arc{font:500 var(--fs-script)/1 var(--hand);color:var(--brass-ink);margin:0 0 12px;transform:rotate(-1deg);display:inline-block}
-.arc.red{color:var(--red-ink)}
-.tl{position:relative;display:grid;gap:16px;padding-top:22px;margin:0 0 34px;list-style:none;padding-left:0}
-.tl.four{grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.45fr)}
-.tl.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:0}
-.tl::before{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:var(--ink);transform-origin:left}
-.tl::after{content:"▶";position:absolute;right:-2px;top:-2px;font-size:var(--fs-label);line-height:1}
-.tl li{position:relative}
-.tl li::before{content:"";position:absolute;top:-21px;left:0;width:12px;height:12px;border:2px solid var(--ink);background:var(--paper)}
-.tl li.now::before{background:var(--brass)}
-.tl li.mine::before{background:var(--red)}
-.when{font:var(--fs-label)/1.4 var(--mono);color:var(--ink-soft);margin-bottom:6px;text-transform:uppercase}
-.now .when{color:var(--brass-ink)} .mine .when{color:var(--red-ink)}
-.tl h3{font:700 var(--fs-h3)/.95 var(--disp);text-transform:uppercase;margin:0 0 8px}
-.tl p{margin:0;max-width:34em;line-height:1.55}
-
-/* ---------- selected work ---------- */
-.work{padding:26px 28px 30px}
-.work-row{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start}
+/* ---------- phones ---------- */
 .phones{display:flex;gap:12px;align-items:flex-start;flex:none}
 .phone{flex:none;width:140px;height:290px;padding:6px;background:var(--ink);border-radius:30px;box-shadow:var(--shadow-block),inset 0 0 0 1px rgba(240,230,206,.12);position:relative}
 .phone:nth-child(2){margin-top:18px} .phone:nth-child(3){margin-top:36px}
@@ -169,26 +121,9 @@ h1.hl .ln{display:inline}
 .typing i:nth-child(2){animation-delay:.15s} .typing i:nth-child(3){animation-delay:.3s}
 @keyframes dot{50%{opacity:.25}}
 .compose{margin:0 6px 18px;border:1px solid var(--iron-line);border-radius:9px;padding:5px 7px;font-size:7px;color:var(--iron-dim)}
-.work-text{flex:1 1 260px;min-width:0}
-.work-text h3{font-size:var(--fs-h2);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0}
-.work-text .sub{font:var(--fs-label)/1.4 var(--mono);color:var(--ink-soft);margin:4px 0 12px}
-.work-text p{margin:0 0 14px;max-width:34em}
-.tags{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px;padding:0;list-style:none}
-.tags li{font:700 var(--fs-label)/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;border:1.5px solid var(--ink);padding:5px 8px;background:var(--paper-card)}
 .go{font-weight:600}
 .go span{display:inline-block;transition:transform .2s var(--ease)}
 .go:hover span{transform:translateX(4px)}
-
-/* ---------- experience / education band ---------- */
-.band{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))}
-.band a{display:flex;align-items:center;justify-content:space-between;gap:14px 20px;flex-wrap:wrap;padding:20px 28px;transition:background .2s}
-.band a:first-child{border-right:var(--rule)}
-.band a:hover{background:var(--paper-2)}
-.band .chips{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
-.chip{display:inline-flex;align-items:center;background:var(--paper);border:1px solid var(--crease);border-radius:var(--r-sm);padding:3px 8px;font:var(--fs-label)/1.6 var(--mono);letter-spacing:.08em;white-space:nowrap}
-.chip img{height:18px;width:auto} .chip img.alt{height:15px}
-.chip.b{font-weight:700} .chip.d{color:var(--ink-2)}
-.band .go{white-space:nowrap}
 
 /* ---------- footer ---------- */
 .foot{background:var(--iron);color:var(--iron-text);display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:16px 28px;border-top:var(--rule)}
@@ -261,34 +196,121 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 .strips{position:fixed;inset:0;z-index:40;pointer-events:none}
 .strips i{position:absolute;left:0;right:0;display:block;opacity:.88;mix-blend-mode:multiply;transform:translateX(-101%)}
 .strips i:nth-child(odd){mix-blend-mode:normal;opacity:.82}
-.motion .portrait.wait > img{opacity:0}
 
-/* ---------- entrance states (only when motion is allowed; set by script) ---------- */
-.motion .tl:not(.in)::before{transform:scaleX(0)}
-.motion .tl.in::before{transform:scaleX(1);transition:transform .7s var(--ease)}
-.motion .tl:not(.in) li::before{transform:scale(0)}
-.motion .tl.in li::before{transform:none;transition:transform .3s var(--ease) .15s}
-.motion .tl.in li:nth-child(2)::before{transition-delay:.3s}
-.motion .tl.in li:nth-child(3)::before{transition-delay:.45s}
-.motion .tl.in li:nth-child(4)::before{transition-delay:.6s}
+/* ---------- home: the hub. One screen; the portrait's lenses open into three stories ---------- */
+#stage,#veil{display:none}
+.hub{position:relative;min-height:max(100svh,560px);overflow:hidden;--u:calc(max(100svh,560px) * .3984)} /* --u: one unit of the 3D scene, so the still and the canvas line up */
+.js .hub.on{display:block}
+.hub-pic{position:absolute;max-width:none;width:calc(var(--u) * 3.125);height:calc(var(--u) * 2);left:calc(50% - var(--u) * 1.4);top:calc(50% - var(--u) * .72)}
+.intro{position:absolute;left:0;right:0;top:20px;text-align:center;padding:0 370px;pointer-events:none}
+.role{font:600 15px/1.3 var(--sans);color:var(--ink-2);margin:0 0 6px}
+.intro h1{font:800 clamp(26px,2.9vw,44px)/1.04 var(--sans);letter-spacing:-.03em;margin:0 auto;max-width:19em;text-wrap:balance}
+.node{position:absolute;width:248px;background:var(--paper-card);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--accent);transition:transform .22s var(--ease),box-shadow .22s var(--ease)}
+.node .art{display:block;width:100%;height:clamp(58px,12.5svh,116px);border-bottom:2px solid var(--ink)}
+.node .tx{display:block;padding:12px 14px 13px}
+.node:hover,.node:focus-visible{transform:translate(-3px,-3px);box-shadow:10px 10px 0 var(--accent)}
+.node:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--accent)}
+.node .k{display:block;font:700 11px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--accent-ink)}
+.node b{display:block;font:700 32px/1 var(--disp);text-transform:uppercase;margin:7px 0 5px}
+.node .s{display:block;font:13.5px/1.4 var(--sans);color:var(--ink-2)}
+.node[data-area=engineer]{--accent:var(--pink);--accent-ink:#B31254;left:6vw;top:30%}
+.node[data-area=researcher]{--accent:#FF8A3D;--accent-ink:#A63608;right:6vw;top:20%}
+.node[data-area=powerlifter]{--accent:#D92B2B;--accent-ink:var(--red-ink);right:6vw;bottom:calc(54px + 6vh)}
+/* the artwork answers the pointer: links to a second home, a descent, a pull. At rest without motion it shows the finished picture */
+.motion .node .draw path{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .45s var(--ease) var(--d)}
+.motion .node:hover .draw path,.motion .node:focus-visible .draw path{stroke-dashoffset:0}
+.motion .node:hover .path,.motion .node:focus-visible .path{stroke-dasharray:1;animation:descend 1.1s var(--ease)}
+.motion .node:hover .end,.motion .node:focus-visible .end{animation:pop .3s 1s var(--ease) backwards;transform-box:fill-box;transform-origin:center}
+.node .lift{transition:transform .5s var(--ease)} .node .bar{transition:d .5s var(--ease)}
+.motion .node:hover .lift,.motion .node:focus-visible .lift{transform:translateY(-15px)} .motion .node:hover .bar,.motion .node:focus-visible .bar{d:path("M38 67Q120 54 202 67")}
+@keyframes descend{from{stroke-dashoffset:1}to{stroke-dashoffset:0}} @keyframes pop{from{transform:scale(0)}}
+.hub-bar{position:absolute;left:0;right:0;bottom:0;min-height:54px;padding:6px 28px;display:flex;align-items:center;justify-content:space-between;gap:6px 24px;background:var(--paper);border-top:var(--rule)}
+.logos,.exes{display:flex;align-items:center;gap:6px 20px} .logos .g{height:24px;width:auto}
+.exes span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.exes i{font:500 19px/1 var(--hand);font-style:normal;color:var(--ink-2);transform:rotate(-3deg);display:inline-block}
+.exes img{height:15px;width:auto} .exes img.alt{height:13px}
+.hub-foot{margin:0;font:var(--fs-label)/1.4 var(--mono);color:var(--ink-2);display:flex;gap:4px 20px;align-items:center;white-space:nowrap}
+.hub-foot a{border-bottom:1.5px solid var(--brass);padding:8px 0 2px;margin-bottom:6px} .hub-foot a:hover{color:var(--brass-ink)}
+
+/* ---------- stories: a full page without script, a panel beside the 3D world with it ---------- */
+.story{--fg:var(--ink);--dim:#65504a;--acc:#C0135A;--acc2:var(--pink);--line:rgba(27,23,18,.18);--bg:#FFEFF2;--bg-a:rgba(255,239,242,.95);background:var(--bg);color:var(--fg)}
+#researcher{--acc:#B03A0A;--acc2:#FF7A33;--bg:#FFF3E6;--bg-a:rgba(255,243,230,.95)}
+#powerlifter{--acc:#B8291A;--acc2:#FF7A33;--bg:#FFEBDD;--bg-a:rgba(255,235,221,.95)}
+.story,.js .story.on{gap:0}
+.story :focus-visible{outline-color:var(--acc)}
+.s-bar{display:flex;justify-content:space-between;align-items:center;padding:16px 34px}
+.crumb{font:700 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.back{font:700 13px/1 var(--mono);border:2px solid var(--fg);padding:13px 14px;transition:background .15s,color .15s} .back:hover{background:var(--fg);color:var(--bg)}
+.s-in{padding:8px 34px 60px;max-width:1000px}
+.story .arc{font:500 26px/1 var(--hand);color:var(--acc);margin:0 0 8px;transform:rotate(-1deg);display:inline-block}
+.s-title{font:700 clamp(54px,7vw,112px)/1 var(--disp);text-transform:uppercase;letter-spacing:-.01em;margin:0}
+.s-sub{font:600 18px/1.4 var(--sans);color:var(--dim);margin:8px 0 18px;max-width:36em}
+.s-lead{margin:0 0 30px;max-width:40em;font-size:17px;line-height:1.6} .story .link{border-color:var(--acc2)} .story .link:hover{color:var(--acc)}
+.big{display:flex;align-items:center;gap:14px 24px;flex-wrap:wrap;border-top:2px solid var(--fg);padding:22px 0;margin:0}
+.big > b,.stats b{font:700 clamp(54px,6vw,88px)/.9 var(--disp);color:var(--acc);font-variant-numeric:tabular-nums}
+.big > span{font:500 17px/1.4 var(--sans);max-width:20em} .big > div{flex:1 1 260px} .big p{margin:0;max-width:40em;line-height:1.6}
+.stats{gap:34px} .stats > div{flex:none;font:12px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)} .stats b{display:block;letter-spacing:0;margin-bottom:8px}
+.chap{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px 24px;padding:24px 0;border-top:1px solid var(--line)}
+.when{font:12.5px/1.5 var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.04em} .when b{display:block;font:700 22px/1.1 var(--disp);color:var(--acc);letter-spacing:.02em;margin-top:4px}
+.chap h2,.big h2{font:700 26px/1.05 var(--disp);text-transform:uppercase;margin:0 0 10px} .big h2{margin:4px 0 8px}
+.chap p{margin:0;font-size:16px;line-height:1.6;max-width:40em}
+.chap .deg{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap} .deg span{font:700 var(--fs-label)/1 var(--mono);letter-spacing:.06em;border:1.5px solid var(--line);padding:7px 9px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px;padding:0;list-style:none} .tags li{font:700 var(--fs-label)/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;border:1.5px solid var(--fg);padding:6px 9px}
+.story .phone{background:#000;box-shadow:0 0 0 1px var(--line)}
+.papers{list-style:none;margin:0;padding:0} .papers li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;padding:14px 0;border-top:1px solid var(--line)} .papers li:first-child{border-top:0;padding-top:0}
+.papers .t{font-weight:600;line-height:1.35} .papers .v{font-size:14px;color:var(--dim)} .papers .c{font:700 28px/1 var(--disp);color:var(--acc);text-align:right} .papers .c small{display:block;font:11px/1.4 var(--mono);color:var(--dim)}
+.story .s-go{margin:20px 0 0} .s-go .go{display:inline-block;padding:10px 0;border-bottom:2px solid var(--acc2)}
+.next{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-top:40px;padding-top:24px;border-top:2px solid var(--fg)}
+.next small{font:12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.next a{font:700 clamp(28px,4vw,44px)/1.1 var(--disp);text-transform:uppercase} .next a span{color:var(--acc);display:inline-block;transition:transform .2s var(--ease)} .next a:hover span{transform:translateX(8px)}
+.s-foot{display:none;margin:34px 0 0;font:var(--fs-label)/1.5 var(--mono);color:var(--dim)}
+
+@media screen{
+  .stage,.stage body{height:100%;overflow:hidden}
+  .stage .frame{max-width:none;padding:0;display:block}
+  .stage .top{position:fixed;z-index:12;inset:0 0 auto;border:0;background:none;padding:12px 28px;pointer-events:none} .stage .top a{pointer-events:auto}
+  .stage .foot{display:none} .stage .s-foot{display:block}
+  .stage #stage{display:block;position:fixed;inset:0;height:100svh;z-index:0;background:var(--paper)}
+  .stage #gl{position:absolute;inset:0;width:100%;height:100%;opacity:0} .gl #gl{opacity:1}
+  .stage #veil{display:block;position:fixed;inset:0;z-index:30;opacity:0;pointer-events:none}
+  .stage .hub{position:fixed;inset:0;height:100svh;min-height:0;--u:calc(100svh * .3984)}
+  .hub-pic{transition:opacity .35s} .gl .hub-pic{opacity:0}
+  .fly .hub,.fly .top{pointer-events:none} .fly .top{opacity:0;transition:opacity .25s} .fly .hub *{pointer-events:none}
+  html:not([data-at=home]).stage .top{display:none}
+  .stage .story.on{display:block;position:fixed;z-index:20;inset:0 0 0 auto;width:53vw;overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:84px;background:var(--bg-a);border-left:2px solid var(--acc)}
+  .stage .s-bar{position:sticky;top:0;z-index:2;background:var(--bg)}
+  .motion.stage .story.on{animation:story-in .45s var(--ease)}
+  .still{position:absolute;inset:0 53vw 0 0;background:50% 20%/cover no-repeat} .gl .still{display:none}
+  [data-at=engineer].stage,[data-at=engineer].stage body,[data-at=engineer] #stage{background:#FFEFF2} [data-at=researcher].stage,[data-at=researcher].stage body,[data-at=researcher] #stage{background:#FFF3E6} [data-at=powerlifter].stage,[data-at=powerlifter].stage body,[data-at=powerlifter] #stage{background:#FFEBDD}
+  [data-at=engineer] .still{background-image:url(assets/lens/engineer.webp)} [data-at=researcher] .still{background-image:url(assets/lens/researcher.webp)} [data-at=powerlifter] .still{background-image:url(assets/lens/powerlifter.webp)}
+}
+@keyframes story-in{from{opacity:0;transform:translateX(40px)}}
+@keyframes story-up{from{opacity:0;transform:translateY(40px)}}
+@media screen and (min-width:861px) and (max-width:1280px){
+  .intro{top:26px;padding:0 28px} .role{margin-bottom:30px} .node{width:200px} .node b{font-size:27px} .node[data-area=engineer]{left:28px;top:32%} .node[data-area=researcher]{right:28px;top:19%} .node[data-area=powerlifter]{right:28px} .hub-foot span{display:none}
+}
+@media screen and (min-width:861px) and (max-height:760px){ .node .s{display:none} .node .tx{padding:9px 12px 10px} .node b{font-size:25px;margin-bottom:0} .hub-foot span{display:none} .intro h1{font-size:26px} .role{margin-bottom:20px} }
+@media screen and (max-width:860px){
+  .hub,.stage .hub{--u:min(100vw / 1.22,100svh * .3447,(50svh - 172px) / .81)} .hub-pic{left:calc(50% - var(--u) * 1.5);top:calc(50% - var(--u) * .87)}
+  .stage .top{padding:8px 16px;flex-wrap:nowrap} .stage .brand > span:last-child{display:none}
+  .intro{top:62px;padding:0 16px} .intro h1{font-size:min(24px,6.2vw)} .role{font-size:14px;margin-bottom:4px}
+  .node,.node[data-area]{top:auto;bottom:58px;width:calc((100% - 48px) / 3);box-shadow:4px 4px 0 var(--accent)} .node .art{height:clamp(52px,17.5vw,86px)} .node .tx{padding:9px 4px 10px;text-align:center} .node b{font-size:clamp(15px,4.7vw,24px);margin:0} .node .k,.node .s{display:none}
+  .node[data-area=engineer]{left:12px;right:auto} .node[data-area=researcher]{left:calc(24px + (100% - 48px) / 3);right:auto} .node[data-area=powerlifter]{left:auto;right:12px}
+  .hub-bar{display:contents} .logos{position:absolute;left:8px;right:8px;top:160px;justify-content:center;gap:11px} .logos .g{height:16px} .exes{gap:9px} .exes span{gap:3px} .exes i{font-size:14px} .exes img{height:11px} .exes img.alt{height:9px}
+  .hub-foot{position:absolute;left:14px;right:14px;bottom:2px;justify-content:space-between;font-size:12px} .hub-foot span{display:none}
+  .s-bar{padding:8px 16px} .s-in{padding:8px 16px 40px} .s-title{font-size:52px} .chap{grid-template-columns:minmax(0,1fr)} .story .phones{justify-content:flex-start}
+  .stage .story.on{inset:46% 0 0;width:auto;border-left:0;border-top:2px solid var(--acc)} .motion.stage .story.on{animation-name:story-up} .still{inset:0 0 54%;background-position:50% 12%}
+}
+@media screen and (max-width:860px) and (max-height:520px){ /* a phone on its side */
+  .hub,.stage .hub{--u:calc(100svh * .3447)} .intro{top:10px;padding:0 190px 0 70px} .intro h1{font-size:18px} .role{font-size:12px;margin:0} .logos{display:none}
+  .node,.node[data-area]{bottom:46px;width:156px} .node .art{height:70px} .node .tx{padding:6px 4px 7px} .node b{font-size:17px} .node[data-area=researcher]{left:calc(50% - 78px)}
+}
 
 /* ---------- responsive ---------- */
 @media screen and (max-width:820px){
   .frame{padding:8px;gap:8px}
   .top{padding:10px 14px}
-  .hero{grid-template-columns:1fr}
-  .hero .copy{padding:28px 16px 8px}
-  .portrait{min-height:0;height:300px}
-  .portrait::after{background:linear-gradient(180deg,var(--paper) 0%,rgba(240,230,206,0) 22%)}
-  .sec,.work,.research{padding:24px 16px 28px}
-  .band a{padding:18px 16px}
-  .band a:first-child{border-right:0;border-bottom:var(--rule)}
-  .tl.four,.tl.three{grid-template-columns:1fr;padding-top:0;padding-left:26px;gap:22px}
-  .tl::before{left:5px;right:auto;top:0;bottom:0;width:2px;height:auto;transform-origin:top}
-  .motion .tl:not(.in)::before{transform:scaleY(0)}
-  .motion .tl.in::before{transform:scaleY(1)}
-  .tl::after{display:none}
-  .tl li::before{left:-26px;top:3px}
+  .research{padding:24px 16px 28px}
   .phones{justify-content:center;width:100%;flex-wrap:wrap}
   .phone:nth-child(n){margin-top:0}
   .paper-row{grid-template-columns:minmax(0,1fr) auto}
@@ -316,7 +338,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 @page{size:A4;margin:0}
 @media print{
   html,body{background:#fff !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body::before,.skip,.top,.foot,.strips,.cv-intro,.view:not(#cv){display:none !important}
+  body::before,.skip,#stage,.top,.foot,.strips,.cv-intro,.view:not(#cv){display:none !important}
   .frame{display:block;padding:10mm 13mm !important;max-width:none}
   .panel{border:0 !important;background:#fff !important}
   .js .view#cv{display:block !important}
@@ -327,13 +349,14 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 </style>
 </head>
 <body>
+<div id="stage" aria-hidden="true"><div class="still"></div><canvas id="gl"></canvas></div>
 <a class="skip" href="#main">Skip to content</a>
 <div class="frame">
 
 <header class="panel top">
   <a class="brand" href="#home" aria-label="Dmitry Grishchenko, home">
     <span class="mono-dg" aria-hidden="true">DG</span>
-    <span><span class="nm">Dmitry Grishchenko</span><span class="tg">Engineer · Optimizer · Powerlifter</span></span>
+    <span><span class="nm">Dmitry Grishchenko</span><span class="tg">Engineer · Researcher · Powerlifter</span></span>
   </a>
   <nav class="nav" aria-label="Site">
     <a href="#home" data-view="home">Home</a>
@@ -344,16 +367,17 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 
 <main id="main" tabindex="-1">
 
-<!-- ================= HOME ================= -->
-<div class="view on" id="home">
-<section class="panel hero" aria-labelledby="h-home">
-  <div class="copy">
-    <p class="role">SRE &amp; AI engineer.</p>
-    <h1 class="hl" id="h-home" tabindex="-1"><span class="ln">Formalize the domain.</span> <span class="ln">Constrain the system.</span> <span class="ln">Then let the model in.</span></h1>
-    <p class="lead rise">SRE in the agentic world: validators, postmortems and on-call discipline, applied to systems that include agents.</p>
-    <p class="lead2 rise">I build AI systems for domains that resist automation — agents that need less trust, not more. Blind trust in an LLM is <a class="link" href="https://www.youtube.com/watch?v=L_WYIui8CAo" target="_blank" rel="noopener">Morty trusting Rick</a>: fine, right up until the episode turns dark.</p>
-    <a class="btn rise" href="#work">View my work</a>
-    <div class="logos rise">
+<!-- ================= HOME: a portrait whose lenses open into three stories ================= -->
+<section class="view hub on" id="home" aria-labelledby="h-home">
+  <img class="hub-pic" src="assets/lens/portrait.webp" alt="Dmitry Grishchenko" width="1200" height="768" fetchpriority="high">
+  <div class="intro"><p class="role">SRE &amp; AI engineer.</p><h1 id="h-home" tabindex="-1"><span class="ln">Formalize the domain.</span> <span class="ln">Constrain the system.</span> <span class="ln">Then let the model in.</span></h1></div>
+  <nav class="nodes" aria-label="Stories">
+  <a class="node" href="#engineer" data-area="engineer"><!--art:engineer--><svg class="art" viewBox="0 0 240 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="ce" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F0357F"/><stop offset="1" stop-color="#FF8A4C"/></linearGradient></defs><rect width="240" height="110" fill="url(#ce)"/><path d="M80 30L78.8 60.7M80 30L103.8 63.1M80 30L52.4 74.5M160 30L185.2 92.8M160 30L161.4 66.2M160 30L125.7 68.7M80 30L75.4 98.7M160 30L171.3 93.1M80 30L90.3 84.8M160 30L156.2 95.3M160 30L179.3 60M160 30L136.5 86.9M80 30L67.2 70M160 30L197.6 65M160 30L140.7 68.7M80 30L48.7 88.1M80 30L106 99.4M160 30L196.1 78M80 30L79.7 74.9M160 30L171.6 78.9" stroke="#fff" stroke-opacity=".75" fill="none"/><g class="draw" stroke="#FFE25C" stroke-width="1.4" fill="none"><path pathLength="1" style="--d:0.00s" d="M160 30L78.8 60.7"/><path pathLength="1" style="--d:0.02s" d="M160 30L103.8 63.1"/><path pathLength="1" style="--d:0.04s" d="M160 30L52.4 74.5"/><path pathLength="1" style="--d:0.05s" d="M80 30L185.2 92.8"/><path pathLength="1" style="--d:0.07s" d="M80 30L161.4 66.2"/><path pathLength="1" style="--d:0.09s" d="M80 30L125.7 68.7"/><path pathLength="1" style="--d:0.11s" d="M160 30L75.4 98.7"/><path pathLength="1" style="--d:0.13s" d="M80 30L171.3 93.1"/><path pathLength="1" style="--d:0.14s" d="M160 30L90.3 84.8"/><path pathLength="1" style="--d:0.16s" d="M80 30L156.2 95.3"/><path pathLength="1" style="--d:0.18s" d="M80 30L179.3 60"/><path pathLength="1" style="--d:0.20s" d="M80 30L136.5 86.9"/><path pathLength="1" style="--d:0.22s" d="M160 30L67.2 70"/><path pathLength="1" style="--d:0.23s" d="M80 30L197.6 65"/><path pathLength="1" style="--d:0.25s" d="M80 30L140.7 68.7"/><path pathLength="1" style="--d:0.27s" d="M160 30L48.7 88.1"/><path pathLength="1" style="--d:0.29s" d="M160 30L106 99.4"/><path pathLength="1" style="--d:0.31s" d="M80 30L196.1 78"/><path pathLength="1" style="--d:0.32s" d="M160 30L79.7 74.9"/><path pathLength="1" style="--d:0.34s" d="M80 30L171.6 78.9"/></g><path fill="#1B1712" d="M76.2 58.1h5.2v5.2h-5.2zM101.2 60.5h5.2v5.2h-5.2zM49.8 71.9h5.2v5.2h-5.2zM182.6 90.2h5.2v5.2h-5.2zM158.8 63.6h5.2v5.2h-5.2zM123.1 66.1h5.2v5.2h-5.2zM72.8 96.1h5.2v5.2h-5.2zM168.7 90.5h5.2v5.2h-5.2zM87.7 82.2h5.2v5.2h-5.2zM153.6 92.7h5.2v5.2h-5.2zM176.7 57.4h5.2v5.2h-5.2zM133.9 84.3h5.2v5.2h-5.2zM64.6 67.4h5.2v5.2h-5.2zM195 62.4h5.2v5.2h-5.2zM138.1 66.1h5.2v5.2h-5.2zM46.1 85.5h5.2v5.2h-5.2zM103.4 96.8h5.2v5.2h-5.2zM193.5 75.4h5.2v5.2h-5.2zM77.1 72.3h5.2v5.2h-5.2zM169 76.3h5.2v5.2h-5.2z"/><circle cx="80" cy="30" r="10" fill="#FBF4E1" stroke="#1B1712" stroke-width="2"/><circle cx="80" cy="30" r="3.6" fill="#F0357F"/><circle cx="160" cy="30" r="10" fill="#FBF4E1" stroke="#1B1712" stroke-width="2"/><circle cx="160" cy="30" r="3.6" fill="#F0357F"/></svg><!--/art--><span class="tx"><span class="k">01 · the desk</span><b>Engineer</b><span class="s">SRE → agents. Google, before that Yandex and Huawei.</span></span></a>
+  <a class="node" href="#researcher" data-area="researcher"><!--art:researcher--><svg class="art" viewBox="0 0 240 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFF0DC"/><stop offset="1" stop-color="#FFB15E"/></linearGradient></defs><rect width="240" height="110" fill="url(#cr)"/><g stroke="#8F2F0C" stroke-width=".9" stroke-linejoin="round"><path fill="#ffc478" d="M-62 -33.6L-55.5 -28.7L-49 -24.8L-42.5 -21.9L-36 -19.3L-29.5 -16.4L-23 -12.6L-16.5 -7.9L-10 -2.6L-3.5 2.3L3 6.1L9.5 8.7L16 10.2L22.5 11.5L29 13.2L35.5 15.5L42 18.1L48.5 20.5L55 22.2L61.5 23L68 23.3L74.5 23.7L81 24.9L87.5 27L94 29.6L100.5 31.8L107 32.9L113.5 32.7L120 31.4L126.5 29.6L133 28.3L139.5 27.7L146 27.7L152.5 27.8L159 27.3L165.5 26L172 24L178.5 21.9L185 20.4L191.5 19.6L198 19.3L204.5 18.7L211 17.1L217.5 14.1L224 9.9L230.5 5.4L237 1.1L243.5 -2.2L250 -4.7L256.5 -6.9L263 -9.5L269.5 -13L276 -17.3L282.5 -21.9L289 -26.4L295.5 -30.2L302 -33.5V130H-60z"/><path fill="#ffbf72" d="M-73.2 -28.1L-66.3 -24.9L-59.4 -22.7L-52.5 -21L-45.6 -19.1L-38.7 -16L-31.8 -11.2L-24.9 -4.7L-18 2.6L-11.1 9.6L-4.2 15.2L2.7 18.9L9.6 20.8L16.5 21.6L23.4 22L30.3 22.7L37.2 23.5L44.1 24.2L51 24.7L57.9 25L64.8 25.5L71.7 27L78.6 29.8L85.5 33.9L92.4 38.4L99.3 42.2L106.2 44.3L113.1 44.1L120 42L126.9 38.8L133.8 35.6L140.7 33L147.6 31.4L154.5 30.3L161.4 29.4L168.3 28.5L175.2 27.6L182.1 27.1L189 27.4L195.9 28.5L202.8 29.5L209.7 29.6L216.6 27.8L223.5 23.8L230.4 17.9L237.3 11.3L244.2 5L251.1 -0L258 -3.6L264.9 -6.1L271.8 -8.3L278.7 -10.6L285.6 -13.3L292.5 -16.3L299.4 -19.1L306.3 -21.8L313.2 -24.8V130H-60z"/><path fill="#ffba6c" d="M-84.4 -23.6L-77.1 -20.9L-69.8 -19L-62.5 -17.7L-55.2 -15.9L-47.9 -12.7L-40.6 -7.4L-33.3 -0.3L-26 7.9L-18.7 15.7L-11.4 22L-4.1 26.1L3.2 28.1L10.5 28.8L17.8 28.9L25.1 29.1L32.4 29.4L39.7 29.6L47 29.8L54.3 29.9L61.6 30.5L68.9 32.3L76.2 35.7L83.5 40.5L90.8 45.8L98.1 50.2L105.4 52.6L112.7 52.4L120 50L127.3 46.3L134.6 42.4L141.9 39.2L149.2 37L156.5 35.6L163.8 34.5L171.1 33.6L178.4 33L185.7 33L193 33.9L200.3 35.5L207.6 37L214.9 37.3L222.2 35.4L229.5 30.9L236.8 24.4L244.1 17L251.4 9.9L258.7 4.2L266 0.2L273.3 -2.5L280.6 -4.5L287.9 -6.6L295.2 -8.9L302.5 -11.4L309.8 -13.8L317.1 -16.3L324.4 -19.3V130H-60z"/><path fill="#ffb566" d="M-95.6 -20.5L-87.9 -16.5L-80.2 -13.4L-72.5 -11.1L-64.8 -8.8L-57.1 -5.5L-49.4 -0.6L-41.7 5.9L-34 13.2L-26.3 20.1L-18.6 25.6L-10.9 29.2L-3.2 31.2L4.5 32.2L12.2 33.1L19.9 34.4L27.6 36L35.3 37.4L43 38.3L50.7 38.8L58.4 39.3L66.1 40.5L73.8 43L81.5 46.8L89.2 51.1L96.9 54.7L104.6 56.6L112.3 56.4L120 54.4L127.7 51.4L135.4 48.5L143.1 46.4L150.8 45.2L158.5 44.4L166.2 43.6L173.9 42.4L181.6 41L189.3 40L197 39.7L204.7 40.2L212.4 40.8L220.1 40.6L227.8 38.7L235.5 34.7L243.2 28.9L250.9 22.4L258.6 16.3L266.3 11.4L274 7.8L281.7 5.2L289.4 2.7L297.1 -0.3L304.8 -3.8L312.5 -7.6L320.2 -11.3L327.9 -14.7L335.6 -18.1V130H-60z"/><path fill="#ffb060" d="M-106.8 -18.6L-98.7 -11.9L-90.6 -6.4L-82.5 -2.2L-74.4 1.2L-66.3 4.5L-58.2 8.5L-50.1 13.3L-42 18.4L-33.9 23.2L-25.8 26.8L-17.7 29.2L-9.6 30.9L-1.5 32.7L6.6 35.3L14.7 38.9L22.8 43L30.9 46.7L39 49.3L47.1 50.5L55.2 50.7L63.3 50.7L71.4 51.3L79.5 52.8L87.6 54.8L95.7 56.6L103.8 57.5L111.9 57.2L120 56L128.1 54.7L136.2 54.1L144.3 54.4L152.4 55.3L160.5 55.9L168.6 55.6L176.7 53.8L184.8 50.9L192.9 47.6L201 44.8L209.1 43L217.2 41.9L225.3 40.8L233.4 39L241.5 36L249.6 31.9L257.7 27.5L265.8 23.6L273.9 20.6L282 18.2L290.1 15.7L298.2 12.3L306.3 7.6L314.4 1.7L322.5 -4.8L330.6 -10.8L338.7 -15.9L346.8 -20.1V130H-60z"/><path fill="#ffab5a" d="M-118 -16.9L-109.5 -7.5L-101 0.5L-92.5 6.6L-84 11L-75.5 14.3L-67 17.4L-58.5 20.5L-50 23.5L-41.5 26L-33 27.7L-24.5 29L-16 30.4L-7.5 33L1 37.3L9.5 43.2L18 49.9L26.5 55.9L35 60.2L43.5 62.2L52 62.1L60.5 60.8L69 59.4L77.5 58.5L86 58.2L94.5 58.2L103 58.1L111.5 57.7L120 57.4L128.5 57.8L137 59.4L145.5 62.1L154 65.2L162.5 67.3L171 67.4L179.5 65L188 60.6L196.5 55.1L205 49.8L213.5 45.6L222 42.7L230.5 40.7L239 38.9L247.5 36.9L256 34.6L264.5 32.5L273 30.8L281.5 29.6L290 28.4L298.5 26.1L307 21.9L315.5 15.3L324 6.9L332.5 -2.2L341 -10.6L349.5 -17.4L358 -22.5V130H-60z"/><path fill="#ffa755" d="M-129.2 -14.4L-120.3 -3.8L-111.4 5.5L-102.5 12.5L-93.6 17.4L-84.7 20.9L-75.8 23.6L-66.9 26L-58 28.1L-49.1 29.7L-40.2 30.7L-31.3 31.4L-22.4 32.8L-13.5 35.7L-4.6 40.9L4.3 47.9L13.2 55.8L22.1 63L31 68.1L39.9 70.5L48.8 70.2L57.7 68.3L66.6 66L75.5 64.1L84.4 62.9L93.3 62.1L102.2 61.5L111.1 61L120 61.1L128.9 62.3L137.8 64.9L146.7 68.7L155.6 72.8L164.5 75.6L173.4 75.9L182.3 73.2L191.2 68L200.1 61.4L209 54.9L217.9 49.6L226.8 45.9L235.7 43.5L244.6 41.7L253.5 40.1L262.4 38.5L271.3 37.2L280.2 36.5L289.1 36.1L298 35.3L306.9 33.1L315.8 28.4L324.7 21L333.6 11.4L342.5 0.9L351.4 -8.7L360.3 -16.5L369.2 -21.9V130H-60z"/><path fill="#ffa24f" d="M-140.4 -10.9L-131.1 -0.9L-121.8 7.7L-112.5 14.2L-103.2 18.9L-93.9 22.5L-84.6 25.7L-75.3 29L-66 32.2L-56.7 34.9L-47.4 36.8L-38.1 38.1L-28.8 39.7L-19.5 42.4L-10.2 47L-0.9 53.4L8.4 60.5L17.7 67L27 71.6L36.3 73.6L45.6 73.5L54.9 72.1L64.2 70.6L73.5 69.7L82.8 69.4L92.1 69.4L101.4 69.3L110.7 68.8L120 68.5L129.3 69L138.6 70.7L147.9 73.6L157.2 76.8L166.5 79.1L175.8 79.2L185.1 76.7L194.4 71.9L203.7 66L213 60.4L222.3 55.9L231.6 52.8L240.9 50.7L250.2 48.8L259.5 46.6L268.8 44.2L278.1 41.9L287.4 40.1L296.7 38.8L306 37.5L315.3 35.1L324.6 30.5L333.9 23.6L343.2 14.6L352.5 4.9L361.8 -4.2L371.1 -11.5L380.4 -16.8V130H-60z"/><path fill="#ff9d49" d="M-151.6 -6.4L-141.9 1.3L-132.2 7.6L-122.5 12.4L-112.8 16.2L-103.1 20L-93.4 24.5L-83.7 30L-74 35.9L-64.3 41.3L-54.6 45.5L-44.9 48.3L-35.2 50.2L-25.5 52.3L-15.8 55.2L-6.1 59.3L3.6 64L13.3 68.3L23 71.2L32.7 72.6L42.4 72.8L52.1 72.8L61.8 73.5L71.5 75.1L81.2 77.4L90.9 79.5L100.6 80.6L110.3 80.2L120 78.9L129.7 77.4L139.4 76.7L149.1 77L158.8 78L168.5 78.8L178.2 78.4L187.9 76.3L197.6 73L207.3 69.3L217 66.1L226.7 64L236.4 62.7L246.1 61.5L255.8 59.4L265.5 56L275.2 51.3L284.9 46.3L294.6 41.8L304.3 38.3L314 35.6L323.7 32.8L333.4 29L343.1 23.5L352.8 16.7L362.5 9.4L372.2 2.5L381.9 -3.3L391.6 -8.1V130H-60z"/><path fill="#ff9843" d="M-162.8 -2L-152.7 3L-142.6 6.7L-132.5 9.5L-122.4 12.4L-112.3 16.4L-102.2 22.4L-92.1 30.3L-82 39.2L-71.9 47.7L-61.8 54.4L-51.7 58.8L-41.6 61.2L-31.5 62.5L-21.4 63.6L-11.3 65.2L-1.2 67.1L8.9 68.8L19 69.9L29.1 70.5L39.2 71.1L49.3 72.6L59.4 75.7L69.5 80.3L79.6 85.5L89.7 89.9L99.8 92.3L109.9 92L120 89.5L130.1 85.9L140.2 82.4L150.3 79.8L160.4 78.4L170.5 77.4L180.6 76.4L190.7 75L200.8 73.3L210.9 72L221 71.6L231.1 72.2L241.2 73L251.3 72.8L261.4 70.5L271.5 65.5L281.6 58.5L291.7 50.5L301.8 43L311.9 37L322 32.7L332.1 29.4L342.2 26.4L352.3 22.8L362.4 18.4L372.5 13.8L382.6 9.3L392.7 5.2L402.8 1V130H-60z"/><path fill="#ff933d" d="M-174 1.1L-163.5 4.7L-153 7.1L-142.5 8.9L-132 11.2L-121.5 15.4L-111 22.3L-100.5 31.6L-90 42.3L-79.5 52.6L-69 60.8L-58.5 66.1L-48 68.8L-37.5 69.7L-27 69.8L-16.5 70L-6 70.4L4.5 70.8L15 70.9L25.5 71L36 71.9L46.5 74.3L57 78.7L67.5 85L78 91.9L88.5 97.6L99 100.7L109.5 100.5L120 97.4L130.5 92.5L141 87.4L151.5 83.2L162 80.4L172.5 78.5L183 77.1L193.5 76L204 75.2L214.5 75.2L225 76.4L235.5 78.4L246 80.4L256.5 80.7L267 78.2L277.5 72.5L288 64L298.5 54.2L309 45L319.5 37.5L330 32.2L340.5 28.7L351 26.1L361.5 23.4L372 20.4L382.5 17.1L393 13.9L403.5 10.7L414 6.8V130H-60z"/><path fill="#ff8e37" d="M-185.2 2.3L-174.3 6.7L-163.4 9.9L-152.5 12.2L-141.6 14.9L-130.7 19.2L-119.8 26L-108.9 35L-98 45.3L-87.1 55.1L-76.2 62.9L-65.3 68.1L-54.4 70.7L-43.5 71.8L-32.6 72.4L-21.7 73.3L-10.8 74.5L0.1 75.5L11 76.2L21.9 76.5L32.8 77.3L43.7 79.4L54.6 83.3L65.5 89.1L76.4 95.4L87.3 100.7L98.2 103.6L109.1 103.4L120 100.4L130.9 96L141.8 91.4L152.7 87.9L163.6 85.5L174.5 84.1L185.4 82.8L196.3 81.5L207.2 80.2L218.1 79.6L229 80L239.9 81.4L250.8 82.9L261.7 83L272.6 80.5L283.5 74.9L294.4 66.7L305.3 57.4L316.2 48.6L327.1 41.5L338 36.5L348.9 33L359.8 30L370.7 26.8L381.6 22.9L392.5 18.8L403.4 14.9L414.3 11.1L425.2 6.9V130H-60z"/><path fill="#ff8a32" d="M-196.4 1.6L-185.1 8.9L-173.8 14.8L-162.5 19.2L-151.2 23L-139.9 27.3L-128.6 33L-117.3 40.2L-106 48.1L-94.7 55.4L-83.4 61.2L-72.1 65L-60.8 67.3L-49.5 69.3L-38.2 71.8L-26.9 75.2L-15.6 79.2L-4.3 82.8L7 85.3L18.3 86.5L29.6 86.9L40.9 87.6L52.2 89.4L63.5 92.5L74.8 96.3L86.1 99.7L97.4 101.4L108.7 101L120 99L131.3 96.5L142.6 94.4L153.9 93.5L165.2 93.6L176.5 93.7L187.8 93L199.1 90.9L210.4 88L221.7 84.9L233 82.6L244.3 81.4L255.6 80.9L266.9 80L278.2 77.6L289.5 73.1L300.8 66.9L312.1 60L323.4 53.7L334.7 48.7L346 45L357.3 41.7L368.6 37.8L379.9 32.5L391.2 26.1L402.5 19.1L413.8 12.5L425.1 6.8L436.4 1.7V130H-60z"/><path fill="#ff8a32" d="M-207.6 -0.1L-195.9 10.8L-184.2 20.1L-172.5 27.1L-160.8 32.3L-149.1 36.6L-137.4 40.9L-125.7 45.7L-114 50.5L-102.3 54.7L-90.6 57.8L-78.9 60L-67.2 61.9L-55.5 64.9L-43.8 69.7L-32.1 76.3L-20.4 83.8L-8.7 90.6L3 95.4L14.7 97.6L26.4 97.6L38.1 96.5L49.8 95.5L61.5 95.4L73.2 96.1L84.9 96.9L96.6 97.2L108.3 96.7L120 95.9L131.7 95.7L143.4 96.8L155.1 99.3L166.8 102.2L178.5 104.3L190.2 104.3L201.9 101.5L213.6 96.4L225.3 90.2L237 84.5L248.7 80.1L260.4 77.2L272.1 75.1L283.8 72.7L295.5 69.7L307.2 66L318.9 62.2L330.6 59L342.3 56.7L354 54.6L365.7 51.5L377.4 46.5L389.1 38.8L400.8 29.1L412.5 18.5L424.2 8.7L435.9 0.6L447.6 -5.5V130H-60z"/><path fill="#ff8a32" d="M-218.8 -1.4L-206.7 12L-194.6 23.5L-182.5 32.3L-170.4 38.4L-158.3 42.8L-146.2 46.3L-134.1 49.5L-122 52.4L-109.9 54.6L-97.8 56L-85.7 57L-73.6 58.8L-61.5 62.5L-49.4 68.8L-37.3 77.6L-25.2 87.4L-13.1 96.3L-1 102.7L11.1 105.6L23.2 105.3L35.3 103L47.4 100.3L59.5 98L71.6 96.6L83.7 95.8L95.8 95.1L107.9 94.5L120 94.5L132.1 95.9L144.2 99.1L156.3 103.7L168.4 108.6L180.5 112.1L192.6 112.5L204.7 109.1L216.8 102.6L228.9 94.4L241 86.3L253.1 79.8L265.2 75.3L277.3 72.3L289.4 70L301.5 67.9L313.6 65.8L325.7 64L337.8 62.8L349.9 62.2L362 61.1L374.1 58.3L386.2 52.4L398.3 43.1L410.4 31.1L422.5 18.1L434.6 6L446.7 -3.6L458.8 -10.5V130H-60z"/><path fill="#ff8a32" d="M-230 -1.4L-217.5 11.9L-205 23.5L-192.5 32.2L-180 38.4L-167.5 42.9L-155 46.6L-142.5 50.2L-130 53.5L-117.5 56L-105 57.8L-92.5 59L-80 60.9L-67.5 64.5L-55 70.8L-42.5 79.5L-30 89.3L-17.5 98.2L-5 104.5L7.5 107.3L20 107.1L32.5 104.9L45 102.4L57.5 100.4L70 99.3L82.5 98.7L95 98.1L107.5 97.5L120 97.4L132.5 98.6L145 101.5L157.5 106L170 110.7L182.5 114.1L195 114.4L207.5 111L220 104.5L232.5 96.4L245 88.5L257.5 82.1L270 77.7L282.5 74.7L295 72.4L307.5 70L320 67.6L332.5 65.4L345 63.9L357.5 63L370 61.7L382.5 58.8L395 52.8L407.5 43.5L420 31.5L432.5 18.5L445 6.4L457.5 -3.3L470 -10.3V130H-60z"/><path fill="#ff8a32" d="M-241.2 -0.2L-228.3 10.7L-215.4 19.9L-202.5 26.9L-189.6 32.2L-176.7 36.9L-163.8 42L-150.9 47.7L-138 53.8L-125.1 59.2L-112.2 63.2L-99.3 65.9L-86.4 68.2L-73.5 71.2L-60.6 75.8L-47.7 82.2L-34.8 89.4L-21.9 96L-9 100.7L3.9 102.8L16.8 102.9L29.7 102.1L42.6 101.8L55.5 102.5L68.4 104L81.3 105.6L94.2 106.2L107.1 105.7L120 104.6L132.9 103.7L145.8 104.1L158.7 106L171.6 108.5L184.5 110.2L197.4 110L210.3 107.2L223.2 102.2L236.1 96.3L249 90.9L261.9 87L274.8 84.4L287.7 82.3L300.6 79.8L313.5 76.1L326.4 71.4L339.3 66.5L352.2 62.3L365.1 59.1L378 56.4L390.9 53L403.8 47.8L416.7 40.1L429.6 30.3L442.5 19.7L455.4 9.8L468.3 1.6L481.2 -4.8V130H-60z"/></g><path d="M56.5 26.6L56.7 26.8L57 27.1L57.3 27.4L57.6 27.7L57.9 28.1L58.3 28.6L58.8 29.2L59.2 29.8L59.8 30.6L60.4 31.6L61.1 32.7L61.9 33.9L62.9 35.3L63.9 36.9L65 38.6L66.3 40.3L67.6 42.1L69 43.7L70.5 45.2L72.1 46.6L73.6 47.7L75.3 48.7L77 49.5L78.9 50.2L80.8 50.8L82.9 51.3L85.2 51.8L87.6 52.3L90.1 52.8L92.7 53.3L95.2 53.7L97.6 54.1L99.8 54.4L101.8 54.6L103.4 54.6L104.6 54.5L105.6 54.3L106.4 54L107 53.7L107.4 53.4L107.7 53.1L107.9 52.9L108.1 52.6L108.2 52.4L108.3 52.2L108.3 52L108.4 51.9L108.4 51.8L108.4 51.6L108.5 51.5L108.5 51.5L108.5 51.4L108.5 51.3L108.5 51.3L108.5 51.2L108.5 51.2L108.5 51.2L108.5 51.1L108.5 51.1L108.5 51.1L108.5 51.1L108.5 51L108.5 51L108.5 51L108.5 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" class="path" pathLength="1"/><path d="M56.5 26.6L56.7 26.8L57 27.1L57.3 27.4L57.6 27.7L57.9 28.1L58.3 28.6L58.8 29.2L59.2 29.8L59.8 30.6L60.4 31.6L61.1 32.7L61.9 33.9L62.9 35.3L63.9 36.9L65 38.6L66.3 40.3L67.6 42.1L69 43.7L70.5 45.2L72.1 46.6L73.6 47.7L75.3 48.7L77 49.5L78.9 50.2L80.8 50.8L82.9 51.3L85.2 51.8L87.6 52.3L90.1 52.8L92.7 53.3L95.2 53.7L97.6 54.1L99.8 54.4L101.8 54.6L103.4 54.6L104.6 54.5L105.6 54.3L106.4 54L107 53.7L107.4 53.4L107.7 53.1L107.9 52.9L108.1 52.6L108.2 52.4L108.3 52.2L108.3 52L108.4 51.9L108.4 51.8L108.4 51.6L108.5 51.5L108.5 51.5L108.5 51.4L108.5 51.3L108.5 51.3L108.5 51.2L108.5 51.2L108.5 51.2L108.5 51.1L108.5 51.1L108.5 51.1L108.5 51.1L108.5 51L108.5 51L108.5 51L108.5 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51L108.6 51" fill="none" stroke="#F0357F" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" class="path" pathLength="1"/><circle cx="56.5" cy="26.6" r="3.4" fill="#1B1712"/><circle class="end" cx="108.6" cy="51" r="5.5" fill="#F0357F" stroke="#1B1712" stroke-width="2"/></svg><!--/art--><span class="tx"><span class="k">02 · the theory</span><b>Researcher</b><span class="s">PhD at UGA. Papers, talks, teaching.</span></span></a>
+  <a class="node" href="#powerlifter" data-area="powerlifter"><!--art:powerlifter--><svg class="art" viewBox="0 0 240 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><defs><linearGradient id="cp" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FF4F8B"/><stop offset="1" stop-color="#FF9A3D"/></linearGradient></defs><rect width="240" height="110" fill="url(#cp)"/><circle cx="120" cy="66" r="42" fill="#FFD27A"/><circle cx="120" cy="66" r="30" fill="#FFE9B0"/><path d="M0 96H240V110H0z" fill="#7A2217"/><path d="M0 96H240" stroke="#1B1712" stroke-width="2"/><g class="lift"><path class="bar" d="M38 64Q120 64 202 64" fill="none" stroke="#1B1712" stroke-width="5" stroke-linecap="round"/><g fill="#D92B2B" stroke="#1B1712" stroke-width="2"><rect x="78" y="34" width="8" height="60" rx="2.5"/><rect x="69" y="34" width="8" height="60" rx="2.5"/><rect x="60" y="34" width="8" height="60" rx="2.5"/><rect x="51" y="34" width="8" height="60" rx="2.5"/><rect x="154" y="34" width="8" height="60" rx="2.5"/><rect x="163" y="34" width="8" height="60" rx="2.5"/><rect x="172" y="34" width="8" height="60" rx="2.5"/><rect x="181" y="34" width="8" height="60" rx="2.5"/></g><g fill="#FBF4E1" stroke="#1B1712" stroke-width="1.6"><rect x="87.5" y="59" width="5" height="10"/><rect x="147.5" y="59" width="5" height="10"/><rect x="44" y="59" width="6" height="10"/><rect x="190" y="59" width="6" height="10"/></g></g></svg><!--/art--><span class="tx"><span class="k">03 · the bar</span><b>Powerlifter</b><span class="s">Athlete, coach, and the coach app: PowerliftME.</span></span></a>
+  </nav>
+  <div class="hub-bar">
+  <div class="logos">
       <img class="g" src="assets/web/logo-google.png" alt="Google" width="358" height="100">
       <div class="exes">
         <span><i>ex-</i><img src="assets/web/logo-yandex.png" alt="Yandex" width="274" height="76"></span>
@@ -361,87 +385,87 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
         <span><i>ex-</i><img class="alt" src="assets/web/logo-altium.png" alt="Altium" width="236" height="56"></span>
         <span><i>ex-</i><img src="assets/web/logo-citi.png" alt="Citi" width="100" height="60"></span>
       </div>
-      <div class="phd">Forever Ph.D.</div>
-    </div>
   </div>
-  <div class="portrait" id="portrait">
-    <img id="portrait-img" src="assets/web/portrait-1142.jpg" srcset="assets/web/portrait-640.jpg 640w, assets/web/portrait-1142.jpg 1142w" sizes="(max-width: 820px) 100vw, 55vw" alt="Dmitry Grishchenko" width="1142" height="512" fetchpriority="high">
+  <p class="hub-foot"><span>Munich, Germany · Views are my own.</span> <a href="https://scholar.google.com/citations?user=bQCAEVIAAAAJ" target="_blank" rel="noopener">Google Scholar</a> <a href="mailto:mgrischenko57@gmail.com">mgrischenko57@gmail.com</a></p>
   </div>
 </section>
 
-<section class="panel sec" id="about" aria-labelledby="h-traj">
-  <div class="sec-head">
-    <h2 class="kicker" id="h-traj">Trajectory</h2>
-    <div class="kicker-r">TWO ARCS · THE DESK AND THE BAR</div>
+<!-- ================= ENGINEER ================= -->
+<article class="view story" id="engineer" aria-labelledby="h-engineer">
+  <div class="s-bar"><a class="back" href="#home">← Back</a><span class="crumb">01 · Engineer</span></div>
+  <div class="s-in">
+    <p class="arc">Arc I · from theory to practice</p>
+    <h1 class="s-title" id="h-engineer" tabindex="-1">Engineer</h1>
+    <p class="s-sub">SRE in the agentic world: validators, postmortems and on-call discipline, applied to systems that include agents.</p>
+    <p class="s-lead">I build AI systems for domains that resist automation — agents that need less trust, not more. Blind trust in an LLM is <a class="link" href="https://www.youtube.com/watch?v=L_WYIui8CAo" target="_blank" rel="noopener">Morty trusting Rick</a>: fine, right up until the episode turns dark.</p>
+    <div class="big"><b>~2,000</b><span>single-homed services multi-homed in two months</span></div>
+    <section class="chap"><div class="when">Jan 2023 — now<b>Google</b></div><div><h2>SRE → agents</h2><p>Automation for reliable resource use across internal services. On-call, incident management, postmortems — failure turns out to be a domain like any other, and it formalizes. Lately that meant making about 2,000 single-homed services multi-homed in two months, shipped as large-scale changes that about ten resource owners signed off — and an AI agent with skills that holds my team's on-call expertise and helps triage incidents. Someone still has to own the outcome.</p></div></section>
+    <section class="chap"><div class="when">Nov 2021 — Dec 2022<b>Yandex</b></div><div><h2>R&amp;D → users</h2><p>Driver-position prediction on the road graph — the first thing I built that I could watch working from the back seat. −20% wrong assignments, −15% cancellations. Learned to listen to the business, take their metric and translate it into one the algorithm can optimise — no cost or cancellation counts inside the model.</p></div></section>
+    <section class="chap"><div class="when">Aug 2020 — Nov 2021<b>Huawei</b></div><div><h2>Applied math → R&amp;D</h2><p>Tech lead of a PCB-router team built from zero: hiring, delegating, an integer geometry library from scratch. Exact science — no floating-point slack, and every algorithm judged on speed and optimality. Not a high-RPS service; the first time math had a deadline and a team.</p></div></section>
+    <p class="s-go"><a class="go" href="#cv">Full CV, one page A4 &nbsp;<span>→</span></a></p>
+    <div class="next"><small>Next</small><a href="#researcher">Researcher <span>→</span></a></div>
+    <p class="s-foot">© 2026 Dmitry Grishchenko · Munich, Germany · Views are my own.</p>
   </div>
-  <p class="arc">Arc I · from theory to practice</p>
-  <ol class="tl four">
-    <li><div class="when">Oct 2017 — Nov 2020 · UGA</div><h3>Math optimization</h3><p>PhD on proximal methods that reduce dimension on their own. Main takeaway: if the math isn't provable, the algorithm may fail somewhere — no matter how many experiments converged.</p></li>
-    <li><div class="when">Aug 2020 — Nov 2021 · Huawei</div><h3>Applied math → R&amp;D</h3><p>Tech lead of a PCB-router team built from zero: hiring, delegating, an integer geometry library from scratch. Exact science — no floating-point slack, and every algorithm judged on speed and optimality. Not a high-RPS service; the first time math had a deadline and a team.</p></li>
-    <li><div class="when">Nov 2021 — Dec 2022 · Yandex</div><h3>R&amp;D → users</h3><p>Driver-position prediction on the road graph — the first thing I built that I could watch working from the back seat. −20% wrong assignments, −15% cancellations. Learned to listen to the business, take their metric and translate it into one the algorithm can optimise — no cost or cancellation counts inside the model.</p></li>
-    <li class="now"><div class="when">Jan 2023 — now · Google</div><h3>SRE → agents</h3><p>Automation for reliable resource use across internal services. On-call, incident management, postmortems — failure turns out to be a domain like any other, and it formalizes. Lately that meant making about 2,000 single-homed services multi-homed in two months, shipped as large-scale changes that about ten resource owners signed off — and an AI agent with skills that holds my team's on-call expertise and helps triage incidents. Someone still has to own the outcome.</p></li>
-  </ol>
-  <p class="arc red">Arc II · under the bar</p>
-  <ol class="tl three">
-    <li><div class="when">2020 — now · Athlete</div><h3>Trained with a coach</h3><p>Lifting since 2020, first meet in 2021. Long cycles, slow progress, and the cost of over-reacting to one bad day.</p></li>
-    <li><div class="when">2025 — now · Coach</div><h3>Trained as a coach</h3><p>Coaching one athlete since 2025 — competing since the same year. First on my own programmes adapted to his life, then on plans written with ChatGPT from the literature. The real work is the adjusting — his schedule, his sleep, what actually happened in the session, and whether last week's change was the right call.</p></li>
-    <li class="mine"><div class="when">2026 — now · Founder</div><h3>Built the coach</h3><p>PowerliftME — for people who chase the weight on the bar, not the abs in the mirror. It started as the tool I wanted for coaching: programmes, progression and honest logging, usable with no model installed. In progress: wiring the periodization engine to the live planner, and the plan linter.</p></li>
-  </ol>
-</section>
+</article>
 
-<section class="panel work" id="work" aria-labelledby="h-work">
-  <h2 class="kicker" id="h-work" style="margin-bottom:18px">Selected work</h2>
-  <div class="work-row">
-    <div class="phones">
-      <div class="phone rise"><div class="screen"><img src="assets/web/cockpit.jpg" alt="PowerliftME cockpit — 225 kg on the bar, plates per side, target RPE" width="414" height="900" loading="lazy"></div></div>
-      <div class="phone rise"><div class="screen"><img src="assets/web/today.jpg" alt="PowerliftME — Today" width="414" height="900" loading="lazy"></div></div>
-      <div class="phone rise"><div class="screen">
-        <div class="chat" id="chat">
-          <span class="clock" aria-hidden="true">9:41</span>
-          <div class="chat-top"><b>Coach</b><span>ON-DEVICE</span></div>
-          <div class="msgs">
-            <div class="msg me">Slept four hours. Kid was sick. Squat day.</div>
-            <div class="msg">Lighter today. 5×3 at 72% — 100 kg. No guilt.</div>
-            <div class="msg me">Can I push to 105?</div>
-            <div class="msg">Plates make 102.5 or 105. The plan says 100. Take 100 — the next heavy day is Thursday.</div>
-            <div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>
-          </div>
-          <div class="compose">Tell the coach how today feels…</div>
-        </div>
-      </div></div>
-    </div>
-    <div class="work-text">
-      <h3>PowerliftME</h3>
-      <div class="sub">iOS · pre-release</div>
-      <p>The app's live planner generates sessions and adapts future training from your logs. A separate 16-week periodization engine is implemented and tested, but is not yet integrated with that planner. An on-device model explains values supplied by the app, with output checks for unsupported numbers.</p>
+<!-- ================= RESEARCHER ================= -->
+<article class="view story" id="researcher" aria-labelledby="h-researcher">
+  <div class="s-bar"><a class="back" href="#home">← Back</a><span class="crumb">02 · Researcher</span></div>
+  <div class="s-in">
+    <p class="arc">Forever Ph.D.</p>
+    <h1 class="s-title" id="h-researcher" tabindex="-1">Researcher</h1>
+    <p class="s-sub">Peer-reviewed, unlike this website. The optimisation years — where the habit of formalising first comes from.</p>
+    <div class="big stats"><div><b>173</b>Citations</div><div><b>7</b>h-index</div><div><b>5</b>i10</div></div>
+    <section class="chap"><div class="when">Oct 2017 — Nov 2020<b>UGA</b></div><div><h2>Math optimization</h2><p>PhD on proximal methods that reduce dimension on their own. Main takeaway: if the math isn't provable, the algorithm may fail somewhere — no matter how many experiments converged.</p><p class="deg"><span>PhD · UGA · 2020</span> <span>MSc · BSc · HSE</span></p></div></section>
+    <section class="chap"><div class="when">Most cited<b>Papers</b></div><div><h2 class="sr-only">Papers</h2>
+      <!-- DEBT: repeats research.js; generate in tools/render-research.mjs -->
+      <ul class="papers">
+        <li><div><div class="t">Randomized progressive hedging methods for multi-stage stochastic programming</div><div class="v">Annals of Operations Research · 2020</div></div><div class="c">43<small>cited</small></div></li>
+        <li><div><div class="t">Adaptive catalyst for smooth convex optimization</div><div class="v">OPTIMA · 2021</div></div><div class="c">41<small>cited</small></div></li>
+        <li><div><div class="t">Proximal gradient methods with adaptive subspace sampling</div><div class="v">Mathematics of Operations Research · 2021</div></div><div class="c">24<small>cited</small></div></li>
+        <li><div><div class="t">Privacy preserving randomized gossip algorithms</div><div class="v">arXiv · 2017</div></div><div class="c">22<small>cited</small></div></li>
+      </ul>
+      <p class="s-go"><a class="go" href="#research">Papers, talks, teaching &nbsp;<span>→</span></a></p></div></section>
+    <div class="next"><small>Next</small><a href="#powerlifter">Powerlifter <span>→</span></a></div>
+    <p class="s-foot">© 2026 Dmitry Grishchenko · Munich, Germany · Views are my own.</p>
+  </div>
+</article>
+
+<!-- ================= POWERLIFTER ================= -->
+<article class="view story" id="powerlifter" aria-labelledby="h-powerlifter">
+  <div class="s-bar"><a class="back" href="#home">← Back</a><span class="crumb">03 · Powerlifter</span></div>
+  <div class="s-in">
+    <p class="arc">Arc II · under the bar</p>
+    <h1 class="s-title" id="h-powerlifter" tabindex="-1">Powerlifter</h1>
+    <p class="s-sub">PowerliftME — for people who chase the weight on the bar, not the abs in the mirror.</p>
+    <section class="big"><b>2020</b><div><div class="when">2020 — now · Athlete</div><h2>Trained with a coach</h2><p>Lifting since 2020, first meet in 2021. Long cycles, slow progress, and the cost of over-reacting to one bad day.</p></div></section>
+    <section class="chap"><div class="when">2025 — now<b>Coach</b></div><div><h2>Trained as a coach</h2><p>Coaching one athlete since 2025 — competing since the same year. First on my own programmes adapted to his life, then on plans written with ChatGPT from the literature. The real work is the adjusting — his schedule, his sleep, what actually happened in the session, and whether last week's change was the right call.</p></div></section>
+    <section class="chap"><div class="when">2026 — now<b>Founder</b></div><div><h2>Built the coach</h2><p>It started as the tool I wanted for coaching: programmes, progression and honest logging, usable with no model installed. In progress: wiring the periodization engine to the live planner, and the plan linter.</p></div></section>
+    <section class="chap" id="work"><div class="when">iOS · pre-release<b>PowerliftME</b></div><div><h2 class="sr-only">PowerliftME</h2><p>The app's live planner generates sessions and adapts future training from your logs. A separate 16-week periodization engine is implemented and tested, but is not yet integrated with that planner. An on-device model explains values supplied by the app, with output checks for unsupported numbers.</p>
       <ul class="tags"><li>Swift</li><li>MLX · llama.cpp</li><li>Gemma 4</li></ul>
-      <a class="go" href="https://powerlift.me" target="_blank" rel="noopener">powerlift.me &nbsp;<span>→</span></a>
-    </div>
+      <div class="phones">
+            <div class="phone rise"><div class="screen"><img src="assets/web/cockpit.jpg" alt="PowerliftME cockpit — 225 kg on the bar, plates per side, target RPE" width="414" height="900" loading="lazy"></div></div>
+            <div class="phone rise"><div class="screen"><img src="assets/web/today.jpg" alt="PowerliftME — Today" width="414" height="900" loading="lazy"></div></div>
+            <div class="phone rise"><div class="screen">
+              <div class="chat" id="chat">
+                <span class="clock" aria-hidden="true">9:41</span>
+                <div class="chat-top"><b>Coach</b><span>ON-DEVICE</span></div>
+                <div class="msgs">
+                  <div class="msg me">Slept four hours. Kid was sick. Squat day.</div>
+                  <div class="msg">Lighter today. 5×3 at 72% — 100 kg. No guilt.</div>
+                  <div class="msg me">Can I push to 105?</div>
+                  <div class="msg">Plates make 102.5 or 105. The plan says 100. Take 100 — the next heavy day is Thursday.</div>
+                  <div class="typing" aria-hidden="true"><i></i><i></i><i></i></div>
+                </div>
+                <div class="compose">Tell the coach how today feels…</div>
+              </div>
+            </div></div>
+          </div>
+      <p class="s-go"><a class="go" href="https://powerlift.me" target="_blank" rel="noopener">powerlift.me &nbsp;<span>→</span></a></p></div></section>
+    <div class="next"><small>Next</small><a href="#engineer">Engineer <span>→</span></a></div>
+    <p class="s-foot">© 2026 Dmitry Grishchenko · Munich, Germany · Views are my own.</p>
   </div>
-</section>
-
-<nav class="panel band" id="experience" aria-label="CV and research">
-  <a href="#cv">
-    <span class="chips">
-      <span class="kicker">Experience</span>
-      <span class="chip"><img src="assets/web/logo-google.png" alt="Google" width="64" height="18"></span>
-      <span class="chip"><img src="assets/web/logo-yandex.png" alt="Yandex" width="65" height="18"></span>
-      <span class="chip"><img src="assets/web/logo-huawei.png" alt="Huawei" width="65" height="18"></span>
-      <span class="chip"><img class="alt" src="assets/web/logo-altium.png" alt="Altium" width="63" height="15"></span>
-      <span class="chip"><img src="assets/web/logo-citi.png" alt="Citi" width="30" height="18"></span>
-    </span>
-    <span class="go">Full CV, one page A4 &nbsp;<span>→</span></span>
-  </a>
-  <a href="#research">
-    <span class="chips">
-      <span class="kicker">Education</span>
-      <span class="chip b">PhD · UGA · 2020</span>
-      <span class="chip d">MSc · BSc · HSE</span>
-    </span>
-    <span class="go">Papers, talks, teaching &nbsp;<span>→</span></span>
-  </a>
-</nav>
-</div>
+</article>
 
 <!-- ================= RESEARCH ================= -->
 <div class="view" id="research">
@@ -730,6 +754,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 </footer>
 </div>
 
+<div id="veil" aria-hidden="true"></div>
 <div class="strips" id="strips" aria-hidden="true" hidden></div>
 
 <script src="site.js" defer onerror="document.documentElement.classList.remove('js')"></script>

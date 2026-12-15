@@ -1,5 +1,5 @@
 // grishchenko.org: views, motion and the Research controls. The page is complete without this file:
-// with no script, all three views are shown one after another.
+// with no script, all views are shown one after another.
 {
   const root = document.documentElement;
   const mq = matchMedia('(prefers-reduced-motion: reduce)');
@@ -7,39 +7,56 @@
   if (!still()) root.classList.add('motion');
   mq.addEventListener?.('change', () => {
     root.classList.toggle('motion', !still());
-    if (still()) { document.querySelectorAll('.rise,.tl,h1.hl').forEach(el => el.classList.add('in')); document.querySelectorAll('#chat .msg').forEach(m => m.style.display = ''); }
+    if (still()) { document.querySelectorAll('.rise').forEach(el => el.classList.add('in')); document.querySelectorAll('#chat .msg').forEach(m => m.style.display = ''); }
   });
 
-  const VIEWS = ['home', 'research', 'cv'];
-  const RETIRED = ['writing', 'essay', 'lab'];          // removed sections (2026-11-27) land on Home
-  const HOME_ANCHORS = ['work', 'about', 'experience'];  // sections inside Home
+  const STORIES = ['engineer', 'researcher', 'powerlifter'];
+  const VIEWS = ['home', ...STORIES, 'research', 'cv'];
+  const MOVED = { optimizer: ['researcher'], work: ['powerlifter', 'work'], about: ['engineer'], experience: ['engineer'] };  // anchors of the old Home; any other hash lands on Home
   const views = Object.fromEntries(VIEWS.map(v => [v, document.getElementById(v)]));
-  let current = null, busy = false;
+  const onStage = v => v === 'home' || STORIES.includes(v);   // views that share the 3D scene
+  let current = null, busy = false, lens = null, trip = 0;
 
   function parse(hash) {
     const h = (hash || '').replace(/^#/, '').split('/')[0];
     if (VIEWS.includes(h)) return { view: h };
-    if (HOME_ANCHORS.includes(h)) return { view: 'home', anchor: h };
-    if (RETIRED.includes(h) || !h) return { view: 'home' };
-    return { view: 'home' };
+    const [view, anchor] = MOVED[h] || ['home'];
+    return { view, anchor };
   }
 
   function show(view, anchor, focus) {
+    const from = current;
     VIEWS.forEach(v => views[v].classList.toggle('on', v === view));
+    root.dataset.at = view;
+    root.classList.toggle('stage', onStage(view));
     document.querySelectorAll('[data-view]').forEach(a =>
       a.dataset.view === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-    document.title = view === 'cv' ? 'CV — Dmitry Grishchenko'
-      : view === 'research' ? 'Research — Dmitry Grishchenko' : 'Dmitry Grishchenko — SRE & AI engineer';
+    const name = { engineer: 'Engineer', researcher: 'Researcher', powerlifter: 'Powerlifter', research: 'Research', cv: 'CV' }[view];
+    document.title = name ? name + ' — Dmitry Grishchenko' : 'Dmitry Grishchenko — SRE & AI engineer';
     current = view;
+    views[view].scrollTop = 0; scrollTo(0, 0);
     if (anchor) document.getElementById(anchor)?.scrollIntoView({ block: 'start' });
-    else scrollTo(0, 0);
-    if (focus && !anchor) document.getElementById('h-' + view)?.focus({ preventScroll: true });
+    // back from a story: focus the card that opened it
+    const card = view === 'home' && STORIES.includes(from) && document.querySelector(`.node[data-area=${from}]`);
+    if (focus) (card || document.getElementById('h-' + view))?.focus({ preventScroll: true });
     observe();
-    if (view === 'home') playHero();
+  }
+
+  // Home <-> story moves are camera flights when the 3D scene is live; `trip` makes the latest click win.
+  async function travel(view, anchor) {
+    const id = ++trip, hub = views.home;
+    const land = () => { root.classList.remove('fly'); hub.inert = false; };
+    if (view === 'home') { land(); const away = lens.close(); show('home', null, true); return away; }
+    if (current === 'home' && !root.classList.contains('fly')) {
+      root.classList.add('fly'); hub.inert = true;
+      await lens.open(view);
+      if (id !== trip) return;
+      land(); show(view, anchor, true);
+    } else await lens.swap(view, () => { if (id === trip) { land(); show(view, anchor, true); } });
   }
 
   // Seven strips in the portrait's colours cross the page, the view swaps under them, they leave.
-  const COLORS = ['#14233B', '#14233B', '#14233B', '#1B1712', '#1B1712', '#F0357F', '#2EA6E6'];
+  const COLORS = ['#4A1030', '#4A1030', '#C42848', '#1B1712', '#FF8A3D', '#F0357F', '#FFC46B'];
   const rnd = (a, b) => a + Math.random() * (b - a);
   // The view swaps at once; thin translucent bands pass over it as an accent (~220 ms). Nothing waits for them.
   function strips(swap) {
@@ -60,14 +77,18 @@
 
   async function route(e) {
     const { view, anchor } = parse(location.hash);
-    if (view === current) { if (anchor) document.getElementById(anchor)?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }); return; }
-    if (busy || still() || !current || !e || !pointer) {   // a click during a sweep swaps at once
+    if (view === current && !root.classList.contains('fly')) { if (anchor) document.getElementById(anchor)?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }); return; }
+    if (lens && onStage(view) && onStage(current)) return travel(view, anchor);
+    trip++; root.classList.remove('fly'); views.home.inert = false;
+    if (lens) lens.set(STORIES.includes(view) ? view : null);
+    const samePlace = onStage(view) && onStage(current);
+    if (busy || still() || !current || !e || !pointer || samePlace) {   // a click during a sweep swaps at once
       show(view, anchor, !!e); return; }
     busy = true;
     try { await strips(() => { const r = parse(location.hash); show(r.view, r.anchor, true); }); }
     finally { busy = false; }
     const r = parse(location.hash);
-    if (r.view !== current) show(r.view, r.anchor, true);
+    if (r.view !== current) { lens?.set(STORIES.includes(r.view) ? r.view : null); show(r.view, r.anchor, true); }
   }
   // strips only for pointer navigation; keyboard and history moves swap at once
   let pointer = false;
@@ -76,56 +97,26 @@
   addEventListener('hashchange', route);
   document.querySelector('.skip')?.addEventListener('click', ev => { ev.preventDefault(); document.getElementById('main').focus(); });
 
-  // ---------- Home: portrait assembles once from horizontal strips, like the picture itself ----------
-  const portrait = document.getElementById('portrait');
-  const pimg = document.getElementById('portrait-img');
-  let heroPlayed = false;
-  function glitchPortrait() {
-    const h = portrait.clientHeight, N = 14, src = pimg.currentSrc || pimg.src;
-    const wrap = document.createElement('div'); wrap.className = 'slices'; wrap.setAttribute('aria-hidden', 'true');
-    wrap.innerHTML = Array.from({ length: N }, (_, i) =>
-      `<div style="top:${(i * h / N).toFixed(1)}px;height:${(h / N + .8).toFixed(1)}px"><img src="${src}" alt="" style="top:${(-i * h / N).toFixed(1)}px;height:${h}px"></div>`).join('')
-      + Array.from({ length: 5 }, () => '<i class="flash"></i>').join('');
-    portrait.appendChild(wrap);
-    pimg.style.visibility = 'hidden';
-    const anims = [...wrap.querySelectorAll('div')].map(d => {
-      const x = rnd(-80, 80);
-      return d.animate([{ transform: `translateX(${x}px)`, opacity: .2 }, { transform: `translateX(${-x * .3}px)`, opacity: 1, offset: .6 }, { transform: 'none', opacity: 1 }],
-        { duration: rnd(520, 820), delay: rnd(0, 260), easing: 'steps(6,end)', fill: 'backwards' }).finished;
-    });
-    wrap.querySelectorAll('.flash').forEach(b => {
-      b.style.background = Math.random() < .5 ? 'var(--pink)' : 'var(--cyan)';
-      b.style.top = rnd(8, 92) + '%'; b.style.left = rnd(15, 60) + '%'; b.style.width = rnd(12, 40) + '%';
-      b.animate([{ opacity: 0, transform: 'translateX(-24px)' }, { opacity: .9, transform: 'none' }, { opacity: 0, transform: 'translateX(32px)' }],
-        { duration: rnd(220, 380), delay: rnd(0, 520), easing: 'steps(3,end)' });
-    });
-    Promise.all(anims).finally(() => { pimg.style.visibility = ''; wrap.remove(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && (STORIES.includes(current) || root.classList.contains('fly'))) location.hash = 'home'; });
+  addEventListener('pointerdown', () => { if (root.classList.contains('fly')) lens?.skip(); });   // a tap during the flight lands at once
+
+  // ---------- the 3D scene: loaded after the page is usable; without it stories open next to a still picture ----------
+  function loadLens() {
+    if (navigator.connection?.saveData) return;
+    const lost = () => { lens = null; root.classList.remove('gl', 'fly'); views.home.inert = false; views.home.style.opacity = ''; const r = parse(location.hash); if (r.view !== current) show(r.view, r.anchor); };
+    import('./assets/lens/lens.js').then(m => m.start({
+      canvas: document.getElementById('gl'), veil: document.getElementById('veil'), hub: views.home,
+      nodes: [...document.querySelectorAll('.node')], base: 'assets/lens/', still: still(), fine: matchMedia('(pointer:fine)').matches, onLost: lost,
+    })).then(l => { lens = l; window.__lens = l; l.set(STORIES.includes(current) ? current : null); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('gl'))); })
+      .catch(err => { console.warn('3D scene is off:', err.message); });
   }
-  function playHero() {
-    const h1 = document.getElementById('h-home');
-    if (still()) { h1.classList.add('in'); return; }
-    if (heroPlayed) return;
-    heroPlayed = true;
-    requestAnimationFrame(() => h1.classList.add('in'));
-    // assemble when the portrait is actually on screen: on a phone it sits below the text
-    const go = () => {
-      if (!portrait.clientHeight) return;
-      const r = portrait.getBoundingClientRect();
-      if (r.top < innerHeight * .75 || !('IntersectionObserver' in window)) { glitchPortrait(); return; }
-      portrait.classList.add('wait');
-      const pio = new IntersectionObserver(es => {
-        if (!es.some(x => x.isIntersecting)) return;
-        pio.disconnect(); portrait.classList.remove('wait'); glitchPortrait();
-      }, { threshold: .35 });
-      pio.observe(portrait);
-    };
-    pimg.complete ? go() : pimg.addEventListener('load', go, { once: true });
-  }
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
+  if (document.readyState === 'complete') idle(loadLens); else addEventListener('load', () => idle(loadLens), { once: true });
 
   // ---------- reveal on scroll: once per element ----------
   var io;
   function observe() {
-    const els = document.querySelectorAll('.view.on .rise:not(.in), .view.on .tl:not(.in)');
+    const els = document.querySelectorAll('.view.on .rise:not(.in)');
     if (still() || !('IntersectionObserver' in window)) { els.forEach(el => el.classList.add('in')); return; }
     io ||= new IntersectionObserver(entries => entries.forEach(en => {
       if (!en.isIntersecting) return;
