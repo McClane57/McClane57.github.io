@@ -13,18 +13,14 @@ def engineer():  # services (squares) in one home; pointing at the card draws th
     one=''.join(L(p,A if p[0]<120 else B) for p in pts)
     two=''.join(f'<path pathLength="1" style="--d:{i*.018:.2f}s" d="{L(p,B if p[0]<120 else A)}"/>' for i,p in enumerate(pts))
     return svg('e',g('ce','#F0357F','#FF8A4C')+f'<path d="{one}" stroke="#fff" stroke-opacity=".75" fill="none"/><g class="draw" stroke="#FFE25C" stroke-width="1.4" fill="none">{two}</g><path fill="#1B1712" d="'+''.join(f'M{f1(x-2.6)} {f1(y-2.6)}h5.2v5.2h-5.2z' for x,y in pts)+'"/>'+''.join(f'<circle cx="{x}" cy="{y}" r="10" fill="#FBF4E1" stroke="#1B1712" stroke-width="2"/><circle cx="{x}" cy="{y}" r="3.6" fill="#F0357F"/>' for x,y in (A,B)))
-def researcher():  # asynchronous workers (dials, each at its own pace) around one shared x (the bars); pointing at the card runs the dials and sends their updates
-    X=[.5,-.35,0,.95,0,0,-.75,0,1,0,0,.6,0,-.3]; x0=lambda j:120+(j-6.5)*8; base=36
-    dials=[(66,84,11.5,.62,1.1),(93,91,9,.30,1.9),(120,83,12.5,.85,.8),(148,92,8.5,.15,2.6),(175,83,11,.45,1.5)]; to=[(0,3),(1,6),(8,),(11,),(11,13)]
-    bars=''.join(f'<rect x="{f1(x0(j)-2.7)}" y="{f1(base-22*v if v>0 else base)}" width="5.4" height="{f1(22*abs(v))}" fill="{'#F0357F' if v>0 else '#1B1712'}"/>' if v else f'<rect x="{f1(x0(j)-2.7)}" y="{base-1.5}" width="5.4" height="3" fill="#FBF4E1"/>' for j,v in enumerate(X))
-    thread=lambda d,j:f'M{d[0]} {f1(d[1]-d[2])}Q{d[0]} 56 {f1(x0(j))} {base+(2 if X[j]>=0 else 22*-X[j]+2):.0f}'
-    th=''.join(thread(d,j) for d,t in zip(dials,to) for j in t)
-    dr=''.join(f'<path pathLength="1" style="--d:{.1+d[4]*.22:.2f}s" d="{thread(d,j)}"/>' for d,t in zip(dials,to) for j in t)
-    def dial(x,y,r,k,t):
-        a=2*math.pi*k; R=r-2.4; ex,ey=x+R*math.sin(a),y-R*math.cos(a)
-        return (f'<circle cx="{x}" cy="{y}" r="{r}" fill="#FBF4E1" stroke="#1B1712" stroke-width="2"/><g class="hand" style="--t:{t}s;transform-origin:{x}px {y}px"><path fill="#F0357F" d="M{x} {y}V{f1(y-R)}A{f1(R)} {f1(R)} 0 {int(k>.5)} 1 {f1(ex)} {f1(ey)}z"/>'
-          f'<path stroke="#1B1712" stroke-width="2" stroke-linecap="round" d="M{x} {y}L{f1(ex)} {f1(ey)}"/></g>')
-    return svg('r',g('cr','#FFE3C2','#FF9A4D',0,1)+f'<path d="{th}" stroke="#8F2F0C" stroke-opacity=".55" fill="none"/><g class="draw" stroke="#F0357F" stroke-width="2" fill="none">{dr}</g><path d="M60 {base}H180" stroke="#1B1712" stroke-width="1.2"/>{bars}'+''.join(dial(*d) for d in dials))
+def researcher():  # riders on a mountain, each to his own low point at his own pace, and the shared pink point going down between them; pointing at the card rides it again
+    ride=lambda x1,y1,n,a,x0=121,y0=26:'M'+'L'.join(f'{f1(x0+(x1-x0)*math.sin(u*math.pi/2)+a*math.sin(2*math.pi*n*u)*(.35+u)*math.sin(math.pi*min(1,u*1.0)) )} {f1(y0+(y1-y0)*u**1.25)}' for u in (k/40 for k in range(41)))
+    men=[(68,86,3,4,'#FFC21A',.9,0),(91,97,2,5,'#8A3DF0',1.5,.1),(146,98,3,4,'#FF6A13',.7,.05),(172,84,2,5,'#1E8FE6',1.2,.15)]
+    lines=''.join(f'<path d="M0 {y+d}Q120 {y-d} 240 {y+d}"/>' for y,d in [(34,-4),(43,-3),(52,-2),(62,0),(73,2),(85,4),(98,6)])
+    tracks=''.join(f'<path class="ride" pathLength="1" style="--t:{t}s;--d:{d}s" stroke="{c}" stroke-width="2.4" d="{ride(x,y,n,a)}"/>' for x,y,n,a,c,t,d in men)
+    dots=''.join(f'<circle cx="{x}" cy="{y}" r="4.2" fill="{c}" stroke="#1B1712" stroke-width="1.6"/>' for x,y,_,_,c,_,_ in men)
+    return svg('r',g('cr','#FF6FA8','#FFB05E')+'<path fill="#FFF3E6" d="M0 46L18 34 30 40 52 20 66 30 84 18 104 27 121 12 140 25 158 17 176 31 196 21 214 35 228 30 240 40V110H0z"/><path fill="#F3B7CC" d="M121 12L140 25 158 17 176 31 196 21 214 35 228 30 240 40V60Q170 44 128 30z" opacity=".75"/>'
+      f'<g stroke="#B5436B" stroke-opacity=".32" fill="none">{lines}</g><g fill="none" stroke-linecap="round" stroke-linejoin="round">{tracks}<path class="ride" pathLength="1" style="--t:1.6s;--d:0s" stroke="#F0357F" stroke-width="5" d="{ride(119,88,1,2)}"/></g>{dots}<circle cx="119" cy="88" r="7" fill="#FBF4E1" stroke="#F0357F" stroke-width="4"/>')
 def powerlifter():  # a loaded bar in front of a sunrise; pointing at the card pulls it, and the bar bends
     pl=''.join(f'<rect x="{x}" y="{y}" width="8" height="{h}" rx="2.5"/>' for x,y,h in [(78,34,60),(69,34,60),(60,34,60),(51,34,60)]); pr=''.join(f'<rect x="{x}" y="34" width="8" height="60" rx="2.5"/>' for x in (154,163,172,181))
     return svg('p',g('cp','#FF4F8B','#FF9A3D',0,1)+'<circle cx="120" cy="66" r="42" fill="#FFD27A"/><circle cx="120" cy="66" r="30" fill="#FFE9B0"/><path d="M0 96H240V110H0z" fill="#7A2217"/><path d="M0 96H240" stroke="#1B1712" stroke-width="2"/>'

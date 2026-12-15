@@ -31,7 +31,7 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
   if(dead) throw new Error('WebGL context lost while loading');
   const photos=Object.fromEntries(TEX.map((n,i)=>[n,rest[i]]));
   let W=1,H=1,ratio=1; const phone=()=>W<=860;
-  const cam=new T.PerspectiveCamera(35,1,.01,80), pcam=new T.PerspectiveCamera(35,1,.01,80), size=new T.Vector2();
+  const cam=new T.PerspectiveCamera(35,1,.01,500), pcam=new T.PerspectiveCamera(35,1,.01,500), size=new T.Vector2();
   const S1=new T.Scene(), S2=new T.Scene(); S1.background=new T.Color(C.paper); S2.background=new T.Color(C.paper); S2.fog=new T.Fog(C.paper,8,30);
   const rt=(w,h,samples=4)=>{const r=new T.WebGLRenderTarget(w,h,{samples});r.texture.colorSpace=T.SRGBColorSpace;return r;}, PRE=rt(900,620), RT=rt(4,4,2); // RT has its real size only during a flight
   const worlds=makeWorlds(photos); for(const k of AREAS) S2.add(worlds[k].g);
@@ -116,7 +116,8 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
       if(!hover&&dark>.995&&t-lastMove>1.5&&dirty<=0) return; } // nothing moves at rest
     const {e,inside}=camera(), k=area||shown, w=worlds[k], wt=still?6:t-wt0;
     face.uniforms.off.value=area?e*.35:0; face.uniforms.seed.value=Math.floor(t*6);
-    w.tick(still?6:t,still?9:area?wt-(w.arrive||0):9); air(w);
+    w.tick(still?6:t,still?9:area?wt-(w.arrive||0):9,still?w.pose:area?wt:t); // time, time since arrival, time of a run that starts with the visit
+    air(w);
     hub.style.opacity=area?1-sm(0,.16,e):'';
     if(inside){ R.render(S2,cam); return; }
     pcam.clearViewOffset(); pcam.position.set(...w.pre[0]); pcam.quaternion.copy(lookQ(V(...w.pre[0]),V(...w.pre[1]))); pcam.fov=w.pre[2]; pcam.aspect=900/620; pcam.updateProjectionMatrix(); pcam.updateMatrixWorld(true); into(PRE,pcam);
