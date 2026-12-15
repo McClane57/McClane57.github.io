@@ -4,7 +4,7 @@
 // from its previous point, at its own pace. The moment it arrives, the shared point moves by a sixth of that ride; nobody waits for anybody.
 // So the shared point is always the mean of the riders' last reports. The snow is exactly the mean of the six functions: one long slope with a hollow per rider.
 export const M=6, BOTTOM=[-4,-34.5];
-const LAND=[[-10.6,-34.5],[2.6,-44],[-7.6,-28],[-1.2,-27],[-9.6,-44],[2,-31.5]]; // the hollow of each worker, metres (x, z)
+const LAND=[[-10.6,-34.5],[2.6,-44],[-7.8,-30.8],[-1,-30.2],[-9.6,-44],[2,-31.5]]; // the hollow of each worker, metres (x, z)
 const PACE=[.75,1.5,2.6,1.05,1.9,3.5], LINK=.4, STEP=30, DEEP=.75, WIDE=1.9, S=.5, ROUND=20, BOWL=.0045; // seconds per step, seconds for a message, then the shape of the mountain
 const mean=k=>LAND.reduce((s,a)=>s+a[k],0)/M, pull=LAND.map(a=>[(mean(0)-a[0])/STEP,(mean(1)-a[1])/STEP]); // each worker pulls towards its own hollow; over all workers this cancels out
 const well=(a,x,z)=>-DEEP*Math.exp(-((x-a[0])**2+(z-a[1])**2)/(2*WIDE*WIDE));

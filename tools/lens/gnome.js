@@ -3,10 +3,10 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const CREAM=0xFFF3E2, SKIN=0xF2B08C, NOSE=0xE8806A, DARK=0x2A1E2C, LENS=0xFF9A2E;
-function part(geo,color,{tint=0,at=[0,0,0],rot=[0,0,0],scale=[1,1,1],yaw=0}={}){
+export function part(geo,color,{tint=0,at=[0,0,0],rot=[0,0,0],scale=[1,1,1],yaw=0}={}){
   const g=geo.index?geo.toNonIndexed():geo, m=new T.Matrix4().compose(new T.Vector3(...at),new T.Quaternion().setFromEuler(new T.Euler(...rot)),new T.Vector3(...scale)); g.applyMatrix4(m); if(yaw) g.applyMatrix4(new T.Matrix4().makeRotationY(yaw));
   const n=g.attributes.position.count, c=new T.Color(color); g.deleteAttribute('uv'); g.setAttribute('color',new T.Float32BufferAttribute(Float32Array.from({length:n*3},(_,i)=>[c.r,c.g,c.b][i%3]),3)); g.setAttribute('tint',new T.Float32BufferAttribute(new Float32Array(n).fill(tint),1)); return g; }
-const ball=(r,w=22,h=16)=>new T.SphereGeometry(r,w,h), lathe=p=>new T.LatheGeometry(p.map(a=>new T.Vector2(...a)),28), limb=(a,b,r)=>new T.TubeGeometry(new T.LineCurve3(new T.Vector3(...a),new T.Vector3(...b)),1,r,12);
+export const ball=(r,w=22,h=16)=>new T.SphereGeometry(r,w,h), lathe=p=>new T.LatheGeometry(p.map(a=>new T.Vector2(...a)),28), limb=(a,b,r)=>new T.TubeGeometry(new T.LineCurve3(new T.Vector3(...a),new T.Vector3(...b)),1,r,12);
 function board(){ const L=.50,W=.115,s=new T.Shape(); s.absellipse(L-W,0,W,W,-Math.PI/2,Math.PI/2); s.absellipse(-L+W,0,W,W,Math.PI/2,Math.PI*1.5);
   const g=new T.ExtrudeGeometry(s,{depth:.022,bevelEnabled:true,bevelSize:.010,bevelThickness:.008,bevelSegments:2,curveSegments:14,steps:1}); g.rotateX(-Math.PI/2);
   const p=g.attributes.position; for(let i=0;i<p.count;i++) p.setY(i,p.getY(i)+1.5*Math.max(0,Math.abs(p.getX(i))-.30)**2); g.computeVertexNormals(); return g; }

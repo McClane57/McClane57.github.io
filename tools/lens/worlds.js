@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { run, height, M } from './async.js';
 import { gnome, gnomeSkin } from './gnome.js';
+import { city, FLOOR, SKY } from './city.js';
 export const C={cyan:0x2EA6E6,pink:0xF0357F,navy:0x14233B,paper:0xF0E6CE,card:0xFBF4E1,brass:0xC6902C,iron:0x15120D,ink:0x1B1712};
 const rnd=(()=>{let s=11;return(a=0,b=1)=>{s=(s*16807)%2147483647;return a+(b-a)*(s/2147483647);};})();
 const frag=s=>s.replace(/}\s*$/,'\n#include <colorspace_fragment>\n}');
@@ -26,21 +27,13 @@ function person(tex,ztex,{height=1.85,y=0,turn=0,fade=0,deep=.16}){ const asp=te
 const shadow=(w,d,a,x=0,z=0,y=.004)=>{ const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{a:{value:a}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:frag('varying vec2 u;uniform float a;void main(){gl_FragColor=vec4(.005,.0035,.0023,a*pow(max(0.,1.-length(u)),1.5));}')})); m.rotation.x=-Math.PI/2; m.position.set(x,y,z); m.renderOrder=1; return m; };
 const quad=(a,b,c,d,mat,n=24)=>{ const g=new T.PlaneGeometry(1,1,n,n),p=g.attributes.position,A=new T.Vector3(...a),B=new T.Vector3(...b),Cc=new T.Vector3(...c),D=new T.Vector3(...d),q=new T.Vector3(),r=new T.Vector3(); for(let i=0;i<p.count;i++){const u=p.getX(i)+.5,v=p.getY(i)+.5;q.lerpVectors(A,B,u);r.lerpVectors(D,Cc,u);q.lerp(r,v);p.setXYZ(i,q.x,q.y,q.z);} g.setAttribute('along',new T.Float32BufferAttribute(new Float32Array(p.count).fill(Math.abs(a[2]-c[2])>.1?1:0),1)); const m=new T.Mesh(g,mat); m.frustumCulled=false; return m; };
 
+// The board city (city.js) lies below; he stands on the top of a big chip at its edge, with a shovel: the road to N+1 is his.
 function engineer(t){
-  const g=new T.Group(), mat=projector(t.aisle,{src:[0,1.35,2.9],f:1.207,hy:.485,far:0xF59A8C});
-  const a=1.19,c=2.72,n=6,e=-11; // aisle half-width, rack height, near and far ends
-  g.add(quad([-a,0,e],[a,0,e],[a,0,n],[-a,0,n],mat),quad([-a,0,n],[-a,0,e],[-a,c,e],[-a,c,n],mat),quad([a,0,e],[a,0,n],[a,c,n],[a,c,e],mat),quad([-a,c,n],[a,c,n],[a,c,e],[-a,c,e],mat),quad([-a,0,e],[a,0,e],[a,c,e],[-a,c,e],mat));
-  const me=person(t['me-engineer'],t['me-engineer-z'],{height:1.85,turn:.10}); g.add(shadow(1.0,.5,.55,0,-.1),shadow(.36,.22,.5,-.23,-.05),shadow(.36,.22,.5,.23,-.05),me);
-  // the service map hangs in the air behind him: every node gains a second home
-  const cv=document.createElement('canvas'); cv.width=1024; cv.height=640; const x=cv.getContext('2d'), tx=new T.CanvasTexture(cv); tx.colorSpace=T.SRGBColorSpace;
-  const map=new T.Mesh(new T.PlaneGeometry(1.95,1.22),new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,side:T.DoubleSide})); map.position.set(0,1.60,-.75); map.renderOrder=1; g.add(map);
-  const homes=[[150,120],[874,120],[512,60]], nodes=Array.from({length:54},(_,i)=>({x:i%2?rnd(30,360):rnd(664,994),y:rnd(190,600),a:i%3,b:(i+1+(i%2))%3,t:rnd(0,1)}));
-  let last=-1; const tick=s=>{ if(Math.abs(s-last)<.05) return; last=s; const ph=(s*.16)%1.5; x.clearRect(0,0,1024,640); x.lineWidth=2;
-    const line=(n,h,col)=>{x.strokeStyle=col;x.beginPath();x.moveTo(n.x,n.y);x.lineTo(...homes[h]);x.stroke();};
-    for(const n of nodes){ line(n,n.a,'rgba(255,255,255,.5)'); if(ph>n.t) line(n,n.b,`rgba(255,226,92,${.6*Math.min(1,(ph-n.t)*8)})`); }
-    for(const n of nodes){ x.fillStyle=ph>n.t?'#FFE25C':'#FFFFFF'; x.fillRect(n.x-4,n.y-4,8,8); }
-    for(const h of homes){ x.strokeStyle='#FFFFFF'; x.lineWidth=5; x.beginPath(); x.arc(...h,20,0,7); x.stroke(); x.fillStyle='#F0357F'; x.fill(); x.lineWidth=2; } tx.needsUpdate=true; };
-  return {g,tick,bg:0xF59A8C,cam:[[.22,1.46,2.15],[0,1.31,0],40],phone:[[.16,1.52,2.5],[0,1.46,0],44],pre:[[.1,1.5,1.75],[0,1.50,0],40]};
+  const {g,tick}=city(shadow), top=new T.Mesh(new T.BoxGeometry(16,-FLOOR,6.2),new T.ShaderMaterial({vertexShader:'varying vec3 w,n;void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
+    fragmentShader:frag(`varying vec3 w,n;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} void main(){ vec3 c=mix(vec3(.055,.018,.07),vec3(.13,.045,.10),smoothstep(-2.5,3.,w.x)); c*=1.+(h(floor(w.xz*70.))-.5)*.22; float e=w.z+.85; c=mix(c,vec3(1.,.52,.22),(1.-smoothstep(.0,.05,e))*.8); c=mix(c,vec3(1.,.90,.78),(1.-smoothstep(.012,.022,abs(e-.22)))*.75);
+      float d=length(w.xz-vec2(-1.12,-.10)); c=mix(c,vec3(1.,.90,.78),(1.-smoothstep(.012,.024,abs(d-.13)))*.85); if(n.y<.5) c*=.6; gl_FragColor=vec4(c,1.); }`)})); top.position.set(0,FLOOR/2,2.25); top.frustumCulled=false; g.add(top);
+  const me=person(t['me-engineer'],t['me-engineer-z'],{height:1.98}); me.position.set(.86,-.03,0); g.add(shadow(1.5,.7,.9,.82,-.06),shadow(.42,.22,1.6,.66,.02),shadow(.42,.22,1.6,1.24,.05),shadow(.5,.22,1.5,.42,.06),me);
+  return {g,tick,smooth:true,pose:24.9,fit:.75,bg:SKY,cam:[[0,2.7,4.55],[0,1.72,0],42],phone:[[0,2.7,4.5],[0,1.82,0],62],pre:[[.1,2.5,4.2],[.2,1.6,0],44]};
 }
 
 // The mountain is the function six workers minimise together, and the riders are the workers (async.js is the real run).
@@ -97,13 +90,13 @@ function researcher(t){
   rides.forEach((l,i)=>{ const q=l[l.length-1].b; flag(q[0]+1.1,q[1]-.8,2,RIDERS[i]); });
   // the same run as six threads in the sky: a block is one step of one rider, its end is a report; the pink line takes all of them as they come
   const cv=document.createElement('canvas'); cv.width=1150+RUN*130; cv.height=220; const x=cv.getContext('2d'), tx=new T.CanvasTexture(cv); tx.colorSpace=T.SRGBColorSpace; const hex=n=>'#'+n.toString(16).padStart(6,'0');
-  const lanes=new T.Mesh(new T.PlaneGeometry(4.9,.9),new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,fog:false})); lanes.position.set(0,4.86,-5.6); lanes.renderOrder=1; g.add(lanes);
+  const lanes=new T.Mesh(new T.PlaneGeometry(4.9,.9),new T.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,fog:false})); lanes.position.set(0,5.14,-5.6); lanes.renderOrder=1; g.add(lanes);
   const PX=130, WIN=1150, LONG=WIN+RUN*PX, on=198, X=q=>WIN+q*PX, Y=i=>14+i*28; // drawn once, then the window slides over it
   x.lineWidth=2; x.strokeStyle='rgba(255,255,255,.45)'; for(let i=0;i<M;i++){ x.beginPath(); x.moveTo(0,Y(i)); x.lineTo(LONG,Y(i)); x.stroke(); }
   rides.forEach((l,i)=>l.forEach(o=>{ x.strokeStyle='rgba(255,255,255,.8)'; x.beginPath(); x.moveTo(X(o.t1),Y(i)); x.lineTo(X(o.t1),on); x.stroke(); x.fillStyle=hex(RIDERS[i]); x.beginPath(); x.roundRect(X(o.t0),Y(i)-9,X(o.t1)-X(o.t0),18,5); x.fill(); }));
   x.strokeStyle=hex(C.pink); x.lineWidth=8; x.beginPath(); x.moveTo(0,on); x.lineTo(LONG,on); x.stroke(); x.fillStyle='#FFF6EA'; for(const q of shared) if(q.i>=0){ x.beginPath(); x.arc(X(q.t-link/2),on,8,0,7); x.fill(); } tx.repeat.x=WIN/LONG; tx.anisotropy=4;
-  const edge=new T.Mesh(new T.PlaneGeometry(.018,.87),flat(0xFFF6EA)); edge.position.set(2.45,4.86,-5.59); g.add(edge);
-  const a={}, b={}, eye=new T.Vector3(0,1.7,4.4), far=q=>Math.max(1,Math.hypot(q.x-eye.x,q.z-eye.z)/42);
+  const edge=new T.Mesh(new T.PlaneGeometry(.018,.87),flat(0xFFF6EA)); edge.position.set(2.45,5.14,-5.59); g.add(edge);
+  const a={}, b={}, eye=new T.Vector3(0,2.35,4.4), far=q=>Math.max(1,Math.hypot(q.x-eye.x,q.z-eye.z)/42);
   const X0=new T.Vector3(), Y0=new T.Vector3(), Z0=new T.Vector3(), B=new T.Matrix4(), R0=new T.Quaternion(), old={};
   const tick=(_,__,clock)=>{ const s=Math.max(0,clock*PACE)%LOOP, e0=.3; now.value=s; end.value=T.MathUtils.smoothstep(s,LOOP-.9,LOOP-.1); const show=T.MathUtils.smoothstep(s,0,.45)*(1-end.value)+.001;
     mid(common,s,a); const k=far(a), beat=hit(s), face=Math.atan2(eye.x-a.x,eye.z-a.z);
@@ -116,7 +109,7 @@ function researcher(t){
       for(let n=0;n<PUFF;n++){ const age=((s*1.9+n/PUFF)%1)*.55, c=i*PUFF+n, q=mid(l,s-age,old), w=Math.min(1,Math.abs(q.lean)*2.4)*Math.min(1,q.v/3)*(s>age?1:0), side=-Math.sign(q.lean||1); dustP[c*3]=q.x-q.hz*side*age*3.2+jit[c*3]*age*1.1; dustP[c*3+1]=q.y+.1+age*(2.3+jit[c*3+1])-age*age*4.2; dustP[c*3+2]=q.z+q.hx*side*age*3.2+jit[c*3+2]*age*1.1; dustA[c]=w*(1-age/.55)*show; }
       const o=rides[i].findLast(o=>o.t1<=s), e=o?(s-o.t1)/(link*1.7):1, live=e<1, w=live?Math.sin(Math.PI*e)**2:0; pulses[i].visible=live; if(live){ pulses[i].position.set(b.x+(a.x-b.x)*w,b.y+H*.45+(a.y+.9*k-b.y-H*.45)*w,b.z+(a.z-b.z)*w); pulses[i].scale.setScalar(Math.pow(r,.8)*(.35+.65*Math.sqrt(w))); } });
     wire.attributes.position.needsUpdate=dustG.attributes.position.needsUpdate=dustG.attributes.a.needsUpdate=true; wires.material.opacity=.7*show; tx.offset.x=Math.min(s,RUN)*PX/LONG; lanes.material.opacity=show; };
-  return {g,tick,smooth:true,pose:12.5/PACE,fit:.75,bg:0xF7A58E,cam:[[0,1.75,4.4],[0,1.80,0],42],phone:[[0,1.75,3.6],[0,1.94,0],76],pre:[[.1,1.75,3.4],[.1,1.85,0],44]};
+  return {g,tick,smooth:true,pose:12.5/PACE,fit:.75,bg:0xF7A58E,cam:[[0,2.35,4.4],[0,2.22,0],42],phone:[[0,2.35,3.6],[0,2.30,0],80],pre:[[.1,2.1,3.4],[.1,2.0,0],44]};
 }
 
 function powerlifter(t){
@@ -129,5 +122,5 @@ function powerlifter(t){
     const k=T.MathUtils.smoothstep(since,.0,.9), v=1.5-.5*k; mat.uniforms.gain.value=v; me.material.uniforms.gain.value=1.15-.15*k; }; // a flash of light that settles on arrival
   return {g,tick,arrive:1.1,fit:.93,wide:47,bg:0xF7A27E,cam:[[.30,1.02,4.75],[0,.94,0],31],phone:[[.25,1.1,5.0],[0,.96,0],49],pre:[[.15,1.1,4.0],[0,1.05,0],27]};
 }
-export const TEX=['aisle','gym','peaks','me-engineer','me-engineer-z','me-researcher','me-researcher-z','me-powerlifter','me-powerlifter-z'];
+export const TEX=['gym','peaks','me-engineer','me-engineer-z','me-researcher','me-researcher-z','me-powerlifter','me-powerlifter-z'];
 export const makeWorlds=t=>({engineer:engineer(t),researcher:researcher(t),powerlifter:powerlifter(t)});
