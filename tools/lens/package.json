@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild lens.js --bundle --minify --format=esm --outfile=../../assets/lens/lens.js"
+    "build": "esbuild lens.js --define:ART=\\\"$(cat ../../assets/lens/*.webp | shasum | cut -c1-8)\\\" --bundle --minify --format=esm --outfile=../../assets/lens/lens.js"
   },
   "dependencies": {
     "three": "0.187.0"

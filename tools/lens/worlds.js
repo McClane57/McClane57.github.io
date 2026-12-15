@@ -3,16 +3,18 @@ import * as T from 'three';
 import { run, height, M } from './async.js';
 import { gnome, gnomeSkin } from './gnome.js';
 import { city, FLOOR, SKY } from './city.js';
+import { gym, FIRST } from './gym.js';
 export const C={cyan:0x2EA6E6,pink:0xF0357F,navy:0x14233B,paper:0xFFF3E6,card:0xFFFCF8,brass:0xC6902C,iron:0x15120D,ink:0x1B1712};
 const rnd=(()=>{let s=11;return(a=0,b=1)=>{s=(s*16807)%2147483647;return a+(b-a)*(s/2147483647);};})();
 const frag=s=>s.replace(/}\s*$/,'\n#include <colorspace_fragment>\n}');
 
 // Projects a picture from the viewpoint it was drawn from: f = focal length / image height, hy = horizon height in the image (0 bottom, 1 top).
 function projector(tex,{src,f,hy,far}){ tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping;
-  return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{map:{value:tex},src:{value:new T.Vector3(...src)},f:{value:f},hy:{value:hy},asp:{value:tex.image.width/tex.image.height},far:{value:new T.Color(far)},gain:{value:1}},
+  return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{map:{value:tex},src:{value:new T.Vector3(...src)},f:{value:f},hy:{value:hy},asp:{value:tex.image.width/tex.image.height},far:{value:new T.Color(far)},gain:{value:1},flip:{value:1},off:{value:0}},
     vertexShader:'attribute float along;varying vec3 w;varying float al;void main(){al=along;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader:frag(`varying vec3 w;varying float al;uniform sampler2D map;uniform vec3 src,far;uniform float f,hy,asp,gain;
-    void main(){ vec3 d=w-src; float z=-d.z;
+    fragmentShader:frag(`varying vec3 w;varying float al;uniform sampler2D map;uniform vec3 src,far;uniform float f,hy,asp,gain,flip,off;
+    void main(){ vec3 d=w-src; d.x=(d.x+off)*flip; // the same picture, mirrored or from a step aside: another corner of the room
+      float z=-d.z;
       // closer than the picture reaches: mirror in world space, so floor boards and racks run on straight
       if(al>.5){ float e=f*max(abs(d.y)/(d.y<0.?hy:1.-hy),abs(d.x)/(.5*asp)); if(z<e) z=2.*e-z; }
       z=max(.35,z); vec2 uv=vec2(.5+d.x/z*f/asp,hy+d.y/z*f); vec3 c=texture2D(map,uv).rgb;
@@ -112,15 +114,5 @@ function researcher(t){
   return {g,tick,smooth:true,pose:12.5/PACE,fit:.75,bg:0xF7A58E,cam:[[0,2.35,4.4],[0,2.22,0],42],phone:[[0,2.35,3.6],[0,2.30,0],80],pre:[[.1,2.1,3.4],[.1,2.0,0],44]};
 }
 
-function powerlifter(t){
-  const g=new T.Group(), mat=projector(t.gym,{src:[0,.9,4],f:1.0164,hy:.4814,far:0xF7A27E}); const w=14,b=-3.4;
-  g.add(quad([-w,0,b],[w,0,b],[w,0,6],[-w,0,6],mat,48),quad([-w,0,b],[w,0,b],[w,8,b],[-w,8,b],mat,48));
-  const me=person(t['me-powerlifter'],t['me-powerlifter-z'],{deep:.14}); g.add(shadow(1.4,.9,.45,.05,-.20),shadow(.34,.24,1.5,-.10,-.07),shadow(.38,.24,1.5,.24,-.36),shadow(.7,.5,.42,-.64,0),shadow(.7,.5,.42,.62,-.42),me); // the soles and plates of the drawing, dropped to the floor along the view
-  const N=110,P=new Float32Array(N*3),vy=[], soft=document.createElement('canvas'); soft.width=soft.height=32; { const x=soft.getContext('2d'), r=x.createRadialGradient(16,16,0,16,16,16); r.addColorStop(0,'#fff'); r.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=r; x.fillRect(0,0,32,32); } for(let i=0;i<N;i++){P[i*3]=rnd(-1.5,1.5);P[i*3+1]=rnd(0,2.8);P[i*3+2]=rnd(-1.2,1.3);vy.push(rnd(.02,.08));}
-  const pg=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(P,3)), dust=new T.Points(pg,new T.PointsMaterial({map:new T.CanvasTexture(soft),color:0xFFF1DF,size:.035,transparent:true,opacity:.5,depthWrite:false})); dust.renderOrder=3; dust.frustumCulled=false; g.add(dust);
-  let lt=0; const tick=(s,since)=>{ const dt=Math.min(.05,Math.max(0,s-lt)); lt=s; for(let i=0;i<N;i++){P[i*3+1]+=vy[i]*dt;if(P[i*3+1]>2.8)P[i*3+1]=0;} pg.attributes.position.needsUpdate=true;
-    const k=T.MathUtils.smoothstep(since,.0,.9), v=1.5-.5*k; mat.uniforms.gain.value=v; me.material.uniforms.gain.value=1.15-.15*k; }; // a flash of light that settles on arrival
-  return {g,tick,arrive:1.1,fit:.96,wide:62,bg:0xF7A27E,cam:[[.30,1.02,4.75],[0,.94,0],31],phone:[[.25,1.1,5.0],[0,.96,0],49],pre:[[.15,1.1,4.0],[0,1.05,0],27]};
-}
-export const TEX=['gym','peaks','me-engineer','me-engineer-z','me-researcher','me-researcher-z','me-powerlifter','me-powerlifter-z'];
-export const makeWorlds=t=>({engineer:engineer(t),researcher:researcher(t),powerlifter:powerlifter(t)});
+export const TEX=['peaks','me-engineer','me-engineer-z','me-researcher','me-researcher-z',...FIRST];
+export const makeWorlds=t=>({engineer:engineer(t),researcher:researcher(t),powerlifter:gym(t,{projector,shadow,quad,frag,rnd})});

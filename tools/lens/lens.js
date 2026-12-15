@@ -3,6 +3,7 @@
 // The latest call wins: each one cancels whatever the previous one left unfinished. start() rejects if the scene cannot run.
 import * as T from 'three';
 import { makeWorlds, TEX, C } from './worlds.js';
+/* global ART: a hash of the pictures, set by the build, so a browser never mixes old pictures with new code */
 
 const AREAS=['engineer','researcher','powerlifter'];
 const V=(x,y,z)=>new T.Vector3(x,y,z), clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), sm=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
@@ -26,7 +27,7 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
   const unveil=()=>veil.getAnimations().forEach(a=>a.cancel());
   const kill=life.kill=()=>{ if(dead) return; dead=true; gen++; ac.abort(); unveil(); settle(); R.dispose(); };
   on(canvas,'webglcontextlost',()=>{ kill(); if(live) onLost(); });
-  const load=async n=>{ const x=await new T.TextureLoader().loadAsync(base+n+'.webp'); if(!n.endsWith('-z')) x.colorSpace=T.SRGBColorSpace; x.anisotropy=8; return x; };
+  const load=async n=>{ const x=await new T.TextureLoader().loadAsync(base+n+'.webp'+(n==='portrait'?'':'?v='+ART)); if(!n.endsWith('-z')) x.colorSpace=T.SRGBColorSpace; x.anisotropy=8; return x; };
   const [tex,...rest]=await Promise.all(['portrait',...TEX].map(load));
   if(dead) throw new Error('WebGL context lost while loading');
   const photos=Object.fromEntries(TEX.map((n,i)=>[n,rest[i]]));
@@ -115,9 +116,10 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
     const hover=want();
     if(!area){ if(hover&&shown!==hover&&(dark>.6||still)){ shown=hover; wt0=t; dress(); }
       if(!hover&&dark>.995&&t-lastMove>1.5&&dirty<=0) return; } // nothing moves at rest
-    const {e,inside}=camera(), k=area||shown, w=worlds[k], wt=still?6:Math.max(0,t-wt0);
+    const k=area||shown, w=worlds[k], wt=still?6:Math.max(0,t-wt0);
+    w.tick(still?6:t,still?9:area?wt-(w.arrive||0):9,still?w.pose:area?wt:w.glimpse??t); // time, time since arrival, time of a run that starts with the visit
+    const {e,inside}=camera(); // after tick: a world may move its own camera
     face.uniforms.off.value=area?e*.35:0; face.uniforms.seed.value=Math.floor(t*6);
-    w.tick(still?6:t,still?9:area?wt-(w.arrive||0):9,still?w.pose:area?wt:t); // time, time since arrival, time of a run that starts with the visit
     air(w);
     hub.style.opacity=area?1-sm(0,.16,e):'';
     if(inside){ R.render(S2,cam); return; }
@@ -135,5 +137,9 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
     on(n,'pointerenter',()=>{ over=k; wake(); }); on(n,'pointerleave',()=>{ if(over===k) over=null; wake(); });
     on(n,'focus',seen); on(n,'blur',()=>{ if(foc===k) foc=null; wake(); }); if(fine&&n.matches(':hover')) over=k; if(n===document.activeElement) seen(); });
   if(fine) on(window,'pointermove',e=>{ if(still) return; mouse.x=e.clientX/innerWidth*2-1;mouse.y=e.clientY/innerHeight*2-1;lastMove=now(); });
-  R.compile(S2,cam); dress(); frame(); live=true; return api;
+  R.compile(S2,cam); dress(); frame(); live=true;
+  // the frames of the gym story come after the scene is up; one picture per pause goes to the GPU, never during a flight
+  const pause=()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r)), w=worlds.powerlifter;
+  (async()=>{ await pause(); const got={}; await Promise.all(w.later.map(async n=>{ got[n]=await load(n); })); for(const n in got){ do await pause(); while(p!==target&&!dead); if(dead) return; R.initTexture(got[n]); } w.arrived(got); R.compile(S2,cam); wake(); })().catch(err=>console.warn('The gym story is off:',err?.message||'a picture did not load'));
+  return api;
 }
