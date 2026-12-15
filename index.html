@@ -303,6 +303,8 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
   .s-bar{padding:8px 16px} .s-in{padding:8px 16px 40px} .s-title{font-size:52px} .chap{grid-template-columns:minmax(0,1fr)} .story .phones{justify-content:flex-start}
   .stage .story.on{inset:46% 0 0;width:auto;border-left:0;border-top:2px solid var(--acc)} .motion.stage .story.on{animation-name:story-up} .still{inset:0 0 54%;background-position:50% 12%} html:not([data-at=home]).stage .made{left:8px;top:8px;bottom:auto;font-size:11px;padding:5px 7px}
 }
+@media screen and (max-width:860px) and (max-height:520px){ .hub,.stage .hub{--u:min(100vw / 1.22,100svh * .3447)} } /* the camera in lens.js uses the same two sizes */
+@media screen and (max-width:860px) and (max-height:300px){ .node .art{display:none} }
 @media screen and (max-width:540px) and (max-height:540px){ .intro{top:54px} .intro h1{font-size:15px} .role{font-size:12px;margin:0} .logos{display:none} }
 @media screen and (min-width:541px) and (max-width:640px) and (max-height:520px){ .hub .intro h1{font-size:14px} }
 @media screen and (min-width:861px) and (max-height:520px){ /* a wide, very short window: cards in one row over the bar */
@@ -311,7 +313,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
   .node[data-area=engineer]{left:28px} .node[data-area=researcher]{left:auto;right:192px} .node[data-area=powerlifter]{left:auto;right:28px}
 }
 @media screen and (min-width:541px) and (max-width:860px) and (max-height:520px){ /* a phone on its side */
-  .hub,.stage .hub{--u:calc(100svh * .3447)} .intro{top:10px;padding:0 190px 0 70px} .intro h1{font-size:18px} .role{font-size:12px;margin:0} .logos{display:none}
+  .intro{top:10px;padding:0 190px 0 70px} .intro h1{font-size:18px} .role{font-size:12px;margin:0} .logos{display:none}
   .node,.node[data-area]{bottom:46px;width:156px} .node .art{height:70px} .node .tx{padding:6px 4px 7px} .node b{font-size:17px} .node[data-area=researcher]{left:calc(50% - 78px)}
 }
 

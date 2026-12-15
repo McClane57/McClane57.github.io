@@ -8,7 +8,10 @@
   mq.addEventListener?.('change', () => {
     root.classList.toggle('motion', !still());
     lens?.still(still());
-    if (still()) { document.querySelectorAll('.rise').forEach(el => el.classList.add('in')); document.querySelectorAll('#chat .msg').forEach(m => m.style.display = ''); }
+    if (!still()) return;
+    document.querySelectorAll('.rise').forEach(el => el.classList.add('in'));
+    document.getElementById('strips').getAnimations({ subtree: true }).forEach(a => a.finish());
+    endChat(); arrive();
   });
 
   const STORIES = ['engineer', 'researcher', 'powerlifter'];
@@ -17,7 +20,7 @@
   const views = Object.fromEntries(VIEWS.map(v => [v, document.getElementById(v)]));
   const onStage = v => v === 'home' || STORIES.includes(v);   // views that share the 3D scene
   const lock = on => { views.home.inert = document.querySelector('header').inert = on; };   // during a flight
-  let current = null, busy = false, lens = null, trip = 0, swapping = false;
+  let current = null, busy = false, lens = null, trip = 0, swapping = false, story = null;   // story: the last one opened or headed for
 
   function parse(hash) {
     const h = (hash || '').replace(/^#/, '').split('/')[0];
@@ -26,8 +29,14 @@
     return { view, anchor };
   }
 
+  const card = () => story && document.querySelector(`.node[data-area=${story}]`);
+  function toAnchor(anchor, behavior = 'auto') {
+    const spot = anchor && document.getElementById(anchor);
+    if (spot) { spot.tabIndex = -1; spot.scrollIntoView({ behavior, block: 'start' }); }
+    return spot;
+  }
+
   function show(view, anchor, focus) {
-    const from = current;
     VIEWS.forEach(v => views[v].classList.toggle('on', v === view));
     root.dataset.at = view;
     root.classList.toggle('stage', onStage(view));
@@ -37,11 +46,10 @@
     document.title = name ? name + ' — Dmitry Grishchenko' : 'Dmitry Grishchenko — SRE & AI engineer';
     current = view;
     views[view].scrollTop = 0; scrollTo(0, 0);
-    const spot = anchor && document.getElementById(anchor);
-    if (spot) { spot.tabIndex = -1; spot.scrollIntoView({ block: 'start' }); }
+    if (STORIES.includes(view)) story = view;
+    const spot = toAnchor(anchor);
     // back from a story: focus the card that opened it
-    const card = view === 'home' && STORIES.includes(from) && document.querySelector(`.node[data-area=${from}]`);
-    if (focus) (card || spot || document.getElementById('h-' + view))?.focus({ preventScroll: true });
+    if (focus) ((view === 'home' && card()) || spot || document.getElementById('h-' + view))?.focus({ preventScroll: true });
     observe();
   }
 
@@ -49,13 +57,27 @@
   async function travel(view, anchor) {
     const id = ++trip;
     const land = () => { swapping = false; root.classList.remove('fly'); lock(false); };
-    if (view === 'home') { land(); const away = lens.close(); show('home', null, true); return away; }
+    if (view === 'home') {   // the cards are invisible until the camera is back, so they wait for it
+      land(); show('home'); views.home.inert = true;
+      await lens.close();
+      if (id === trip) { views.home.inert = false; card()?.focus({ preventScroll: true }); }
+      return;
+    }
+    story = view;
     if (current === 'home' && !root.classList.contains('fly')) {
       root.classList.add('fly'); lock(true);
       await lens.open(view);
       if (id !== trip) return;
       land(); show(view, anchor, true);
     } else { swapping = true; await lens.swap(view, () => { if (id === trip) { land(); show(view, anchor, true); } }); }
+  }
+
+  // Everything under way ends now, on the view the URL names.
+  function arrive() {
+    const { view, anchor } = parse(location.hash), moving = view !== current, back = view === 'home' && views.home.inert;
+    trip++; swapping = false; root.classList.remove('fly'); lock(false);
+    lens?.set(STORIES.includes(view) ? view : null);
+    if (moving) show(view, anchor, true); else if (back) card()?.focus({ preventScroll: true });
   }
 
   // Seven strips in the portrait's colours cross the page, the view swaps under them, they leave.
@@ -81,8 +103,8 @@
   async function route(e) {
     const { view, anchor } = parse(location.hash);
     if (view === current && !root.classList.contains('fly')) {
-      if (swapping) { trip++; swapping = false; lens?.set(STORIES.includes(view) ? view : null); }   // back before the next story opened
-      if (anchor) document.getElementById(anchor)?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' });
+      if (swapping) { trip++; swapping = false; lens?.cancel(); }   // back before the next story opened
+      toAnchor(anchor, still() ? 'auto' : 'smooth')?.focus({ preventScroll: true });
       return;
     }
     if (lens && onStage(view) && onStage(current)) return travel(view, anchor);
@@ -103,15 +125,17 @@
   document.querySelector('.skip')?.addEventListener('click', ev => { ev.preventDefault(); document.getElementById('main').focus(); });
 
   addEventListener('keydown', e => { if (e.key === 'Escape' && (STORIES.includes(current) || root.classList.contains('fly'))) location.hash = 'home'; });
-  addEventListener('pointerdown', () => { if (root.classList.contains('fly')) lens?.skip(); });   // a tap during the flight lands at once
+  // a tap during a flight lands at once, and is not also a tap on what appears under the finger
+  let tap = -1e9;
+  addEventListener('pointerdown', () => { if (lens?.flying()) { lens.skip(); tap = performance.now(); } });
+  addEventListener('click', e => { if (performance.now() - tap < 500 && !e.target.closest?.('header')) { e.preventDefault(); e.stopPropagation(); } }, true);
 
   // ---------- the 3D scene: loaded after the page is usable; without it stories open next to a still picture ----------
   function loadLens() {
     if (navigator.connection?.saveData) return;
     const lost = () => {
-      lens = window.__lens = null; trip++; swapping = false;
-      root.classList.remove('gl', 'fly'); lock(false); views.home.style.opacity = '';
-      const r = parse(location.hash); if (r.view !== current) show(r.view, r.anchor);
+      lens = window.__lens = null;
+      root.classList.remove('gl'); views.home.style.opacity = ''; arrive();
     };
     import('./assets/lens/lens.js').then(m => m.start({
       canvas: document.getElementById('gl'), veil: document.getElementById('veil'), hub: views.home,
@@ -139,21 +163,26 @@
   }
 
   // ---------- coach chat: plays once when it comes into view, then stays ----------
-  var chat = document.getElementById('chat'), chatPlayed = false;
+  var chat = document.getElementById('chat'), chatPlayed = false, chatTimers = [];
   if (chat && !still() && 'IntersectionObserver' in window) chat.querySelectorAll('.msg').forEach(m => m.style.display = 'none');
+  function endChat() {
+    if (!chat) return; chatPlayed = true; chatTimers.forEach(clearTimeout);
+    chat.getAnimations({ subtree: true }).forEach(a => a.cancel());
+    chat.querySelectorAll('.msg').forEach(m => m.style.display = ''); chat.querySelector('.typing').style.display = 'none';
+  }
   function playChat() {
     if (chatPlayed || !chat) return; chatPlayed = true;
-    if (still()) { chat.querySelectorAll('.msg').forEach(m => m.style.display = ''); return; }
+    if (still()) return endChat();
     const msgs = [...chat.querySelectorAll('.msg')], typing = chat.querySelector('.typing');
     let t = 400;
     msgs.forEach(m => {
       if (!m.classList.contains('me')) {
-        setTimeout(() => { typing.style.display = 'flex'; }, t); t += 900;
+        chatTimers.push(setTimeout(() => { typing.style.display = 'flex'; }, t)); t += 900;
       }
-      setTimeout(() => {
+      chatTimers.push(setTimeout(() => {
         typing.style.display = 'none'; m.style.display = '';
         m.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
-      }, t);
+      }, t));
       t += m.classList.contains('me') ? 900 : 1100;
     });
   }

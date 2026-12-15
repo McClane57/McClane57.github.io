@@ -15,14 +15,19 @@ const px=(x,y)=>[(590+x/5-571)/256,(256-(140+y/5))/256];
 const LENS=[[[340,270],[420,253],[500,261],[566,288],[586,314],[560,365],[510,430],[455,472],[390,488],[325,478],[303,440],[306,360],[320,295]],[[650,326],[662,290],[700,256],[760,238],[810,240],[818,262],[795,330],[760,395],[715,442],[674,458],[656,420],[645,370]]];
 const X0=(228-571)/256, X1=(1028-571)/256; // the part of the source that assets/lens/portrait.webp covers
 
-export async function start({canvas,veil,hub,nodes,base,still,fine,onLost}){
-  const R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+export async function start(o){
+  const R=new T.WebGLRenderer({canvas:o.canvas,antialias:true,powerPreference:'high-performance'}), life={};
+  try { return await build(R,life,o); }
+  catch(err){ life.kill?.(); if(!R.getContext().isContextLost()) R.forceContextLoss(); throw err; } // whatever failed, release the GPU and the listeners
+}
+async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
   const ac=new AbortController(), on=(el,type,f)=>el.addEventListener(type,f,{signal:ac.signal});
   let dead=false, live=false, gen=0, settle=()=>{};
-  const kill=()=>{ dead=true; gen++; ac.abort(); settle(); R.dispose(); };
+  const unveil=()=>veil.getAnimations().forEach(a=>a.cancel());
+  const kill=life.kill=()=>{ if(dead) return; dead=true; gen++; ac.abort(); unveil(); settle(); R.dispose(); };
   on(canvas,'webglcontextlost',()=>{ kill(); if(live) onLost(); });
   const load=async n=>{ const x=await new T.TextureLoader().loadAsync(base+n+'.webp'); if(!n.endsWith('-z')) x.colorSpace=T.SRGBColorSpace; x.anisotropy=8; return x; };
-  const [tex,...rest]=await Promise.all(['portrait',...TEX].map(load)).catch(err=>{ kill(); R.forceContextLoss(); throw err; });
+  const [tex,...rest]=await Promise.all(['portrait',...TEX].map(load));
   if(dead) throw new Error('WebGL context lost while loading');
   const photos=Object.fromEntries(TEX.map((n,i)=>[n,rest[i]]));
   let W=1,H=1,ratio=1; const phone=()=>W<=860;
@@ -59,7 +64,6 @@ export async function start({canvas,veil,hub,nodes,base,still,fine,onLost}){
   settle=()=>{ const l=land; land=null; l?.(); };
   const want=()=>over||foc; // the card under the pointer, else the one with visible keyboard focus
   const portal=()=>{ const k=p!==target?Math.min(1,Math.sqrt(2.1e6/(size.x*size.y))):0; RT.setSize(Math.max(4,Math.round(size.x*k)),Math.max(4,Math.round(size.y*k))); };
-  const unveil=()=>veil.getAnimations().forEach(a=>a.cancel());
   function finish(){ p=target; if(!p) area=null; portal(); dress(); settle(); }
   function place(k){ area=k; if(k) shown=k; target=k?1:0; wt0=now(); finish(); }
   function fly(to,d){ settle(); target=to; from=p; t0=now(); dur=d; if(still||p===to){ finish(); return Promise.resolve(); } portal(); wake(); return new Promise(r=>{land=r;}); }
@@ -70,6 +74,7 @@ export async function start({canvas,veil,hub,nodes,base,still,fine,onLost}){
     async swap(k,mid){ const id=++gen; unveil(); if(still){ place(k); mid(); return; } veil.style.background='#'+new T.Color(worlds[k].bg).getHexString();
       try { await veil.animate([{opacity:0},{opacity:1}],{duration:150,fill:'forwards'}).finished; } catch { return; } // cancelled by a newer call
       if(id!==gen||dead) return; unveil(); place(k); mid(); veil.animate([{opacity:1},{opacity:0}],{duration:320}); },
+    cancel(){ gen++; unveil(); }, // a swap called off before the next world was placed: the scene stays as it is
     still(v){ still=v; if(v){ mouse.x=mouse.y=mouse.sx=mouse.sy=0; if(p!==target) finish(); } wake(); },
     flying:()=>p!==target, skip(){ if(p!==target) t0=-99; },
     state:()=>({area,shown,p,target,ratio,world:area||(want()===shown?shown:null),portal:[RT.width,RT.height]}), freeze(x){ p=target=from=x; wake(); }, // freeze: for screenshots of the flight
