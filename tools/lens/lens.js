@@ -1,5 +1,6 @@
 // The portrait whose sunglass lenses are holes into three worlds. Progressive: the page works without this file.
 // API: const lens = await start(...); lens.open(k) flies in, lens.swap(k) changes world behind a veil, lens.close() flies back, lens.set(k|null) places at once.
+// The latest call wins: each one cancels whatever the previous one left unfinished. start() rejects if the scene cannot run.
 import * as T from 'three';
 import { makeWorlds, TEX, C } from './worlds.js';
 
@@ -16,12 +17,18 @@ const X0=(228-571)/256, X1=(1028-571)/256; // the part of the source that assets
 
 export async function start({canvas,veil,hub,nodes,base,still,fine,onLost}){
   const R=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+  const ac=new AbortController(), on=(el,type,f)=>el.addEventListener(type,f,{signal:ac.signal});
+  let dead=false, live=false, gen=0, settle=()=>{};
+  const kill=()=>{ dead=true; gen++; ac.abort(); settle(); R.dispose(); };
+  on(canvas,'webglcontextlost',()=>{ kill(); if(live) onLost(); });
   const load=async n=>{ const x=await new T.TextureLoader().loadAsync(base+n+'.webp'); if(!n.endsWith('-z')) x.colorSpace=T.SRGBColorSpace; x.anisotropy=8; return x; };
-  const [tex,...rest]=await Promise.all(['portrait',...TEX].map(load)), photos=Object.fromEntries(TEX.map((n,i)=>[n,rest[i]]));
-  let W=1,H=1,ratio=1,dead=false; const phone=()=>W<=860;
+  const [tex,...rest]=await Promise.all(['portrait',...TEX].map(load)).catch(err=>{ kill(); R.forceContextLoss(); throw err; });
+  if(dead) throw new Error('WebGL context lost while loading');
+  const photos=Object.fromEntries(TEX.map((n,i)=>[n,rest[i]]));
+  let W=1,H=1,ratio=1; const phone=()=>W<=860;
   const cam=new T.PerspectiveCamera(35,1,.01,80), pcam=new T.PerspectiveCamera(35,1,.01,80), size=new T.Vector2();
   const S1=new T.Scene(), S2=new T.Scene(); S1.background=new T.Color(C.paper); S2.background=new T.Color(C.paper); S2.fog=new T.Fog(C.paper,8,30);
-  const rt=(w,h)=>{const r=new T.WebGLRenderTarget(w,h,{samples:4});r.texture.colorSpace=T.SRGBColorSpace;return r;}, PRE=rt(900,620), RT=rt(4,4);
+  const rt=(w,h,samples=4)=>{const r=new T.WebGLRenderTarget(w,h,{samples});r.texture.colorSpace=T.SRGBColorSpace;return r;}, PRE=rt(900,620), RT=rt(4,4,2); // RT has its real size only during a flight
   const worlds=makeWorlds(photos); for(const k of AREAS) S2.add(worlds[k].g);
 
   /* the portrait with two holes, and a portal surface in each */
@@ -44,21 +51,28 @@ export async function start({canvas,veil,hub,nodes,base,still,fine,onLost}){
   const HOLE=V(...px(440,372),0);
 
   /* state */
-  let area=null, shown='engineer', hover=null, target=0, p=0, from=0, t0=0, dur=1, wt0=now(), visits=0, dark=1, land=null, dirty=4, lastMove=0;
+  let area=null, shown='engineer', over=null, foc=null, target=0, p=0, from=0, t0=0, dur=1, wt0=now(), visits=0, dark=1, land=null, dirty=4, lastMove=0;
   const mouse={x:0,y:0,sx:0,sy:0};
   const wcam=k=>{ const c=phone()?worlds[k].phone:worlds[k].cam, pos=V(...c[0]), at=V(...c[1]); return {pos,q:lookQ(pos,at),fov:c[2]}; };
   const wake=()=>{dirty=4;lastMove=now();};
   function dress(){ const k=area||shown; for(const a of AREAS) worlds[a].g.visible=a===k; wake(); }
-  const settle=()=>{ const l=land; land=null; l?.(); };
-  function fly(to,d){ target=to; from=p; t0=now(); dur=still?0:d; wake(); settle(); return new Promise(r=>{land=r;}); }
+  settle=()=>{ const l=land; land=null; l?.(); };
+  const want=()=>over||foc; // the card under the pointer, else the one with visible keyboard focus
+  const portal=()=>{ const k=p!==target?Math.min(1,Math.sqrt(2.1e6/(size.x*size.y))):0; RT.setSize(Math.max(4,Math.round(size.x*k)),Math.max(4,Math.round(size.y*k))); };
+  const unveil=()=>veil.getAnimations().forEach(a=>a.cancel());
+  function finish(){ p=target; if(!p) area=null; portal(); dress(); settle(); }
+  function place(k){ area=k; if(k) shown=k; target=k?1:0; wt0=now(); finish(); }
+  function fly(to,d){ settle(); target=to; from=p; t0=now(); dur=d; if(still||p===to){ finish(); return Promise.resolve(); } portal(); wake(); return new Promise(r=>{land=r;}); }
   const api={
-    open(k){ area=shown=k; wt0=now(); dress(); return fly(1,visits++?1.15:1.75); },
-    close(){ if(!area) return Promise.resolve(); return fly(0,.95); },
-    set(k){ area=k; if(k) shown=k; p=target=k?1:0; wt0=now(); dress(); settle(); },
-    async swap(k,mid){ if(still){ api.set(k); mid(); return; } veil.style.background='#'+new T.Color(worlds[k].bg).getHexString();
-      await veil.animate([{opacity:0},{opacity:1}],{duration:150,fill:'forwards'}).finished; api.set(k); mid(); veil.animate([{opacity:1},{opacity:0}],{duration:320,fill:'forwards'}); },
-    flying:()=>p!==target, skip(){ if(p!==target&&Math.abs(p-from)>.05) t0=-99; },
-    state:()=>({area,shown,p,target,ratio}), freeze(x){ p=target=from=x; wake(); },
+    open(k){ gen++; unveil(); area=shown=k; wt0=now(); dress(); return fly(1,visits++?1.15:1.75); },
+    close(){ gen++; unveil(); return area?fly(0,.95):Promise.resolve(); },
+    set(k){ gen++; unveil(); place(k); },
+    async swap(k,mid){ const id=++gen; unveil(); if(still){ place(k); mid(); return; } veil.style.background='#'+new T.Color(worlds[k].bg).getHexString();
+      try { await veil.animate([{opacity:0},{opacity:1}],{duration:150,fill:'forwards'}).finished; } catch { return; } // cancelled by a newer call
+      if(id!==gen||dead) return; unveil(); place(k); mid(); veil.animate([{opacity:1},{opacity:0}],{duration:320}); },
+    still(v){ still=v; if(v){ mouse.x=mouse.y=mouse.sx=mouse.sy=0; if(p!==target) finish(); } wake(); },
+    flying:()=>p!==target, skip(){ if(p!==target) t0=-99; },
+    state:()=>({area,shown,p,target,ratio,world:area||(want()===shown?shown:null),portal:[RT.width,RT.height]}), freeze(x){ p=target=from=x; wake(); }, // freeze: for screenshots of the flight
   };
 
   /* camera: hub framing, then a curve into the lens, then the same camera inside the world */
@@ -84,12 +98,13 @@ export async function start({canvas,veil,hub,nodes,base,still,fine,onLost}){
     if(dead) return; requestAnimationFrame(frame);
     if(document.hidden||!canvas.clientWidth) return; // hidden on Research and CV
     if(canvas.clientWidth!==W||canvas.clientHeight!==H) resize();
-    const t=now(), flying=p!==target; if(still&&dirty<=0) return; dirty--;
+    const t=now(), flying=p!==target; if(still&&dirty<=0) return;
     const calm=!flying&&t-lastMove>1.5&&t-wt0>4; if(t-last<(calm?.030:.012)) return;
-    const dt=t-last; last=t;
+    const dt=t-last; last=t; dirty--;
     // drop resolution rather than frames on a slow GPU
     if(flying&&dt<.25){ slow+=dt; if(++n===24){ if(slow/n>.026&&ratio>.8){ ratio=Math.max(.75,ratio*.75); resize(); } slow=n=0; } }
-    if(flying){ const u=dur?clamp((t-t0)/dur):1; p=from+(target-from)*u; if(u>=1){ p=target; if(!p){ area=null; dress(); } settle(); } }
+    if(flying){ const u=dur?clamp((t-t0)/dur):1; p=from+(target-from)*u; if(u>=1) finish(); }
+    const hover=want();
     if(!area){ if(hover&&shown!==hover&&(dark>.6||still)){ shown=hover; wt0=t; dress(); }
       if(!hover&&dark>.995&&t-lastMove>1.5&&dirty<=0) return; } // nothing moves at rest
     const {e,inside}=camera(), k=area||shown, w=worlds[k], wt=still?6:t-wt0;
@@ -105,11 +120,11 @@ export async function start({canvas,veil,hub,nodes,base,still,fine,onLost}){
     glass.forEach(g=>{ g.uniforms.k.value=dark; g.uniforms.thru.value=thru; });
     R.render(S1,cam);
   }
-  function resize(){ W=canvas.clientWidth||innerWidth; H=canvas.clientHeight||innerHeight; R.setPixelRatio(ratio); R.setSize(W,H,false); R.getDrawingBufferSize(size); RT.setSize(size.x,size.y); glass.forEach(g=>g.uniforms.res.value.copy(size)); wake(); }
+  function resize(){ W=canvas.clientWidth||innerWidth; H=canvas.clientHeight||innerHeight; R.setPixelRatio(ratio); R.setSize(W,H,false); R.getDrawingBufferSize(size); portal(); glass.forEach(g=>g.uniforms.res.value.copy(size)); wake(); }
   ratio=Math.min(devicePixelRatio,innerWidth<=860?1.75:2); resize();
-  nodes.forEach(n=>{ const k=n.dataset.area, on=()=>{hover=k;wake();}, off=()=>{hover=null;wake();};
-    n.addEventListener('pointerenter',on); n.addEventListener('pointerleave',off); n.addEventListener('focus',()=>n.matches(':focus-visible')&&on()); n.addEventListener('blur',off); });
-  if(fine&&!still) addEventListener('pointermove',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=e.clientY/innerHeight*2-1;lastMove=now();});
-  canvas.addEventListener('webglcontextlost',()=>{ dead=true; settle(); onLost(); });
-  R.compile(S2,cam); dress(); frame(); return api;
+  nodes.forEach(n=>{ const k=n.dataset.area, seen=()=>{ if(n.matches(':focus-visible')) foc=k; wake(); };
+    on(n,'pointerenter',()=>{ over=k; wake(); }); on(n,'pointerleave',()=>{ if(over===k) over=null; wake(); });
+    on(n,'focus',seen); on(n,'blur',()=>{ if(foc===k) foc=null; wake(); }); if(fine&&n.matches(':hover')) over=k; if(n===document.activeElement) seen(); });
+  if(fine) on(window,'pointermove',e=>{ if(still) return; mouse.x=e.clientX/innerWidth*2-1;mouse.y=e.clientY/innerHeight*2-1;lastMove=now(); });
+  R.compile(S2,cam); dress(); frame(); live=true; return api;
 }

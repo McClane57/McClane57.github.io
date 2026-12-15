@@ -1,16 +1,16 @@
-// The three destinations. A photograph of Mitya stands at the origin; the room is a photograph projected onto real geometry, so the camera can move in it.
+// The three destinations. A generated figure of Dmitry, made from his portrait, stands at the origin; the room is a generated picture projected onto real geometry, so the camera can move in it.
 import * as T from 'three';
 export const C={cyan:0x2EA6E6,pink:0xF0357F,navy:0x14233B,paper:0xF0E6CE,card:0xFBF4E1,brass:0xC6902C,iron:0x15120D,ink:0x1B1712};
 const rnd=(()=>{let s=11;return(a=0,b=1)=>{s=(s*16807)%2147483647;return a+(b-a)*(s/2147483647);};})();
 const frag=s=>s.replace(/}\s*$/,'\n#include <colorspace_fragment>\n}');
 
-// Projects a photo from the spot where it was taken: f = focal length / image height, hy = horizon height in the image (0 bottom, 1 top).
+// Projects a picture from the viewpoint it was drawn from: f = focal length / image height, hy = horizon height in the image (0 bottom, 1 top).
 function projector(tex,{src,f,hy,far}){ tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping;
   return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{map:{value:tex},src:{value:new T.Vector3(...src)},f:{value:f},hy:{value:hy},asp:{value:tex.image.width/tex.image.height},far:{value:new T.Color(far)},gain:{value:1}},
     vertexShader:'attribute float along;varying vec3 w;varying float al;void main(){al=along;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
     fragmentShader:frag(`varying vec3 w;varying float al;uniform sampler2D map;uniform vec3 src,far;uniform float f,hy,asp,gain;
     void main(){ vec3 d=w-src; float z=-d.z;
-      // closer than the photo reaches: mirror in world space, so floor boards and racks run on straight
+      // closer than the picture reaches: mirror in world space, so floor boards and racks run on straight
       if(al>.5){ float e=f*max(abs(d.y)/(d.y<0.?hy:1.-hy),abs(d.x)/(.5*asp)); if(z<e) z=2.*e-z; }
       z=max(.35,z); vec2 uv=vec2(.5+d.x/z*f/asp,hy+d.y/z*f); vec3 c=texture2D(map,uv).rgb;
       vec2 o=max(vec2(0.),abs(uv-.5)-.5); c=mix(c,far,smoothstep(0.,.42,max(o.x,o.y))); gl_FragColor=vec4(c*gain,1.); }`)}); }
@@ -21,7 +21,7 @@ function person(tex,ztex,{height=1.85,y=0,turn=0,fade=0,deep=.16}){ const asp=te
     vertexShader:'varying vec2 u;uniform sampler2D zm;uniform float deep;void main(){u=uv;vec3 p=position;p.z+=texture2D(zm,uv).r*deep;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
     fragmentShader:frag('varying vec2 u;uniform sampler2D map;uniform float gain,fade;void main(){vec4 c=texture2D(map,u);c.a*=fade>0.?smoothstep(.01,fade,u.y):1.;if(c.a<.01)discard;gl_FragColor=vec4(c.rgb*gain,c.a);}')});
   const m=new T.Mesh(geo,mat); m.position.y=y; m.rotation.y=turn; m.renderOrder=2; m.frustumCulled=false; return m; }
-const shadow=(w,d,a,x=0,z=0,y=.004)=>{ const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{a:{value:a}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;uniform float a;void main(){gl_FragColor=vec4(.06,.045,.03,a*pow(max(0.,1.-length(u)),1.5));}'})); m.rotation.x=-Math.PI/2; m.position.set(x,y,z); m.renderOrder=1; return m; };
+const shadow=(w,d,a,x=0,z=0,y=.004)=>{ const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{a:{value:a}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:frag('varying vec2 u;uniform float a;void main(){gl_FragColor=vec4(.005,.0035,.0023,a*pow(max(0.,1.-length(u)),1.5));}')})); m.rotation.x=-Math.PI/2; m.position.set(x,y,z); m.renderOrder=1; return m; };
 const quad=(a,b,c,d,mat,n=24)=>{ const g=new T.PlaneGeometry(1,1,n,n),p=g.attributes.position,A=new T.Vector3(...a),B=new T.Vector3(...b),Cc=new T.Vector3(...c),D=new T.Vector3(...d),q=new T.Vector3(),r=new T.Vector3(); for(let i=0;i<p.count;i++){const u=p.getX(i)+.5,v=p.getY(i)+.5;q.lerpVectors(A,B,u);r.lerpVectors(D,Cc,u);q.lerp(r,v);p.setXYZ(i,q.x,q.y,q.z);} g.setAttribute('along',new T.Float32BufferAttribute(new Float32Array(p.count).fill(Math.abs(a[2]-c[2])>.1?1:0),1)); const m=new T.Mesh(g,mat); m.frustumCulled=false; return m; };
 
 function engineer(t){

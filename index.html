@@ -198,7 +198,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 .strips i:nth-child(odd){mix-blend-mode:normal;opacity:.82}
 
 /* ---------- home: the hub. One screen; the portrait's lenses open into three stories ---------- */
-#stage,#veil{display:none}
+#stage,#veil,.made{display:none}
 .hub{position:relative;min-height:max(100svh,560px);overflow:hidden;--u:calc(max(100svh,560px) * .3984)} /* --u: one unit of the 3D scene, so the still and the canvas line up */
 .js .hub.on{display:block}
 .hub-pic{position:absolute;max-width:none;width:calc(var(--u) * 3.125);height:calc(var(--u) * 2);left:calc(50% - var(--u) * 1.4);top:calc(50% - var(--u) * .72)}
@@ -256,7 +256,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 .chap p{margin:0;font-size:16px;line-height:1.6;max-width:40em}
 .chap .deg{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap} .deg span{font:700 var(--fs-label)/1 var(--mono);letter-spacing:.06em;border:1.5px solid var(--line);padding:7px 9px}
 .tags{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px;padding:0;list-style:none} .tags li{font:700 var(--fs-label)/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;border:1.5px solid var(--fg);padding:6px 9px}
-.story .phone{background:#000;box-shadow:0 0 0 1px var(--line)}
+.story .phones{flex-wrap:wrap} .story .phone{background:#000;box-shadow:0 0 0 1px var(--line)}
 .papers{list-style:none;margin:0;padding:0} .papers li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 20px;padding:14px 0;border-top:1px solid var(--line)} .papers li:first-child{border-top:0;padding-top:0}
 .papers .t{font-weight:600;line-height:1.35} .papers .v{font-size:14px;color:var(--dim)} .papers .c{font:700 28px/1 var(--disp);color:var(--acc);text-align:right} .papers .c small{display:block;font:11px/1.4 var(--mono);color:var(--dim)}
 .story .s-go{margin:20px 0 0} .s-go .go{display:inline-block;padding:10px 0;border-bottom:2px solid var(--acc2)}
@@ -283,6 +283,8 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
   .still{position:absolute;inset:0 53vw 0 0;background:50% 20%/cover no-repeat} .gl .still{display:none}
   [data-at=engineer].stage,[data-at=engineer].stage body,[data-at=engineer] #stage{background:#FFEFF2} [data-at=researcher].stage,[data-at=researcher].stage body,[data-at=researcher] #stage{background:#FFF3E6} [data-at=powerlifter].stage,[data-at=powerlifter].stage body,[data-at=powerlifter] #stage{background:#FFEBDD}
   [data-at=engineer] .still{background-image:url(assets/lens/engineer.webp)} [data-at=researcher] .still{background-image:url(assets/lens/researcher.webp)} [data-at=powerlifter] .still{background-image:url(assets/lens/powerlifter.webp)}
+  html:not([data-at=home]).stage .made{display:block;position:fixed;z-index:10;left:14px;bottom:14px;margin:0;padding:6px 9px;background:rgba(251,244,225,.92);color:var(--ink);font:12px/1.2 var(--mono)}
+  #work:focus{outline:none}
 }
 @keyframes story-in{from{opacity:0;transform:translateX(40px)}}
 @keyframes story-up{from{opacity:0;transform:translateY(40px)}}
@@ -294,14 +296,21 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
   .hub,.stage .hub{--u:min(100vw / 1.22,100svh * .3447,(50svh - 172px) / .81)} .hub-pic{left:calc(50% - var(--u) * 1.5);top:calc(50% - var(--u) * .87)}
   .stage .top{padding:8px 16px;flex-wrap:nowrap} .stage .brand > span:last-child{display:none}
   .intro{top:62px;padding:0 16px} .intro h1{font-size:min(24px,6.2vw)} .role{font-size:14px;margin-bottom:4px}
-  .node,.node[data-area]{top:auto;bottom:58px;width:calc((100% - 48px) / 3);box-shadow:4px 4px 0 var(--accent)} .node .art{height:clamp(52px,17.5vw,86px)} .node .tx{padding:9px 4px 10px;text-align:center} .node b{font-size:clamp(15px,4.7vw,24px);margin:0} .node .k,.node .s{display:none}
+  .node,.node[data-area]{top:auto;bottom:58px;width:calc((100% - 48px) / 3);box-shadow:4px 4px 0 var(--accent)} .node .art{height:clamp(52px,17.5vw,86px)} .node .tx{padding:9px 4px 10px;text-align:center} .node b{font-size:clamp(13px,4.6vw,24px);margin:0} .node .k,.node .s{display:none}
   .node[data-area=engineer]{left:12px;right:auto} .node[data-area=researcher]{left:calc(24px + (100% - 48px) / 3);right:auto} .node[data-area=powerlifter]{left:auto;right:12px}
   .hub-bar{display:contents} .logos{position:absolute;left:8px;right:8px;top:160px;justify-content:center;gap:11px} .logos .g{height:16px} .exes{gap:9px} .exes span{gap:3px} .exes i{font-size:14px} .exes img{height:11px} .exes img.alt{height:9px}
   .hub-foot{position:absolute;left:14px;right:14px;bottom:2px;justify-content:space-between;font-size:12px} .hub-foot span{display:none}
   .s-bar{padding:8px 16px} .s-in{padding:8px 16px 40px} .s-title{font-size:52px} .chap{grid-template-columns:minmax(0,1fr)} .story .phones{justify-content:flex-start}
-  .stage .story.on{inset:46% 0 0;width:auto;border-left:0;border-top:2px solid var(--acc)} .motion.stage .story.on{animation-name:story-up} .still{inset:0 0 54%;background-position:50% 12%}
+  .stage .story.on{inset:46% 0 0;width:auto;border-left:0;border-top:2px solid var(--acc)} .motion.stage .story.on{animation-name:story-up} .still{inset:0 0 54%;background-position:50% 12%} html:not([data-at=home]).stage .made{left:8px;top:8px;bottom:auto;font-size:11px;padding:5px 7px}
 }
-@media screen and (max-width:860px) and (max-height:520px){ /* a phone on its side */
+@media screen and (max-width:540px) and (max-height:540px){ .intro{top:54px} .intro h1{font-size:15px} .role{font-size:12px;margin:0} .logos{display:none} }
+@media screen and (min-width:541px) and (max-width:640px) and (max-height:520px){ .hub .intro h1{font-size:14px} }
+@media screen and (min-width:861px) and (max-height:520px){ /* a wide, very short window: cards in one row over the bar */
+  .stage .tg{display:none} .intro{top:14px;padding:0 250px} .intro h1{font-size:19px} .role{font-size:12px;margin:0 0 4px}
+  .node,.node[data-area]{top:auto;bottom:66px;width:150px} .node .art{height:62px} .node .tx{padding:6px 4px 7px;text-align:center} .node .k{display:none} .node b{font-size:17px;margin:0}
+  .node[data-area=engineer]{left:28px} .node[data-area=researcher]{left:auto;right:192px} .node[data-area=powerlifter]{left:auto;right:28px}
+}
+@media screen and (min-width:541px) and (max-width:860px) and (max-height:520px){ /* a phone on its side */
   .hub,.stage .hub{--u:calc(100svh * .3447)} .intro{top:10px;padding:0 190px 0 70px} .intro h1{font-size:18px} .role{font-size:12px;margin:0} .logos{display:none}
   .node,.node[data-area]{bottom:46px;width:156px} .node .art{height:70px} .node .tx{padding:6px 4px 7px} .node b{font-size:17px} .node[data-area=researcher]{left:calc(50% - 78px)}
 }
@@ -754,6 +763,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 </footer>
 </div>
 
+<p class="made">AI-generated from my photo</p>
 <div id="veil" aria-hidden="true"></div>
 <div class="strips" id="strips" aria-hidden="true" hidden></div>
 

@@ -7,6 +7,7 @@
   if (!still()) root.classList.add('motion');
   mq.addEventListener?.('change', () => {
     root.classList.toggle('motion', !still());
+    lens?.still(still());
     if (still()) { document.querySelectorAll('.rise').forEach(el => el.classList.add('in')); document.querySelectorAll('#chat .msg').forEach(m => m.style.display = ''); }
   });
 
@@ -15,12 +16,13 @@
   const MOVED = { optimizer: ['researcher'], work: ['powerlifter', 'work'], about: ['engineer'], experience: ['engineer'] };  // anchors of the old Home; any other hash lands on Home
   const views = Object.fromEntries(VIEWS.map(v => [v, document.getElementById(v)]));
   const onStage = v => v === 'home' || STORIES.includes(v);   // views that share the 3D scene
-  let current = null, busy = false, lens = null, trip = 0;
+  const lock = on => { views.home.inert = document.querySelector('header').inert = on; };   // during a flight
+  let current = null, busy = false, lens = null, trip = 0, swapping = false;
 
   function parse(hash) {
     const h = (hash || '').replace(/^#/, '').split('/')[0];
     if (VIEWS.includes(h)) return { view: h };
-    const [view, anchor] = MOVED[h] || ['home'];
+    const [view, anchor] = Object.hasOwn(MOVED, h) ? MOVED[h] : ['home'];
     return { view, anchor };
   }
 
@@ -35,24 +37,25 @@
     document.title = name ? name + ' — Dmitry Grishchenko' : 'Dmitry Grishchenko — SRE & AI engineer';
     current = view;
     views[view].scrollTop = 0; scrollTo(0, 0);
-    if (anchor) document.getElementById(anchor)?.scrollIntoView({ block: 'start' });
+    const spot = anchor && document.getElementById(anchor);
+    if (spot) { spot.tabIndex = -1; spot.scrollIntoView({ block: 'start' }); }
     // back from a story: focus the card that opened it
     const card = view === 'home' && STORIES.includes(from) && document.querySelector(`.node[data-area=${from}]`);
-    if (focus) (card || document.getElementById('h-' + view))?.focus({ preventScroll: true });
+    if (focus) (card || spot || document.getElementById('h-' + view))?.focus({ preventScroll: true });
     observe();
   }
 
   // Home <-> story moves are camera flights when the 3D scene is live; `trip` makes the latest click win.
   async function travel(view, anchor) {
-    const id = ++trip, hub = views.home;
-    const land = () => { root.classList.remove('fly'); hub.inert = false; };
+    const id = ++trip;
+    const land = () => { swapping = false; root.classList.remove('fly'); lock(false); };
     if (view === 'home') { land(); const away = lens.close(); show('home', null, true); return away; }
     if (current === 'home' && !root.classList.contains('fly')) {
-      root.classList.add('fly'); hub.inert = true;
+      root.classList.add('fly'); lock(true);
       await lens.open(view);
       if (id !== trip) return;
       land(); show(view, anchor, true);
-    } else await lens.swap(view, () => { if (id === trip) { land(); show(view, anchor, true); } });
+    } else { swapping = true; await lens.swap(view, () => { if (id === trip) { land(); show(view, anchor, true); } }); }
   }
 
   // Seven strips in the portrait's colours cross the page, the view swaps under them, they leave.
@@ -77,9 +80,13 @@
 
   async function route(e) {
     const { view, anchor } = parse(location.hash);
-    if (view === current && !root.classList.contains('fly')) { if (anchor) document.getElementById(anchor)?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }); return; }
+    if (view === current && !root.classList.contains('fly')) {
+      if (swapping) { trip++; swapping = false; lens?.set(STORIES.includes(view) ? view : null); }   // back before the next story opened
+      if (anchor) document.getElementById(anchor)?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' });
+      return;
+    }
     if (lens && onStage(view) && onStage(current)) return travel(view, anchor);
-    trip++; root.classList.remove('fly'); views.home.inert = false;
+    trip++; swapping = false; root.classList.remove('fly'); lock(false);
     if (lens) lens.set(STORIES.includes(view) ? view : null);
     const samePlace = onStage(view) && onStage(current);
     if (busy || still() || !current || !e || !pointer || samePlace) {   // a click during a sweep swaps at once
@@ -87,8 +94,6 @@
     busy = true;
     try { await strips(() => { const r = parse(location.hash); show(r.view, r.anchor, true); }); }
     finally { busy = false; }
-    const r = parse(location.hash);
-    if (r.view !== current) { lens?.set(STORIES.includes(r.view) ? r.view : null); show(r.view, r.anchor, true); }
   }
   // strips only for pointer navigation; keyboard and history moves swap at once
   let pointer = false;
@@ -103,11 +108,18 @@
   // ---------- the 3D scene: loaded after the page is usable; without it stories open next to a still picture ----------
   function loadLens() {
     if (navigator.connection?.saveData) return;
-    const lost = () => { lens = null; root.classList.remove('gl', 'fly'); views.home.inert = false; views.home.style.opacity = ''; const r = parse(location.hash); if (r.view !== current) show(r.view, r.anchor); };
+    const lost = () => {
+      lens = window.__lens = null; trip++; swapping = false;
+      root.classList.remove('gl', 'fly'); lock(false); views.home.style.opacity = '';
+      const r = parse(location.hash); if (r.view !== current) show(r.view, r.anchor);
+    };
     import('./assets/lens/lens.js').then(m => m.start({
       canvas: document.getElementById('gl'), veil: document.getElementById('veil'), hub: views.home,
       nodes: [...document.querySelectorAll('.node')], base: 'assets/lens/', still: still(), fine: matchMedia('(pointer:fine)').matches, onLost: lost,
-    })).then(l => { lens = l; window.__lens = l; l.set(STORIES.includes(current) ? current : null); requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('gl'))); })
+    })).then(l => {
+      lens = window.__lens = l; l.still(still()); l.set(STORIES.includes(current) ? current : null);
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (lens === l) root.classList.add('gl'); }));
+    })
       .catch(err => { console.warn('3D scene is off:', err.message); });
   }
   const idle = window.requestIdleCallback || (f => setTimeout(f, 200));
