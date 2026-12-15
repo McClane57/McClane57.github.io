@@ -9,9 +9,9 @@ Static personal site, served by GitHub Pages. Plain HTML + JS; only the 3D scene
 
 ## The 3D scene on Home
 The portrait's sunglass lenses open into three rooms. The page is complete without it: without script, WebGL or with data saver on, the same text comes with still pictures; with reduced motion there is no flight.
-- Source: `tools/lens/lens.js` (camera, portals) and `tools/lens/worlds.js` (rooms). Build: `cd tools/lens && npm i && npm run build`, then commit `assets/lens/lens.js`.
+- Source: `tools/lens/lens.js` (camera, portals), `tools/lens/worlds.js` (rooms) and `tools/lens/gym.js` (the gym story: he trains, he coaches, he writes the app; its extra frames load after the scene is up). Build: `cd tools/lens && npm i && npm run build`, then commit `assets/lens/lens.js`.
 - `tools/lens/make_cards.py` draws the three cards into `index.html`.
-- `assets/lens/me-*.webp`, `gym.webp` and the three stills are AI-generated from a portrait; they are not photographs of real events.
+- `assets/lens/me-*.webp`, `gym.webp`, the `gym-*.webp` frames and the three stills are AI-generated drawings, the main figure from a portrait; they do not show real events, and the athlete in the coaching scene is invented. `gym-icon.webp` and `gym-app.webp` are the PowerliftME icon and a screen of the app.
 
 ## Fonts
 Self-hosted in `assets/fonts/`, declared at the top of the `<style>` block in `index.html`; no page asks Google Fonts for anything.
