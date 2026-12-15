@@ -248,10 +248,11 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 .s-lead{margin:0 0 30px;max-width:40em;font-size:17px;line-height:1.6} .story .link{border-color:var(--acc2)} .story .link:hover{color:var(--acc)}
 .big{display:flex;align-items:center;gap:14px 24px;flex-wrap:wrap;border-top:2px solid var(--fg);padding:22px 0;margin:0}
 .big > b,.stats b{font:700 clamp(54px,6vw,88px)/.9 var(--disp);color:var(--acc);font-variant-numeric:tabular-nums}
-.big > span{font:500 17px/1.4 var(--sans);max-width:20em} .big > div{flex:1 1 260px} .big p{margin:0;max-width:40em;line-height:1.6}
+.big > div{flex:1 1 260px} .big p{margin:0;max-width:40em;line-height:1.6}
 .stats{gap:34px} .stats > div{flex:none;font:12px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)} .stats b{display:block;letter-spacing:0;margin-bottom:8px}
 .chap{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px 24px;padding:24px 0;border-top:1px solid var(--line)}
 .when{font:12.5px/1.5 var(--mono);color:var(--dim);text-transform:uppercase;letter-spacing:.04em} .when b{display:block;font:700 22px/1.1 var(--disp);color:var(--acc);letter-spacing:.02em;margin-top:4px}
+.s-lead + .chap{border-top:2px solid var(--fg)}
 .chap h2,.big h2{font:700 26px/1.05 var(--disp);text-transform:uppercase;margin:0 0 10px} .big h2{margin:4px 0 8px}
 .chap p{margin:0;font-size:16px;line-height:1.6;max-width:40em}
 .chap .deg{margin-top:14px;display:flex;gap:8px;flex-wrap:wrap} .deg span{font:700 var(--fs-label)/1 var(--mono);letter-spacing:.06em;border:1.5px solid var(--line);padding:7px 9px}
@@ -409,7 +410,6 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
     <h1 class="s-title" id="h-engineer" tabindex="-1">Engineer</h1>
     <p class="s-sub">SRE in the agentic world: validators, postmortems and on-call discipline, applied to systems that include agents.</p>
     <p class="s-lead">I build AI systems for domains that resist automation — agents that need less trust, not more. Blind trust in an LLM is <a class="link" href="https://www.youtube.com/watch?v=L_WYIui8CAo" target="_blank" rel="noopener">Morty trusting Rick</a>: fine, right up until the episode turns dark.</p>
-    <div class="big"><b>~2,000</b><span>single-homed services multi-homed in two months</span></div>
     <section class="chap"><div class="when">Jan 2023 — now<b>Google</b></div><div><h2>SRE → agents</h2><p>Automation for reliable resource use across internal services. On-call, incident management, postmortems — failure turns out to be a domain like any other, and it formalizes. Lately that meant making about 2,000 single-homed services multi-homed in two months, shipped as large-scale changes that about ten resource owners signed off — and an AI agent with skills that holds my team's on-call expertise and helps triage incidents. Someone still has to own the outcome.</p></div></section>
     <section class="chap"><div class="when">Nov 2021 — Dec 2022<b>Yandex</b></div><div><h2>R&amp;D → users</h2><p>Driver-position prediction on the road graph — the first thing I built that I could watch working from the back seat. −20% wrong assignments, −15% cancellations. Learned to listen to the business, take their metric and translate it into one the algorithm can optimise — no cost or cancellation counts inside the model.</p></div></section>
     <section class="chap"><div class="when">Aug 2020 — Nov 2021<b>Huawei</b></div><div><h2>Applied math → R&amp;D</h2><p>Tech lead of a PCB-router team built from zero: hiring, delegating, an integer geometry library from scratch. Exact science — no floating-point slack, and every algorithm judged on speed and optimality. Not a high-RPS service; the first time math had a deadline and a team.</p></div></section>
