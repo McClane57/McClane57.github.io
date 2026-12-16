@@ -14,7 +14,7 @@ const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), sm=(a,b,x)=>{const t=clamp((
 
 export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
   const VIEW=[{fit:1.08,y:[1.04,.82],x:[0,0],z:4.75,pz:5.6,flip:1,off:0},{fit:1.06,y:[1.06,.90],x:[-.22,.02],z:4.75,pz:5.5,flip:-1,off:-.28},{fit:.78,y:[1.14,.86],x:[.24,-.02],z:4.70,pz:4.25,flip:1,off:1.35}]; // one camera for each scene
-  const g=new T.Group(), mat=projector(t.gym,{src:[0,.9,4],f:1.0164,hy:.4814,far:0xF7A27E,back:-3.4}), w=14, b=-3.4;
+  const g=new T.Group(), mat=projector(t.gym,{src:[0,.9,4],f:1.0164,hy:.4814,far:0xF7A27E,back:-3.4,rim:1}), w=14, b=-3.4;
   g.add(quad([-w,0,b],[w,0,b],[w,0,6],[-w,0,6],mat,48),quad([-w,0,b],[w,0,b],[w,8,b],[-w,8,b],mat,48));
   const sets=[0,1,2].map(i=>{ const s=new T.Group(); s.visible=!i; g.add(s); return s; }), art={};
 
@@ -22,7 +22,7 @@ export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
   const SHEET=[[.0019,576],[.00225,655],[.00206,560]], F=834, SET={b:0,c:1,s:1,d:2}, SHIFT=45, glow={value:1}; // glow: how hard the chest works, it only touches the orange of the muscles
   const at=set=>(x,y)=>[(x-SHEET[set][1])*SHEET[set][0],(F-y)*SHEET[set][0]];
   function sprite(n,tex){ const set=SET[n[0]], [x0,y0,x1,y1]=FRAMES[n], [l,top]=at(set)(x0,y0), [r,b]=at(set)(x1,y1), geo=new T.PlaneGeometry(r-l,top-b,1,n[0]==='c'?60:1); geo.translate((l+r)/2,(top+b)/2,0);
-    const m=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{map:{value:tex},glow,body:{value:new T.Vector4(.95,1.34,1.40,1.47)},pose:{value:new T.Vector3(0,0,-.79)}},vertexShader:LIVE+'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(live(position),1.);}',
+    const m=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{map:{value:tex},glow,body:{value:new T.Vector4(.95,1.34,1.40,1.47)},pose:{value:new T.Vector4(0,0,-.79,0)}},vertexShader:LIVE+'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(live(position),1.);}',
       fragmentShader:frag('varying vec2 u;uniform sampler2D map;uniform float glow;void main(){vec4 c=texture2D(map,u);if(c.a<.01)discard;c.rgb*=mix(1.,glow,smoothstep(.60,.80,c.r-c.b));gl_FragColor=c;}')})); m.renderOrder=2; m.frustumCulled=false; m.visible=false; sets[set].add(m); return art[n]=m; }
   START.forEach((n,i)=>{ const m=sprite(n,t['gym-'+n]); m.visible=true; m.renderOrder=2+i*.01; });
   const twin={}, right=new T.Group(); right.scale.x=-1; sets[0].add(right); for(const n of ['bench-upper','bench-fore','bench-fist']){ const m=twin[n]=new T.Mesh(art[n].geometry,art[n].material); m.renderOrder=art[n].renderOrder; m.frustumCulled=false; right.add(m); } // the other arm is the mirror image
@@ -82,7 +82,7 @@ export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
   function coach(s){ const pull=(r,d,b)=>r<0?0:Math.pow(sm(0,1,stick(clamp(r/d),b,.42)),1.25), hold=s<3.8?s-2.25:s-6.4, k=(s<3.05?pull(s-.9,1.35,0):s<3.8?1-Math.pow((s-3.05)/.75,1.7):pull(s-4.8,1.6,.45))-(hold>0&&(s<3.05||s>6.4)?.02*breath(hold,s<3.05?.8:1.7):0), done=s>6.6; haul(span('sumo',k)); art.coach0.visible=!done; art.coach1.visible=done;
     weight.material.opacity=1-.85*sm(0,.4,k);
     const q=s-6.8; bubble.visible=q>0; if(q>0) bubble.scale.setScalar(q<.5?Math.max(.01,1.15*sm(0,.28,q)-.15*sm(.25,.45,q)):1+.015*Math.sin(q*4));
-    for(const n of ['coach0','coach1']) art[n].material.uniforms.pose.value.set(.020*breath(s,2.6),done?0:.13*(1-k)-.03,-.79); // he breathes, and his eyes follow the bar
+    for(const n of ['coach0','coach1']) art[n].material.uniforms.pose.value.set(.020*breath(s,2.6),done?0:.13*(1-k)-.03,-.79,.03*(breath(s,5.3)-.5)); // he breathes, and his eyes follow the bar
     const hit=s-3.8; puff.material.opacity=hit>0&&hit<.6?.38*(1-hit/.6)**1.5:0; if(puff.material.opacity>0){ for(let i=0;i<Q;i++){ const [x,z,a,b_,c]=qv[i], e=1-Math.exp(-hit*5); qp[i*3]=x+a*e; qp[i*3+1]=.04+b_*.42*e; qp[i*3+2]=z+c*e+.05; } puffG.attributes.position.needsUpdate=true; }
     return hit>0&&hit<.45?.012*Math.exp(-hit*9)*Math.cos(hit*62):0; }
   function build(s){ const end=s>6.2, typing=s<5.4&&s%1.9<1.55, i=end?2:typing&&Math.floor(s*7.5)%2?1:0; for(let j=0;j<3;j++) art['desk'+j].visible=j===i; screen(s); return 0; }

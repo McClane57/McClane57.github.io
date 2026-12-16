@@ -9,26 +9,28 @@ const rnd=(()=>{let s=11;return(a=0,b=1)=>{s=(s*16807)%2147483647;return a+(b-a)
 const frag=s=>s.replace(/}\s*$/,'\n#include <colorspace_fragment>\n}');
 
 // A standing figure breathes and nods: the chest rises above the waist, the head turns on the neck as one piece; legs and feet stay where they are.
-// body: heights of waist, chest, neck and chin; pose: breath in metres, nod in radians, where the neck is in x
-const LIVE=`uniform vec4 body;uniform vec3 pose;vec3 live(vec3 p){ float a=pose.y*smoothstep(body.z,body.w,p.y); vec2 o=vec2(pose.z,body.z), q=p.xy-o; p.xy=o+vec2(q.x*cos(a)+q.y*sin(a),q.y*cos(a)-q.x*sin(a)); p.y+=pose.x*smoothstep(body.x,body.y,p.y); return p; }`;
+// body: heights of waist, chest, neck and chin; pose: breath in metres, nod in radians, where the neck is in x, how far the weight shifts sideways
+const LIVE=`uniform vec4 body;uniform vec4 pose;vec3 live(vec3 p){ float a=pose.y*smoothstep(body.z,body.w,p.y); vec2 o=vec2(pose.z,body.z), q=p.xy-o; p.xy=o+vec2(q.x*cos(a)+q.y*sin(a),q.y*cos(a)-q.x*sin(a)); p.y+=pose.x*smoothstep(body.x,body.y,p.y); float h=clamp(p.y/body.z,0.,1.2); p.x+=pose.w*h*h; return p; }`;
 const breath=(s,every)=>.5-.5*Math.cos(2*Math.PI*s/every);
 
 // Projects a picture from the viewpoint it was drawn from: f = focal length / image height, hy = horizon height in the image (0 bottom, 1 top).
-function projector(tex,{src,f,hy,far,back}){ tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping;
-  return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{map:{value:tex},src:{value:new T.Vector3(...src)},f:{value:f},hy:{value:hy},asp:{value:tex.image.width/tex.image.height},far:{value:new T.Color(far)},gain:{value:1},flip:{value:1},off:{value:0},back:{value:back}},
+function projector(tex,{src,f,hy,far,back,rim=0}){ tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping;
+  return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{map:{value:tex},src:{value:new T.Vector3(...src)},f:{value:f},hy:{value:hy},asp:{value:tex.image.width/tex.image.height},far:{value:new T.Color(far)},gain:{value:1},flip:{value:1},off:{value:0},back:{value:back},rim:{value:rim}},
     vertexShader:'attribute float along;varying vec3 w;varying float al;void main(){al=along;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader:frag(`varying vec3 w;varying float al;uniform sampler2D map;uniform vec3 src,far;uniform float f,hy,asp,gain,flip,off,back;
+    fragmentShader:frag(`varying vec3 w;varying float al;uniform sampler2D map;uniform vec3 src,far;uniform float f,hy,asp,gain,flip,off,back,rim;
     void main(){ vec3 d=w-src; d.x=(d.x+off)*flip; // the same picture, mirrored or from a step aside: another corner of the room
       float z=-d.z;
       // closer than the picture reaches: mirror in world space, so floor boards and racks run on straight
       if(al>.5){ float e=f*max(abs(d.y)/(d.y<0.?hy:1.-hy),abs(d.x)/(.5*asp)); if(z<e) z=2.*e-z; }
       z=max(.35,z); vec2 uv=vec2(.5+d.x/z*f/asp,hy+d.y/z*f); vec3 c=texture2D(map,uv).rgb;
       vec2 o=max(vec2(0.),abs(uv-.5)-.5); if(al>.5) o.x=max(0.,abs(d.x/(src.z-back)*f/asp)-.5)*(1.-smoothstep(0.,4.,w.z-back)); // the haze of the wall runs out over the floor
-      c=mix(c,far,.7*smoothstep(0.,.42,max(o.x,o.y))); vec2 g=floor(gl_FragCoord.xy*.75); c*=1.+(fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5)-.5)*.10; gl_FragColor=vec4(c*gain,1.); }`)}); }
+      c=mix(c,far,.7*smoothstep(0.,.42,max(o.x,o.y)));
+      // rim: light floods in where the picture ends, so its mirrored copies never show
+      float m=al>.5?(abs(d.x)-1.1-.345*max(0.,-d.z))*.14:max(abs(uv.x-.5)-.5,(uv.y-1.)*2.); c=mix(c,vec3(1.,.90,.80)/gain,rim*smoothstep(-.12,.20,m)); vec2 g=floor(gl_FragCoord.xy*.75); c*=1.+(fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5)-.5)*.10; gl_FragColor=vec4(c*gain,1.); }`)}); }
 
 // The cut-out with a little relief: it catches parallax like a low bas-relief, the face and folds stay photographic.
 function person(tex,ztex,{height=1.85,y=0,turn=0,fade=0,deep=.16,neck=0}){ const asp=tex.image.width/tex.image.height, geo=new T.PlaneGeometry(height*asp,height,Math.round(90*Math.max(1,asp)),130); geo.translate(0,height/2,0);
-  const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,uniforms:{map:{value:tex},zm:{value:ztex},deep:{value:deep},gain:{value:1},fade:{value:fade},body:{value:new T.Vector4(.50,.74,.815,.85).multiplyScalar(height)},pose:{value:new T.Vector3(0,0,neck)}},
+  const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,uniforms:{map:{value:tex},zm:{value:ztex},deep:{value:deep},gain:{value:1},fade:{value:fade},body:{value:new T.Vector4(.50,.74,.815,.85).multiplyScalar(height)},pose:{value:new T.Vector4(0,0,neck,0)}},
     vertexShader:LIVE+'varying vec2 u;uniform sampler2D zm;uniform float deep;void main(){u=uv;vec3 p=live(position);p.z+=texture2D(zm,uv).r*deep;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
     fragmentShader:frag('varying vec2 u;uniform sampler2D map;uniform float gain,fade;void main(){vec4 c=texture2D(map,u);c.a*=fade>0.?smoothstep(.01,fade,u.y):1.;if(c.a<.01)discard;gl_FragColor=vec4(c.rgb*gain,c.a);}')});
   const m=new T.Mesh(geo,mat); m.position.y=y; m.rotation.y=turn; m.renderOrder=2; m.frustumCulled=false; return m; }
@@ -41,7 +43,7 @@ function engineer(t){
     fragmentShader:frag(`varying vec3 w,n;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} void main(){ vec3 c=mix(vec3(.055,.018,.07),vec3(.13,.045,.10),smoothstep(-2.5,3.,w.x)); c*=1.+(h(floor(w.xz*70.))-.5)*.22; float e=w.z+.85; c=mix(c,vec3(1.,.52,.22),(1.-smoothstep(.0,.05,e))*.8); c=mix(c,vec3(1.,.90,.78),(1.-smoothstep(.012,.022,abs(e-.22)))*.75);
       float d=length(w.xz-vec2(-1.12,-.10)); c=mix(c,vec3(1.,.90,.78),(1.-smoothstep(.012,.024,abs(d-.13)))*.85); if(n.y<.5) c*=.6; gl_FragColor=vec4(c,1.); }`)})); top.position.set(0,FLOOR/2,2.25); top.frustumCulled=false; g.add(top);
   const me=person(t['me-engineer'],t['me-engineer-z'],{height:1.98,neck:.067}); me.position.set(.80,0,0); g.add(shadow(1.3,.42,.8,.80,-.08),shadow(.40,.15,1.7,.67,-.075),shadow(.28,.14,1.7,1.07,-.015),shadow(.26,.12,1.6,.42,-.085),me);
-  const act=(s,since,clock)=>{ tick(s,since,clock); me.material.uniforms.pose.value.set(.018*breath(s,3.8),.09*(breath(s,7.5)-.4),.067); };
+  const act=(s,since,clock)=>{ tick(s,since,clock); me.material.uniforms.pose.value.set(.018*breath(s,3.8),.09*(breath(s,7.5)-.4),.067,.045*(breath(s,9.1)-.5)); };
   return {g,tick:act,smooth:true,pose:16.4,fit:.75,bg:SKY,cam:[[0,2.7,4.55],[0,1.72,0],42],phone:[[0,2.7,4.5],[0,1.82,0],62],pre:[[.1,2.5,4.2],[.2,1.6,0],44]};
 }
 
@@ -107,7 +109,7 @@ function researcher(t){
   const edge=new T.Mesh(new T.PlaneGeometry(.018,.87),flat(0xFFF6EA)); edge.position.set(2.45,5.14,-5.59); g.add(edge);
   const a={}, b={}, eye=new T.Vector3(0,2.35,4.4), far=q=>Math.max(1,Math.hypot(q.x-eye.x,q.z-eye.z)/42);
   const X0=new T.Vector3(), Y0=new T.Vector3(), Z0=new T.Vector3(), B=new T.Matrix4(), R0=new T.Quaternion(), old={};
-  const tick=(_,__,clock)=>{ const s=Math.max(0,clock*PACE)%LOOP, e0=.3; now.value=s; end.value=T.MathUtils.smoothstep(s,LOOP-.9,LOOP-.1); const show=T.MathUtils.smoothstep(s,0,.35)*(1-end.value)+.001, grow=.8+.2*show; me.material.uniforms.pose.value.set(.016*breath(_,4.2),.09*(breath(_,8)-.5),-.050);
+  const tick=(_,__,clock)=>{ const s=Math.max(0,clock*PACE)%LOOP, e0=.3; now.value=s; end.value=T.MathUtils.smoothstep(s,LOOP-.9,LOOP-.1); const show=T.MathUtils.smoothstep(s,0,.35)*(1-end.value)+.001, grow=.8+.2*show; me.material.uniforms.pose.value.set(.016*breath(_,4.2),.09*(breath(_,8)-.5),-.050,.04*(breath(_,9.7)-.5));
     mid(common,s,a); const k=far(a), beat=hit(s), face=Math.atan2(eye.x-a.x,eye.z-a.z);
     ball.position.set(a.x,a.y+.9*k,a.z); ball.rotation.y=face; ball.scale.setScalar(k*(.68+.17*beat)*show); beam.position.set(a.x,a.y+k,a.z); beam.rotation.y=face; beam.scale.set(1.5*k,(11+3*beat)*k,1); beam.material.uniforms.a.value=(.35+.45*beat)*show;
     lines.forEach((l,i)=>{ mid(l,s,b); const r=far(b), H=2.35*Math.pow(r,.75), m=men[i], run_=Math.min(1,b.v/4), bob=Math.sin(s*5.2+i*1.7)*.018+Math.abs(b.lean)*-.10;
