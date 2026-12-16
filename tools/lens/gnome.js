@@ -30,8 +30,8 @@ export function gnome(left){ // left: which shoulder goes first
   if(left){ g.scale(1,1,-1); const i=g.attributes; for(const n of Object.keys(i)){ const a=i[n], z=a.itemSize; for(let t=0;t<a.count;t+=3) for(let q=0;q<z;q++){ const A=a.array, u=(t+1)*z+q, w=(t+2)*z+q, s=A[u]; A[u]=A[w]; A[w]=s; } } g.computeVertexNormals(); }
   return g;
 }
-export const gnomeSkin=(color,frag)=>new T.ShaderMaterial({uniforms:{c:{value:new T.Color(color)},sway:{value:new T.Vector2()}},
+export const gnomeSkin=(color,frag)=>new T.ShaderMaterial({transparent:true,uniforms:{c:{value:new T.Color(color)},sway:{value:new T.Vector2()},show:{value:1}},
   vertexShader:`attribute vec3 color;attribute float tint;uniform vec3 c;uniform vec2 sway;varying vec3 k,n,w;
     void main(){ k=mix(color,c,tint); vec3 p=position; float b=max(0.,p.y-.76); p.xz+=sway*b*b*2.6; n=normalize(mat3(modelMatrix)*normal); vec4 q=modelMatrix*vec4(p,1.); w=q.xyz; gl_Position=projectionMatrix*viewMatrix*q; }`,
-  fragmentShader:frag(`varying vec3 k,n,w; void main(){ vec3 N=normalize(n),V=normalize(cameraPosition-w),L=normalize(vec3(.70,.55,.50)); float d=dot(N,L)*.5+.5, r=pow(1.-max(0.,dot(N,V)),3.);
-    vec3 c=k*mix(vec3(.40,.24,.46),vec3(1.22,1.08,.96),smoothstep(.22,.86,d)); c+=k*vec3(.30,.16,.24)*max(0.,-N.y)*.8; c+=vec3(1.,.62,.52)*r*.34*smoothstep(.3,.8,d); c+=vec3(.30)*pow(max(0.,dot(reflect(-L,N),V)),28.); gl_FragColor=vec4(c,1.); }`)});
+  fragmentShader:frag(`varying vec3 k,n,w; uniform float show; void main(){ vec3 N=normalize(n),V=normalize(cameraPosition-w),L=normalize(vec3(.70,.55,.50)); float d=dot(N,L)*.5+.5, r=pow(1.-max(0.,dot(N,V)),3.);
+    vec3 c=k*mix(vec3(.40,.24,.46),vec3(1.22,1.08,.96),smoothstep(.22,.86,d)); c+=k*vec3(.30,.16,.24)*max(0.,-N.y)*.8; c+=vec3(1.,.62,.52)*r*.34*smoothstep(.3,.8,d); c+=vec3(.30)*pow(max(0.,dot(reflect(-L,N),V)),28.); gl_FragColor=vec4(c,show); }`)});

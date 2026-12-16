@@ -6,8 +6,8 @@ import { makeWorlds, TEX, C } from './worlds.js';
 /* global ART: a hash of the pictures, set by the build, so a browser never mixes old pictures with new code */
 
 const AREAS=['engineer','researcher','powerlifter'];
-const V=(x,y,z)=>new T.Vector3(x,y,z), clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), sm=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
-const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2, now=()=>performance.now()/1000;
+const mixed=(a,b,u)=>a+(b-a)*u, V=(x,y,z)=>new T.Vector3(x,y,z), clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), sm=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
+const POW=2.3, ease=t=>t<.5?Math.pow(2*t,POW)/2:1-Math.pow(2-2*t,POW)/2, now=()=>performance.now()/1000;
 const lookQ=(pos,at)=>new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(pos,at,V(0,1,0)));
 const ONE=V(1,1,1), DIST=2.0; // how far behind the destination camera the world side of the portal sits
 
@@ -15,6 +15,12 @@ const ONE=V(1,1,1), DIST=2.0; // how far behind the destination camera the world
 const px=(x,y)=>[(590+x/5-571)/256,(256-(140+y/5))/256];
 const LENS=[[[340,270],[420,253],[500,261],[566,288],[586,314],[560,365],[510,430],[455,472],[390,488],[325,478],[303,440],[306,360],[320,295]],[[650,326],[662,290],[700,256],[760,238],[810,240],[818,262],[795,330],[760,395],[715,442],[674,458],[656,420],[645,370]]];
 const X0=(228-571)/256, X1=(1028-571)/256; // the part of the source that assets/lens/portrait.webp covers
+
+const FRAME=900/620; // the shape of the small picture of a world
+// Between two stories bands in the page's colours run across the screen, like the ones between the scenes of the gym: [lead in %, colour]
+const BANDS=[[0,'#FFC46B'],[24,'#FFF3E6'],[7,'#FF7A33'],[13,'#F0357F'],[26,'#C42848'],[4,'#FF5C4D'],[20,'#FFC46B'],[10,'#FFF3E6'],[29,'#F0357F'],[16,'#FF7A33']], STEP=100/BANDS.length;
+const PAINT='linear-gradient('+BANDS.map(([,c],i)=>`${c} ${i*STEP}% ${(i+1)*STEP}%`).join()+')';
+const edge=(x,far)=>({opacity:1,clipPath:`polygon(${BANDS.flatMap(([d],i)=>[`${x+d}% ${i*STEP}%`,`${x+d}% ${(i+1)*STEP+.1}%`]).join()},${far}% 100%,${far}% 0%)`});
 
 export async function start(o){
   const R=new T.WebGLRenderer({canvas:o.canvas,antialias:true,powerPreference:'high-performance'}), life={};
@@ -43,16 +49,16 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
     vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:`varying vec2 p;uniform sampler2D t;uniform vec3 paper;uniform float off,seed;
     float h(float n){return fract(sin(n*91.7+seed*13.1)*4375.5);}
-    void main(){ float row=floor(p.y*26.), sh=(h(row)-.5)*off*step(.45,h(row+7.)); vec2 uv=vec2((p.x+sh-(${X0.toFixed(5)}))/${(X1-X0).toFixed(5)},p.y/2.+.5);
+    void main(){ float row=floor(p.y*26.), sh=(h(row)-.5)*off*step(.45,h(row+7.))*smoothstep(.16,.62,distance(p,vec2(${px(440,372).map(v=>v.toFixed(4))}))); vec2 uv=vec2((p.x+sh-(${X0.toFixed(5)}))/${(X1-X0).toFixed(5)},p.y/2.+.5);
       vec2 u=clamp(uv,0.,1.); float in_=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
       vec3 c=vec3(texture2D(t,u+vec2(off*.02,0)).r,texture2D(t,u).g,texture2D(t,u-vec2(off*.02,0)).b);
       gl_FragColor=vec4(mix(paper,c,in_),1.);\n#include <colorspace_fragment>\n}`});
   const sheet=new T.Shape([[-14,-9],[14,-9],[14,9],[-14,9]].map(a=>new T.Vector2(...a))); shapes.forEach(p=>sheet.holes.push(new T.Path(p))); S1.add(new T.Mesh(new T.ShapeGeometry(sheet),face));
-  // `pre` is a framed picture of the world, readable from afar; `thru` fades it into the view seen through the hole, so flying in has no seam
+  // `pre` is a framed picture of the world, readable from afar; `thru` fades it into the view seen through the hole. Both are drawn at one place and size while they change (a, b and m below), so there is one figure and no seam
   const glass=shapes.map(p=>{ const x=p.map(q=>q.x),y=p.map(q=>q.y),a=Math.min(...x),b=Math.min(...y),w=Math.max(...x)-a,h=Math.max(...y)-b;
-    const mat=new T.ShaderMaterial({uniforms:{map:{value:RT.texture},pre:{value:PRE.texture},bb:{value:new T.Vector4(a-w*.02,b-h*.02,w*1.04,h*1.04)},res:{value:new T.Vector2(1,1)},t:{value:tex},k:{value:1},thru:{value:0}},
+    const mat=new T.ShaderMaterial({uniforms:{map:{value:RT.texture},pre:{value:PRE.texture},bb:{value:new T.Vector4(a-w*.02,b-h*.02,w*1.04,h*1.04)},res:{value:new T.Vector2(1,1)},t:{value:tex},k:{value:1},thru:{value:0},a:{value:new T.Vector4()},b:{value:new T.Vector4()},m:{value:new T.Vector4(1,1,1,1)}},
       vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:`varying vec2 p;uniform sampler2D map,pre;uniform vec4 bb;uniform vec2 res;uniform sampler2D t;uniform float k,thru;void main(){vec3 glass=texture2D(t,vec2((p.x-(${X0.toFixed(5)}))/${(X1-X0).toFixed(5)},p.y/2.+.5)).rgb;vec4 c=texture2D(map,gl_FragCoord.xy/res),a=texture2D(pre,(p-bb.xy)/bb.zw);gl_FragColor=vec4(mix(mix(a.rgb,c.rgb,thru),glass,k),1.);\n#include <colorspace_fragment>\n}`});
+      fragmentShader:`varying vec2 p;uniform sampler2D map,pre;uniform vec4 bb;uniform vec2 res;uniform sampler2D t;uniform float k,thru;uniform vec4 a,b,m;void main(){vec3 glass=texture2D(t,vec2((p.x-(${X0.toFixed(5)}))/${(X1-X0).toFixed(5)},p.y/2.+.5)).rgb;vec2 d=p-b.xy;vec4 c=texture2D(map,(gl_FragCoord.xy+(a.zw+d*m.zw-p)*b.zw)/res),e=texture2D(pre,(a.xy+d*m.xy-bb.xy)/bb.zw);gl_FragColor=vec4(mix(mix(e.rgb,c.rgb,thru),glass,k),1.);\n#include <colorspace_fragment>\n}`});
     const o=new T.Mesh(new T.ShapeGeometry(new T.Shape(p)),mat); o.position.z=-.002; S1.add(o); return mat; });
   const HOLE=V(...px(440,372),0);
 
@@ -74,9 +80,9 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
     open(k){ gen++; unveil(); area=shown=k; wt0=now(); dress(); return fly(1,visits++?1.15:1.75); },
     close(){ gen++; unveil(); return area?fly(0,.95):Promise.resolve(); },
     set(k){ gen++; unveil(); place(k); },
-    async swap(k,mid){ const id=++gen; unveil(); if(still){ place(k); mid(); return; } veil.style.background='#'+new T.Color(worlds[k].bg).getHexString();
-      try { await veil.animate([{opacity:0},{opacity:1}],{duration:150,fill:'forwards'}).finished; } catch { return; } // cancelled by a newer call
-      if(id!==gen||dead) return; unveil(); place(k); mid(); veil.animate([{opacity:1},{opacity:0}],{duration:320}); },
+    async swap(k,mid){ const id=++gen; unveil(); if(still){ place(k); mid(); return; } veil.style.background=PAINT;
+      try { await veil.animate([edge(-30,-40),edge(100,-40)],{duration:230,easing:'cubic-bezier(.45,0,.7,1)',fill:'forwards'}).finished; } catch { return; } // cancelled by a newer call
+      if(id!==gen||dead) return; unveil(); place(k); mid(); veil.animate([edge(-30,140),edge(100,140)],{duration:300,easing:'cubic-bezier(.3,0,.5,1)'}); },
     cancel(){ gen++; unveil(); }, // a swap called off before the next world was placed: the scene stays as it is
     still(v){ still=v; if(v){ mouse.x=mouse.y=mouse.sx=mouse.sy=0; if(p!==target) finish(); } wake(); },
     rest(v){ if(resting&&!v) wake(); resting=v; }, // the picture is scrolled out of sight: draw nothing
@@ -112,7 +118,7 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
     const dt=t-last; last=t; dirty--;
     // drop resolution rather than frames on a slow GPU
     if(flying&&dt<.25){ slow+=dt; if(++n===24){ if(slow/n>.026&&ratio>.8){ ratio=Math.max(.75,ratio*.75); resize(); } slow=n=0; } }
-    if(flying){ const u=dur?clamp((t-t0)/dur):1; p=from+(target-from)*u; if(u>=1) finish(); }
+    if(flying){ const u=dur?clamp((t-t0)/dur):1; p=from+(target-from)*u; if(u>=1) finish(); else if(target&&u>.84) settle(); } // the story comes in while the camera slows down
     const hover=want();
     if(!area){ if(hover&&shown!==hover&&(dark>.6||still)){ shown=hover; wt0=t; dress(); }
       if(!hover&&dark>.995&&t-lastMove>1.5&&dirty<=0) return; } // nothing moves at rest
@@ -120,13 +126,17 @@ async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
     w.tick(still?6:t,still?9:area?wt-(w.arrive||0):9,still?w.pose:area?wt:w.glimpse??t); // time, time since arrival, time of a run that starts with the visit
     const {e,inside}=camera(); // after tick: a world may move its own camera
     face.uniforms.off.value=area?e*.35:0; face.uniforms.seed.value=Math.floor(t*6);
-    air(w);
+    air(w); w.span=phone()?1:.47; // the part of the canvas that the story leaves free
     hub.style.opacity=area?1-sm(0,.16,e):'';
     if(inside){ R.render(S2,cam); return; }
-    pcam.clearViewOffset(); pcam.position.set(...w.pre[0]); pcam.quaternion.copy(lookQ(V(...w.pre[0]),V(...w.pre[1]))); pcam.fov=w.pre[2]; pcam.aspect=900/620; pcam.near=.15; pcam.updateProjectionMatrix(); pcam.updateMatrixWorld(true); into(PRE,pcam);
-    const thru=area?sm(.10,.24,e):0;
+    pcam.clearViewOffset(); pcam.position.set(...w.pre[0]); pcam.quaternion.copy(lookQ(V(...w.pre[0]),V(...w.pre[1]))); pcam.fov=w.pre[2]; pcam.aspect=FRAME; pcam.near=.15; pcam.updateProjectionMatrix(); pcam.updateMatrixWorld(true); into(PRE,pcam); const mark=[0,.4].map(y=>V(...w.pre[1]).add(V(0,y,0))), far=mark.map(v=>v.clone().project(pcam)); // the middle of the picture and a point above it: where both views show them
+    const thru=area?sm(.36,.56,e):0;
     if(thru>0){ const c=wcam(area), M=new T.Matrix4().compose(c.pos.clone().add(V(0,0,DIST).applyQuaternion(c.q)),c.q,ONE).multiply(new T.Matrix4().makeTranslation(-HOLE.x,-HOLE.y,-HOLE.z)).multiply(cam.matrixWorld);
-      M.decompose(pcam.position,pcam.quaternion,pcam.scale); pcam.projectionMatrix.copy(cam.projectionMatrix); pcam.projectionMatrixInverse.copy(cam.projectionMatrixInverse); pcam.updateMatrixWorld(true); into(RT,pcam); }
+      M.decompose(pcam.position,pcam.quaternion,pcam.scale); pcam.projectionMatrix.copy(cam.projectionMatrix); pcam.projectionMatrixInverse.copy(cam.projectionMatrixInverse); pcam.updateMatrixWorld(true); into(RT,pcam);
+      const o=HOLE.clone().project(cam), sx=HOLE.clone().add(V(.01,0,0)).project(cam).sub(o).x*100, sy=HOLE.clone().add(V(0,.01,0)).project(cam).sub(o).y*100, [n0,n1]=mark.map(v=>{ const q=v.clone().project(pcam); return [HOLE.x+(q.x-o.x)/sx,HOLE.y+(q.y-o.y)/sy]; });
+      glass.forEach(({uniforms:g})=>{ const q=g.bb.value, [x,y,top]=[q.x+(far[0].x+1)/2*q.z,q.y+(far[0].y+1)/2*q.w,q.y+(far[1].y+1)/2*q.w], h0=top-y, h1=n1[1]-n0[1], h=h0**(1-thru)*h1**thru, wide=q.z/q.w/FRAME;
+        g.a.value.set(x,y,...n0); g.b.value.set(mixed(x,n0[0],thru),mixed(y,n0[1],thru),sx*size.x/2,sy*size.y/2); g.m.value.set(h0/h*wide**thru,h0/h,h1/h*wide**(thru-1),h1/h); }); }
+    else glass.forEach(({uniforms:g})=>{ g.a.value.set(0,0,0,0); g.b.value.set(0,0,0,0); g.m.value.set(1,1,1,1); });
     const goal=area||hover===shown?0:1; dark+=(goal-dark)*(still?1:.16);
     glass.forEach(g=>{ g.uniforms.k.value=dark; g.uniforms.thru.value=thru; });
     R.render(S1,cam);

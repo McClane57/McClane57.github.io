@@ -68,11 +68,17 @@
   // Home <-> story moves are camera flights when the 3D scene is live; `trip` makes the latest click win.
   async function travel(view, anchor) {
     const id = ++trip;
+    root.classList.remove('homing');
     const land = () => { swapping = false; root.classList.remove('fly'); lock(false); };
     if (view === 'home') {   // the cards are invisible until the camera is back, so they wait for it
-      land(); show('home'); views.home.inert = true;
+      const was = views[current], left = current;
+      land(); show('home'); views.home.inert = true; root.classList.add('homing');
+      if (STORIES.includes(left) && !still()) {   // the text leaves, it does not blink out
+        was.classList.add('on', 'off'); was.inert = true;
+        setTimeout(() => { was.classList.remove('off'); was.inert = false; if (current !== left) was.classList.remove('on'); }, 200);
+      }
       await lens.close();
-      if (id === trip) { views.home.inert = false; card()?.focus({ preventScroll: true }); }
+      if (id === trip) { root.classList.remove('homing'); views.home.inert = false; card()?.focus({ preventScroll: true }); }
       return;
     }
     story = view;
@@ -87,7 +93,7 @@
   // Everything under way ends now, on the view the URL names.
   function arrive() {
     const { view, anchor } = parse(location.hash), moving = view !== current, back = view === 'home' && views.home.inert;
-    trip++; swapping = false; root.classList.remove('fly'); lock(false);
+    trip++; swapping = false; root.classList.remove('fly', 'homing'); lock(false);
     lens?.set(STORIES.includes(view) ? view : null);
     if (moving) show(view, anchor, true); else if (back) card()?.focus({ preventScroll: true });
   }
@@ -120,7 +126,7 @@
       return;
     }
     if (lens && onStage(view) && onStage(current)) return travel(view, anchor);
-    trip++; swapping = false; root.classList.remove('fly'); lock(false);
+    trip++; swapping = false; root.classList.remove('fly', 'homing'); lock(false);
     if (lens) lens.set(STORIES.includes(view) ? view : null);
     const samePlace = onStage(view) && onStage(current);
     if (busy || still() || !current || !e || !pointer || samePlace) {   // a click during a sweep swaps at once

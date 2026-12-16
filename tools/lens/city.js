@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { part, limb } from './gnome.js';
-const rnd=(()=>{let s=23;return(a=0,b=1)=>{s=(s*16807)%2147483647;return a+(b-a)*(s/2147483647);};})(), sm=T.MathUtils.smoothstep, clamp=T.MathUtils.clamp;
+const mixed=(a,b,u)=>a+(b-a)*u, rnd=(()=>{let s=23;return(a=0,b=1)=>{s=(s*16807)%2147483647;return a+(b-a)*(s/2147483647);};})(), sm=T.MathUtils.smoothstep, clamp=T.MathUtils.clamp;
 const frag=s=>s.replace(/}\s*$/,'\n#include <colorspace_fragment>\n}');
 export const FLOOR=-4, LOOP=28, SKY=0xFF9E86;
 const INK=0x2B1833, CREAM=0xFFF3E2, GOLD=0xF2B23C, PINK=0xF0357F, GLASS=0x1B2340, TEAL=0x12B5A0;
@@ -53,7 +53,7 @@ export function city(shadow){
 
   // the plan; both roads share the trunk up to the fork
   const DC=[{x:-9.5,z:-38,k:'1'},{x:3.2,z:-47,k:'2'},{x:7.6,z:-39,k:'N'}], NEW={x:-2.7,z:-17.5}, trunk=[[1.9,-3],[1.9,-25]], FORK=22-.9;
-  const R={two:line([...trunk,[1.9,-39.6],[3.2,-40.9],[3.2,-45]]),one:line([[-16,-18],[-16,-22],[-9.5,-28.5],[-9.5,-36]]),n:line([[17,-21],[17,-24],[7.6,-33.4],[7.6,-37]]),fresh:line([...trunk,[-.6,-27.5],[-4.2,-27.5],[-6.6,-25.1],[-6.6,-19.2],[-4.9,-17.5],[-4.1,-17.5]])}, GATE=R.fresh.len;
+  const R={two:line([...trunk,[1.9,-39.6],[3.2,-40.9],[3.2,-45]]),one:line([[-16,-18],[-16,-22],[-9.5,-28.5],[-9.5,-36]]),n:line([[17,-21],[17,-24],[7.6,-33.4],[7.6,-37]]),fresh:line([...trunk,[-.6,-27.5],[-3.6,-27.5],[-5.95,-25.15],[-5.95,-18.55],[-4.9,-17.5],[-4.1,-17.5]])}, GATE=R.fresh.len;
 
   // quiet copper: bundles of thin traces that turn by 45 degrees too, with vias at their ends
   const taken=[...DC.map(c=>[c.x,c.z,4]),[NEW.x,NEW.z,4]], clear=(x,z,r)=>taken.every(t=>Math.hypot(t[0]-x,t[1]-z)>t[2]+r); for(const r of Object.values(R)) for(let s=0;s<=r.len;s+=.8) taken.push([...r.pos(s),1.7]);
@@ -80,7 +80,7 @@ export function city(shadow){
   // datacenters with a sign on the roof
   const sign=(text,bg,fg,w,h)=>{ const cv=document.createElement('canvas'); cv.width=512; cv.height=Math.round(512*h/w); const x=cv.getContext('2d'), tx=new T.CanvasTexture(cv); tx.colorSpace=T.SRGBColorSpace; tx.anisotropy=4;
     const draw=()=>{ x.fillStyle=bg; x.fillRect(0,0,cv.width,cv.height); x.strokeStyle=fg; x.lineWidth=16; x.strokeRect(18,18,cv.width-36,cv.height-36); x.fillStyle=fg; x.textAlign='center'; x.textBaseline='middle'; x.font=`700 ${cv.height*.66}px Oswald,"Arial Narrow",sans-serif`; x.fillText(text,cv.width/2,cv.height*.545); tx.needsUpdate=true; }; draw(); document.fonts?.load('700 40px Oswald').then(draw,()=>{}); return new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tx,fog:false,side:T.DoubleSide})); };
-  const place=(c,o,text,w,h,bg,fg)=>{ const m=add(center(o),toy(),c.x,c.z), s=sign(text,bg,fg,w,h); s.position.set(0,o.h+1.02+h/2,.5); m.add(s,new T.Mesh(mergeGeometries([-1,1].map(q=>part(box(.12,.7,.12),INK,{at:[q*w*.32,o.h+.72,.44]}))),toy())); const sh=shadow(o.w*2.3,o.d*2.2,.85,c.x-.7,c.z+.3,Y+.05); g.add(sh); return {m,sh:sh.material.uniforms.a,u:m.material.uniforms}; };
+  const place=(c,o,text,w,h,bg,fg)=>{ const m=add(center(o),toy(),c.x,c.z), s=sign(text,bg,fg,w,h); s.position.set(0,o.h+1.02+h/2,.5); const top=new T.Group(); top.add(s,new T.Mesh(mergeGeometries([-1,1].map(q=>part(box(.12,.7,.12),INK,{at:[q*w*.32,o.h+.72,.44]}))),toy())); m.add(top); const sh=shadow(o.w*2.3,o.d*2.2,.85,c.x-.7,c.z+.3,Y+.05); g.add(sh); return {m,top,sh:sh.material.uniforms.a,u:m.material.uniforms}; };
   const old=DC.map(c=>place(c,{w:5.2,h:4.6,d:3.6},c.k,2.3,1.7,'#2B1833','#FFF3E2')), fresh=place(NEW,{w:3.2,h:3.0,d:2.8,body:TEAL,trim:CREAM},'N+1',2.9,1.45,'#F0357F','#FFF6EA');
   const pad=add(new T.PlaneGeometry(4.9,4.0).rotateX(-Math.PI/2),flat(0x7A1240),NEW.x,NEW.z,Y+.03).material.uniforms.o;
 
@@ -92,18 +92,19 @@ export function city(shadow){
   const N=26, dp=new Float32Array(N*3), dg=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(dp,3)), jit=Array.from({length:N},()=>[rnd(-1,1),rnd(.4,1),rnd(-1,1)]), dot=document.createElement('canvas'); dot.width=dot.height=32; { const x=dot.getContext('2d'), r=x.createRadialGradient(16,16,0,16,16,16); r.addColorStop(0,'#fff'); r.addColorStop(.6,'rgba(255,255,255,.7)'); r.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=r; x.fillRect(0,0,32,32); }
   const dust=new T.Points(dg,new T.PointsMaterial({map:new T.CanvasTexture(dot),color:0xFFC27A,size:.34,transparent:true,opacity:.9,depthWrite:false,fog:false})); dust.frustumCulled=false; dust.renderOrder=3; g.add(dust);
 
-  const DIG=[.6,10], UP=[9.2,10.8], OPEN=11.4, DOWN=[16.5,23.5];
-  const tick=(_,__,clock)=>{ const s=Math.max(0,clock)%LOOP, here=1-sm(s,LOOP-1.1,LOOP-.1), start=sm(s,0,.5), u=clamp((s-DIG[0])/(DIG[1]-DIG[0]),0,1), head=FORK+(GATE-FORK)*u;
-    lay.head.value=head; lay.plan.value=(1-sm(s,OPEN-.4,OPEN+.4))*start; lay.o.value=here;
+  // the digger comes up the trunk in the place of one taxi (it would pass the fork at SLOT), waits at the fork, lays the road, folds its arm, backs off behind the plot and only then the datacenter comes up
+  const SLOT=-.91, DIG=[.5,8.8], BACK=[9,12.4], UP=[10.2,11.4], OPEN=12, DOWN=[16.5,23.5], HIDE=FORK+6.3, FOLD=[1.15,-2.45,.2];
+  const tick=(_,__,clock)=>{ const s=Math.max(0,clock)%LOOP, here=1-sm(s,LOOP-1.5,LOOP-.5), u=clamp((s-DIG[0])/(DIG[1]-DIG[0]),0,1), head=s>LOOP-1.1?mixed(GATE,FORK,sm(s,LOOP-1.1,LOOP-.05)):FORK+(GATE-FORK)*u;
+    lay.head.value=head; lay.plan.value=1-sm(s,OPEN-.4,OPEN+.4)*(1-sm(s,LOOP-1.3,LOOP-1));
     // the digger drives ahead of the road and is gone when it is done
-    const gone=sm(s,DIG[1]+.2,DIG[1]+1.1), w=s*3.4, ds=Math.min(head+1.1,GATE-.3), [x,z]=R.fresh.pos(ds), k=(1-gone)*start; D.visible=k>.01; D.position.set(x,Y+.05+Math.abs(Math.sin(s*13))*.03*(1-gone),z); D.rotation.y=R.fresh.dir(ds); D.scale.setScalar(Math.max(.001,k*1.05)); boom.rotation.z=.62+.20*Math.sin(w); stick.rotation.z=-1.75+.38*Math.sin(w+1.1); scoop.rotation.z=.55+.55*Math.sin(w+2.1);
+    const come=s>LOOP+SLOT-FORK/V?s-LOOP:s<DIG[0]?s:null, last=Math.min(FORK+(GATE-FORK)+1.1,GATE-.3), w=s*3.4, ds=come!==null?FORK+1.1+Math.min(0,come-SLOT-1.1/V)*V:s<BACK[0]?Math.min(head+1.1,last):mixed(last,HIDE,sm(s,...BACK)), [x,z]=R.fresh.pos(ds), k=come!==null?1:1-sm(s,BACK[1]-.5,BACK[1]), gone=come!==null?1:Math.max(1-sm(s,DIG[0],DIG[0]+.5),sm(s,DIG[1]-.1,BACK[0]+.3)); D.visible=k>.01&&ds>.1; D.position.set(x,Y+.05+Math.abs(Math.sin(s*13))*.03*(1-gone),z); D.rotation.y=R.fresh.dir(ds); D.scale.setScalar(Math.max(.001,k*1.05)); [[boom,.62+.20*Math.sin(w)],[stick,-1.75+.38*Math.sin(w+1.1)],[scoop,.55+.55*Math.sin(w+2.1)]].forEach(([m,a],i)=>{ m.rotation.z=mixed(a,FOLD[i],gone); });
     const [hx,hz]=R.fresh.pos(Math.min(head+3.2,GATE)); jit.forEach((j,i)=>{ const a=(s*1.3+i/N)%1; dp[i*3]=hx+j[0]*a*1.5; dp[i*3+1]=Y+.1+a*2.6*j[1]-a*a*2.6; dp[i*3+2]=hz+j[2]*a*1.5; }); dg.attributes.position.needsUpdate=true; dust.visible=u>0&&u<1;
-    // N+1 rises with a small bounce, then its lamps come on
-    const r=clamp((s-UP[0])/(UP[1]-UP[0]),0,1), up=Math.max(.001,(1+2.2*(r-1)**3+1.2*(r-1)**2)*here), wide=.7+.3*Math.min(1,up); fresh.m.scale.set(wide,up,wide); fresh.m.visible=up>.01; fresh.sh.value=.85*Math.min(1,up); fresh.u.lit.value=sm(s,UP[1]-.2,OPEN+.6)*1.05*here; pad.value=.9*start*here;
+    // N+1 comes up through the board as one solid piece, puts up its sign, then the lamps come on
+    const r=clamp((s-UP[0])/(UP[1]-UP[0]),0,1), up=(1-(1-r)**3)*here; fresh.m.position.y=Y-(1-up)*4.8; fresh.m.visible=up>.01; fresh.top.position.y=-2.7*(1-sm(s,UP[1]-.25,UP[1]+.35)*(1-sm(s,LOOP-1.9,LOOP-1.5))); fresh.sh.value=.85*Math.min(1,up); fresh.u.lit.value=sm(s,UP[1]-.2,OPEN+.6)*1.05*(1-sm(s,LOOP-2.1,LOOP-1.5)); pad.value=.9;
     // the second datacenter goes dark for a while
-    const off=sm(s,DOWN[0],DOWN[0]+.5)*(1-sm(s,DOWN[1],DOWN[1]+.8)), two=old[1].u; two.lit.value=1.05*(1-off); two.dim.value=1-.9*off; two.warn.value=off*(.5+.5*Math.sin(s*8));
+    const off=sm(s,DOWN[0],DOWN[0]+.5)*(1-sm(s,DOWN[1],DOWN[1]+.8)), two=old[1].u; two.lit.value=1.05*(1-off); two.dim.value=1-.9*off; two.warn.value=off*(q=>q<0?0:q<.9?Math.sin(Math.PI*q/.3)**2:.10)(s-DOWN[0]-.1); // three red flashes, then it stays dark
     // a taxi picks its road at the fork: to datacenter 2 while it answers, to N+1 when it does not, and by turns when both are up
     let c=0; for(const [r,ph] of [[R.one,1],[R.n,4.5]]) for(let i=0;i<SIDE;i++) drive(cars[c++],r,(Math.max(0,clock)*V+ph+i*EVERY)%(SIDE*EVERY));
-    for(let i=0;i<QUEUE;i++){ const n=Math.floor(s*V/GAP)-i, t0=n*GAP/V, at=t0+FORK/V, turn=at>OPEN&&(n%2===0||(at>DOWN[0]-.5&&at<DOWN[1])); drive(cars[c++],turn?R.fresh:R.two,(s-t0)*V,turn?here:1); } };
+    for(let i=0;i<QUEUE;i++){ const n=Math.floor(s*V/GAP)-i, t0=n*GAP/V, at=t0+FORK/V, turn=at>OPEN&&at<LOOP-3&&(n%2===0||(at>DOWN[0]-.5&&at<DOWN[1])), his=[SLOT,LOOP+SLOT].some(q=>Math.abs(at-q)<.6); drive(cars[c++],turn?R.fresh:R.two,(s-t0)*V,his?0:1); } };
   return {g,tick};
 }

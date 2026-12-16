@@ -219,7 +219,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 .intro{position:absolute;left:0;right:0;top:20px;text-align:center;padding:0 370px;pointer-events:none}
 .role{font:600 15px/1.3 var(--sans);color:var(--ink-2);margin:0 0 6px}
 .intro h1{font:800 clamp(26px,2.9vw,44px)/1.04 var(--sans);letter-spacing:-.03em;margin:0 auto;max-width:19em;text-wrap:balance}
-.node{position:absolute;width:248px;background:var(--paper-card);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--accent);transition:transform .22s var(--ease),box-shadow .22s var(--ease)}
+.node{-webkit-tap-highlight-color:transparent;position:absolute;width:248px;background:var(--paper-card);border:2px solid var(--ink);box-shadow:6px 6px 0 var(--accent);transition:transform .22s var(--ease),box-shadow .22s var(--ease)}
 .node .art{display:block;width:100%;height:clamp(58px,12.5svh,116px);border-bottom:2px solid var(--ink)}
 .node .tx{display:block;padding:12px 14px 13px}
 .node:hover,.node:focus-visible{transform:translate(-3px,-3px);box-shadow:10px 10px 0 var(--accent)}
@@ -252,7 +252,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
 .story :focus-visible{outline-color:var(--acc)}
 .s-bar{display:flex;justify-content:space-between;align-items:center;padding:16px 34px}
 .crumb{font:700 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
-.back{font:700 13px/1 var(--mono);border:2px solid var(--fg);padding:13px 14px;transition:background .15s,color .15s} .back:hover{background:var(--fg);color:var(--bg)}
+.back{-webkit-tap-highlight-color:transparent;font:700 13px/1 var(--mono);border:2px solid var(--fg);padding:13px 14px;transition:background .15s,color .15s} .back:hover{background:var(--fg);color:var(--bg)}
 .s-in{padding:8px 34px 60px;max-width:1000px}
 .story .arc{font:500 26px/1 var(--hand);color:var(--acc);margin:0 0 8px;transform:rotate(-1deg);display:inline-block}
 .s-title{font:700 clamp(54px,7vw,112px)/1 var(--disp);text-transform:uppercase;letter-spacing:-.01em;margin:0}
@@ -288,7 +288,8 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
   .stage #veil{display:block;position:fixed;inset:0;z-index:30;opacity:0;pointer-events:none}
   .stage .hub{position:fixed;inset:0;height:100svh;min-height:0;--u:calc(100svh * .3984)}
   .hub-pic{transition:opacity .35s} .gl .hub-pic{opacity:0}
-  .fly .hub,.fly .top{pointer-events:none} .fly .top{opacity:0;transition:opacity .25s} .fly .hub *{pointer-events:none}
+  .fly .hub,.fly .top{pointer-events:none} .fly .top{opacity:0;transition:opacity .25s} .fly .hub *{pointer-events:none} .homing .top{animation:top-in .25s .62s both} @keyframes top-in{from{opacity:0;visibility:hidden}}
+  .motion.stage .story.on.off{pointer-events:none;animation:story-out .2s ease-in forwards} @keyframes story-out{to{opacity:0;transform:translate(var(--out,40px,0))}}
   html:not([data-at=home]).stage .top{display:none}
   .stage .story.on{display:block;position:fixed;z-index:20;inset:0 0 0 auto;width:53vw;overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:84px;background:var(--bg-a);border-left:2px solid var(--acc)}
   .stage .s-bar{position:sticky;top:0;z-index:2;background:var(--bg)}
@@ -314,7 +315,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
   .hub-foot{position:absolute;left:14px;right:14px;bottom:2px;justify-content:space-between;font-size:12px} .hub-foot span{display:none}
   .s-bar{padding:8px 16px} .s-in{padding:8px 16px 40px} .s-title{font-size:52px} .chap{grid-template-columns:minmax(0,1fr)} .story .phones{justify-content:flex-start}
   /* the story scrolls over the whole screen and starts below the picture; the picture goes up with it (site.js does the same where scroll timelines are missing) */
-  .stage .story.on{inset:0;width:auto;border-left:0;background:none;scroll-timeline:--story block} .stage .story.on::before{content:"";display:block;height:46svh} .motion.stage .story.on{animation-name:story-up}
+  .stage .story.on{inset:0;width:auto;border-left:0;background:none;scroll-timeline:--story block} .stage .story.on::before{content:"";display:block;height:46svh} .motion.stage .story.on{animation-name:story-up} .story{--out:0,40px}
   .stage .s-bar{border-top:2px solid var(--acc)} .stage .s-in{background:var(--bg);min-height:60svh} .still{inset:0 0 54%;background-position:50% 12%}
   @supports (animation-timeline:scroll()) and (timeline-scope:--story){ .stage{timeline-scope:--story} .stage:not([data-at=home]) #stage{animation:lift linear both;animation-timeline:--story;animation-range:0 100svh} }
 }

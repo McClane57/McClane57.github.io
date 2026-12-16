@@ -8,22 +8,28 @@ export const C={cyan:0x2EA6E6,pink:0xF0357F,navy:0x14233B,paper:0xFFF3E6,card:0x
 const rnd=(()=>{let s=11;return(a=0,b=1)=>{s=(s*16807)%2147483647;return a+(b-a)*(s/2147483647);};})();
 const frag=s=>s.replace(/}\s*$/,'\n#include <colorspace_fragment>\n}');
 
+// A standing figure breathes and nods: the chest rises above the waist, the head turns on the neck as one piece; legs and feet stay where they are.
+// body: heights of waist, chest, neck and chin; pose: breath in metres, nod in radians, where the neck is in x
+const LIVE=`uniform vec4 body;uniform vec3 pose;vec3 live(vec3 p){ float a=pose.y*smoothstep(body.z,body.w,p.y); vec2 o=vec2(pose.z,body.z), q=p.xy-o; p.xy=o+vec2(q.x*cos(a)+q.y*sin(a),q.y*cos(a)-q.x*sin(a)); p.y+=pose.x*smoothstep(body.x,body.y,p.y); return p; }`;
+const breath=(s,every)=>.5-.5*Math.cos(2*Math.PI*s/every);
+
 // Projects a picture from the viewpoint it was drawn from: f = focal length / image height, hy = horizon height in the image (0 bottom, 1 top).
-function projector(tex,{src,f,hy,far}){ tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping;
-  return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{map:{value:tex},src:{value:new T.Vector3(...src)},f:{value:f},hy:{value:hy},asp:{value:tex.image.width/tex.image.height},far:{value:new T.Color(far)},gain:{value:1},flip:{value:1},off:{value:0}},
+function projector(tex,{src,f,hy,far,back}){ tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping;
+  return new T.ShaderMaterial({side:T.DoubleSide,uniforms:{map:{value:tex},src:{value:new T.Vector3(...src)},f:{value:f},hy:{value:hy},asp:{value:tex.image.width/tex.image.height},far:{value:new T.Color(far)},gain:{value:1},flip:{value:1},off:{value:0},back:{value:back}},
     vertexShader:'attribute float along;varying vec3 w;varying float al;void main(){al=along;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
-    fragmentShader:frag(`varying vec3 w;varying float al;uniform sampler2D map;uniform vec3 src,far;uniform float f,hy,asp,gain,flip,off;
+    fragmentShader:frag(`varying vec3 w;varying float al;uniform sampler2D map;uniform vec3 src,far;uniform float f,hy,asp,gain,flip,off,back;
     void main(){ vec3 d=w-src; d.x=(d.x+off)*flip; // the same picture, mirrored or from a step aside: another corner of the room
       float z=-d.z;
       // closer than the picture reaches: mirror in world space, so floor boards and racks run on straight
       if(al>.5){ float e=f*max(abs(d.y)/(d.y<0.?hy:1.-hy),abs(d.x)/(.5*asp)); if(z<e) z=2.*e-z; }
       z=max(.35,z); vec2 uv=vec2(.5+d.x/z*f/asp,hy+d.y/z*f); vec3 c=texture2D(map,uv).rgb;
-      vec2 o=max(vec2(0.),abs(uv-.5)-.5); c=mix(c,far,smoothstep(0.,.42,max(o.x,o.y))); vec2 g=floor(gl_FragCoord.xy*.75); c*=1.+(fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5)-.5)*.10; gl_FragColor=vec4(c*gain,1.); }`)}); }
+      vec2 o=max(vec2(0.),abs(uv-.5)-.5); if(al>.5) o.x=max(0.,abs(d.x/(src.z-back)*f/asp)-.5)*(1.-smoothstep(0.,4.,w.z-back)); // the haze of the wall runs out over the floor
+      c=mix(c,far,.7*smoothstep(0.,.42,max(o.x,o.y))); vec2 g=floor(gl_FragCoord.xy*.75); c*=1.+(fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5)-.5)*.10; gl_FragColor=vec4(c*gain,1.); }`)}); }
 
 // The cut-out with a little relief: it catches parallax like a low bas-relief, the face and folds stay photographic.
-function person(tex,ztex,{height=1.85,y=0,turn=0,fade=0,deep=.16}){ const asp=tex.image.width/tex.image.height, geo=new T.PlaneGeometry(height*asp,height,Math.round(90*Math.max(1,asp)),130); geo.translate(0,height/2,0);
-  const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,uniforms:{map:{value:tex},zm:{value:ztex},deep:{value:deep},gain:{value:1},fade:{value:fade}},
-    vertexShader:'varying vec2 u;uniform sampler2D zm;uniform float deep;void main(){u=uv;vec3 p=position;p.z+=texture2D(zm,uv).r*deep;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+function person(tex,ztex,{height=1.85,y=0,turn=0,fade=0,deep=.16,neck=0}){ const asp=tex.image.width/tex.image.height, geo=new T.PlaneGeometry(height*asp,height,Math.round(90*Math.max(1,asp)),130); geo.translate(0,height/2,0);
+  const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,uniforms:{map:{value:tex},zm:{value:ztex},deep:{value:deep},gain:{value:1},fade:{value:fade},body:{value:new T.Vector4(.50,.74,.815,.85).multiplyScalar(height)},pose:{value:new T.Vector3(0,0,neck)}},
+    vertexShader:LIVE+'varying vec2 u;uniform sampler2D zm;uniform float deep;void main(){u=uv;vec3 p=live(position);p.z+=texture2D(zm,uv).r*deep;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
     fragmentShader:frag('varying vec2 u;uniform sampler2D map;uniform float gain,fade;void main(){vec4 c=texture2D(map,u);c.a*=fade>0.?smoothstep(.01,fade,u.y):1.;if(c.a<.01)discard;gl_FragColor=vec4(c.rgb*gain,c.a);}')});
   const m=new T.Mesh(geo,mat); m.position.y=y; m.rotation.y=turn; m.renderOrder=2; m.frustumCulled=false; return m; }
 const shadow=(w,d,a,x=0,z=0,y=.004)=>{ const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{a:{value:a}},vertexShader:'varying vec2 u;void main(){u=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:frag('varying vec2 u;uniform float a;void main(){gl_FragColor=vec4(.005,.0035,.0023,a*pow(max(0.,1.-length(u)),1.5));}')})); m.rotation.x=-Math.PI/2; m.position.set(x,y,z); m.renderOrder=1; return m; };
@@ -34,13 +40,14 @@ function engineer(t){
   const {g,tick}=city(shadow), top=new T.Mesh(new T.BoxGeometry(16,-FLOOR,6.2),new T.ShaderMaterial({vertexShader:'varying vec3 w,n;void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
     fragmentShader:frag(`varying vec3 w,n;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} void main(){ vec3 c=mix(vec3(.055,.018,.07),vec3(.13,.045,.10),smoothstep(-2.5,3.,w.x)); c*=1.+(h(floor(w.xz*70.))-.5)*.22; float e=w.z+.85; c=mix(c,vec3(1.,.52,.22),(1.-smoothstep(.0,.05,e))*.8); c=mix(c,vec3(1.,.90,.78),(1.-smoothstep(.012,.022,abs(e-.22)))*.75);
       float d=length(w.xz-vec2(-1.12,-.10)); c=mix(c,vec3(1.,.90,.78),(1.-smoothstep(.012,.024,abs(d-.13)))*.85); if(n.y<.5) c*=.6; gl_FragColor=vec4(c,1.); }`)})); top.position.set(0,FLOOR/2,2.25); top.frustumCulled=false; g.add(top);
-  const me=person(t['me-engineer'],t['me-engineer-z'],{height:1.98}); me.position.set(.80,0,0); g.add(shadow(1.3,.42,.8,.80,-.08),shadow(.40,.15,1.7,.67,-.075),shadow(.28,.14,1.7,1.07,-.015),shadow(.26,.12,1.6,.42,-.085),me);
-  return {g,tick,smooth:true,pose:24.9,fit:.75,bg:SKY,cam:[[0,2.7,4.55],[0,1.72,0],42],phone:[[0,2.7,4.5],[0,1.82,0],62],pre:[[.1,2.5,4.2],[.2,1.6,0],44]};
+  const me=person(t['me-engineer'],t['me-engineer-z'],{height:1.98,neck:.067}); me.position.set(.80,0,0); g.add(shadow(1.3,.42,.8,.80,-.08),shadow(.40,.15,1.7,.67,-.075),shadow(.28,.14,1.7,1.07,-.015),shadow(.26,.12,1.6,.42,-.085),me);
+  const act=(s,since,clock)=>{ tick(s,since,clock); me.material.uniforms.pose.value.set(.018*breath(s,3.8),.09*(breath(s,7.5)-.4),.067); };
+  return {g,tick:act,smooth:true,pose:16.4,fit:.75,bg:SKY,cam:[[0,2.7,4.55],[0,1.72,0],42],phone:[[0,2.7,4.5],[0,1.82,0],62],pre:[[.1,2.5,4.2],[.2,1.6,0],44]};
 }
 
 // The mountain is the function six workers minimise together, and the riders are the workers (async.js is the real run).
 // Every rider goes to his own hollow at his own pace; each arrival moves the shared pink point at once, and that one goes down to the common minimum.
-const RUN=21, LOOP=23.5, PACE=.84, FPS=60, RIDERS=[0xFFC21A,0x1E8FE6,0x8A3DF0,0xFF6A13,0x0FAE97,0xC8102E];
+const RUN=19.6, LOOP=21.4, PACE=.84, FPS=60, RIDERS=[0xFFC21A,0x1E8FE6,0x8A3DF0,0xFF6A13,0x0FAE97,0xC8102E];
 const NEAR=-2, base=height(0,NEAR), ground=(x,z)=>{ const d=z-NEAR, c=NEAR+.5*(d-Math.sqrt(d*d+1.2)); // the slope flattens into a ledge where he stands
   const r=T.MathUtils.smoothstep(-z,100,122), k=T.MathUtils.smoothstep(Math.abs(x),18,60); return height(x,c)-base+r*(4.4*Math.abs(Math.sin(x*.050+.9+z*.03))+2.2*Math.abs(Math.sin(x*.105+z*.17))+1.*Math.abs(Math.sin(x*.27-z*.25))-3.2)+k*(1.8*Math.sin(x*.13+z*.09)+1.1*Math.sin(z*.21-x*.07)); };
 function researcher(t){
@@ -60,7 +67,7 @@ function researcher(t){
   // the far chain is a picture behind it
   t.peaks.wrapS=t.peaks.wrapT=T.MirroredRepeatWrapping; const sky=new T.Mesh(new T.PlaneGeometry(1200,420),new T.ShaderMaterial({depthWrite:false,uniforms:{map:{value:t.peaks}},vertexShader:'varying vec2 u;void main(){u=vec2(position.x/204.+.42,position.y/115.+.16);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:frag('varying vec2 u;uniform sampler2D map;void main(){gl_FragColor=vec4(texture2D(map,vec2(u.x,min(u.y,.97))).rgb*1.12,1.);}')})); sky.position.set(0,42,-300); sky.renderOrder=-1; g.add(sky);
-  const me=person(t['me-researcher'],t['me-researcher-z'],{}), gy=ground(.5,0); me.position.set(.68,gy-.02,0); g.add(shadow(1.3,.6,.38,.77,-.1,gy+.02),shadow(.4,.24,.4,.44,-.05,gy+.03),shadow(.4,.24,.4,.80,-.05,gy+.03),shadow(.3,.2,.5,1.08,-.02,gy+.03),me);
+  const me=person(t['me-researcher'],t['me-researcher-z'],{height:1.50,neck:-.050}), gy=ground(.5,0); me.position.set(.86,gy-.02,0); g.add(shadow(1.05,.49,.38,.93,-.1,gy+.02),shadow(.33,.2,.4,.67,-.05,gy+.03),shadow(.33,.2,.4,.96,-.05,gy+.03),shadow(.24,.16,.5,1.19,-.02,gy+.03),me); // clear of the flags, so every rider is seen to the end
 
   const {rides,shared,link}=run(RUN), now={value:0}, end={value:0};
   // The run gives each rider a list of straight steps. He rides the same steps as one smooth line: averaged over about half a second, with turns of constant length laid over it
@@ -76,7 +83,7 @@ function researcher(t){
       fragmentShader:frag(`varying vec2 u;uniform float now,end;uniform vec3 c;void main(){float age=now-u.x;if(age<0.)discard;gl_FragColor=vec4(c,mix(${a0.toFixed(2)},${a1.toFixed(2)},smoothstep(0.,7.,age))*(1.-end)*(1.-smoothstep(.7,1.,abs(u.y))));}`)})); m.frustumCulled=false; m.renderOrder=1; g.add(m); }
   const thin=l=>l.filter((q,k)=>!(k%2)); lines.forEach((l,i)=>track(thin(l),.26,RIDERS[i],.95,.55));
   const common=soft(s=>(shared.findLast(q=>q.t<=s)||shared[0]).p,.28).map((p,k)=>({x:p[0],z:p[1],t:k/FPS,y:ground(...p)})), hit=s=>shared.reduce((m,q)=>{ const u=(s-q.t)/.7; return q.i>=0&&u>0&&u<1?Math.max(m,Math.sin(Math.PI*u)**2):m; },0);
-  track(thin(common).filter((q,i,a)=>!i||Math.hypot(q.x-a[i-1].x,q.z-a[i-1].z)>.01),.62,C.pink,1,1);
+  track(thin(common).filter((q,i,a)=>!i||Math.hypot(q.x-a[i-1].x,q.z-a[i-1].z)>.01),.44,C.pink,1,1);
   // riders, the shared point with its light, and the wire between them that flashes on every report
   const quadG=new T.PlaneGeometry(1,1); quadG.translate(0,.5,0);
   const bodies=[gnome(false),gnome(true)], men=RIDERS.map((c,i)=>{ const m=new T.Mesh(bodies[i%2],gnomeSkin(c,frag)), s=shadow(1.3,.75,.62,0,0,.01); m.frustumCulled=s.frustumCulled=false; m.add(s); g.add(m); return m; });
@@ -100,13 +107,13 @@ function researcher(t){
   const edge=new T.Mesh(new T.PlaneGeometry(.018,.87),flat(0xFFF6EA)); edge.position.set(2.45,5.14,-5.59); g.add(edge);
   const a={}, b={}, eye=new T.Vector3(0,2.35,4.4), far=q=>Math.max(1,Math.hypot(q.x-eye.x,q.z-eye.z)/42);
   const X0=new T.Vector3(), Y0=new T.Vector3(), Z0=new T.Vector3(), B=new T.Matrix4(), R0=new T.Quaternion(), old={};
-  const tick=(_,__,clock)=>{ const s=Math.max(0,clock*PACE)%LOOP, e0=.3; now.value=s; end.value=T.MathUtils.smoothstep(s,LOOP-.9,LOOP-.1); const show=T.MathUtils.smoothstep(s,0,.45)*(1-end.value)+.001;
+  const tick=(_,__,clock)=>{ const s=Math.max(0,clock*PACE)%LOOP, e0=.3; now.value=s; end.value=T.MathUtils.smoothstep(s,LOOP-.9,LOOP-.1); const show=T.MathUtils.smoothstep(s,0,.35)*(1-end.value)+.001, grow=.8+.2*show; me.material.uniforms.pose.value.set(.016*breath(_,4.2),.09*(breath(_,8)-.5),-.050);
     mid(common,s,a); const k=far(a), beat=hit(s), face=Math.atan2(eye.x-a.x,eye.z-a.z);
-    ball.position.set(a.x,a.y+.9*k,a.z); ball.rotation.y=face; ball.scale.setScalar(k*(.88+.20*beat)*show); beam.position.set(a.x,a.y+k,a.z); beam.rotation.y=face; beam.scale.set(1.5*k,(11+3*beat)*k,1); beam.material.uniforms.a.value=(.35+.45*beat)*show;
+    ball.position.set(a.x,a.y+.9*k,a.z); ball.rotation.y=face; ball.scale.setScalar(k*(.68+.17*beat)*show); beam.position.set(a.x,a.y+k,a.z); beam.rotation.y=face; beam.scale.set(1.5*k,(11+3*beat)*k,1); beam.material.uniforms.a.value=(.35+.45*beat)*show;
     lines.forEach((l,i)=>{ mid(l,s,b); const r=far(b), H=2.35*Math.pow(r,.75), m=men[i], run_=Math.min(1,b.v/4), bob=Math.sin(s*5.2+i*1.7)*.018+Math.abs(b.lean)*-.10;
       // stand on the slope, nose along the ride, leaning into the turn
       X0.set(b.hx,(ground(b.x+b.hx*e0,b.z+b.hz*e0)-ground(b.x-b.hx*e0,b.z-b.hz*e0))/(2*e0),b.hz).normalize(); Y0.set(-(ground(b.x+e0,b.z)-ground(b.x-e0,b.z))/(2*e0),1,-(ground(b.x,b.z+e0)-ground(b.x,b.z-e0))/(2*e0)).normalize().lerp(Z0.set(0,1,0),.45).normalize(); Y0.applyQuaternion(R0.setFromAxisAngle(X0,b.lean)); Z0.crossVectors(X0,Y0).normalize(); Y0.crossVectors(Z0,X0); m.quaternion.setFromRotationMatrix(B.makeBasis(X0,Y0,Z0));
-      m.position.set(b.x,b.y+.03,b.z); m.scale.set(H*show,H*show*(1+bob),H*show); m.material.uniforms.sway.value.set(-.55*run_+Math.sin(s*6.1+i*2)*.10,b.lean*(i%2?1.2:-1.2)*-1+Math.sin(s*4.3+i)*.12);
+      m.position.set(b.x,b.y+.03,b.z); m.scale.set(H*grow,H*grow*(1+bob),H*grow); m.visible=show>.01; m.renderOrder=2; m.material.uniforms.show.value=show; m.children[0].material.uniforms.a.value=.62*show; m.material.uniforms.sway.value.set(-.55*run_+Math.sin(s*6.1+i*2)*.10,b.lean*(i%2?1.2:-1.2)*-1+Math.sin(s*4.3+i)*.12);
       wire.attributes.position.set([b.x,b.y+H*.45,b.z,a.x,a.y+.9*k,a.z],i*6);
       for(let n=0;n<PUFF;n++){ const age=((s*1.9+n/PUFF)%1)*.55, c=i*PUFF+n, q=mid(l,s-age,old), w=Math.min(1,Math.abs(q.lean)*2.4)*Math.min(1,q.v/3)*(s>age?1:0), side=-Math.sign(q.lean||1); dustP[c*3]=q.x-q.hz*side*age*3.2+jit[c*3]*age*1.1; dustP[c*3+1]=q.y+.1+age*(2.3+jit[c*3+1])-age*age*4.2; dustP[c*3+2]=q.z+q.hx*side*age*3.2+jit[c*3+2]*age*1.1; dustA[c]=w*(1-age/.55)*show; }
       const o=rides[i].findLast(o=>o.t1<=s), e=o?(s-o.t1)/(link*1.7):1, live=e<1, w=live?Math.sin(Math.PI*e)**2:0; pulses[i].visible=live; if(live){ pulses[i].position.set(b.x+(a.x-b.x)*w,b.y+H*.45+(a.y+.9*k-b.y-H*.45)*w,b.z+(a.z-b.z)*w); pulses[i].scale.setScalar(Math.pow(r,.8)*(.35+.65*Math.sqrt(w))); } });
@@ -115,4 +122,4 @@ function researcher(t){
 }
 
 export const TEX=['peaks','me-engineer','me-engineer-z','me-researcher','me-researcher-z',...FIRST];
-export const makeWorlds=t=>({engineer:engineer(t),researcher:researcher(t),powerlifter:gym(t,{projector,shadow,quad,frag,rnd})});
+export const makeWorlds=t=>({engineer:engineer(t),researcher:researcher(t),powerlifter:gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath})});
