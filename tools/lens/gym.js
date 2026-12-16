@@ -1,14 +1,14 @@
 // The gym tells a story in three scenes, the same three as on the page: he trains (bench press), he coaches (an athlete pulls sumo), he writes the app.
 // The bench press is made of rigid pieces on joints, the deadlift of a few drawings led by one skeleton (both in rig.js).
 import * as T from 'three';
-import { CHEST, LIFTS, TOP, press as bench, puppet } from './rig.js';
+import { CHEST, LIFTS, TOP, dip, press as bench, puppet } from './rig.js';
 const FRAMES={'bench-body':[275,70,876,837],'bench-legs':[332,449,819,641],'bench-chest':[465,304,687,437], // left, top, right, bottom on the 1152x864 sheet
   'bench-bar':[21,705,1130,957],'bench-fist':[543.7,809.4,614.9,874.1],'bench-fore':[540.1,737.6,604.1,859.2],'bench-upper':[530.3,811.2,623.1,990.4], // these move: each lies with its joint at x 576, y 834
-  sumo0:[543.2,331.2,928.8,831.2],sumo1:[543.2,298.4,928.8,831.2],sumo2:[543.2,247.2,928.8,831.2],sumo3:[543.2,215.2,928.8,831.2],sumo4:[543.2,172.8,928.8,831.2],sumo5:[543.2,152.0,928.8,831.2],sumo6:[543.2,124.8,928.8,831.2],sarm:[618.4,333.6,860.8,518.4],sbar:[420.0,652.8,1052.0,816.8],sl:[640.0,693.6,691.2,756.0],sr:[780.8,693.6,835.2,756.0],
+  sumo0:[543.2,369.6,928.8,831.2],sumo1:[543.2,332.0,928.8,831.2],sumo2:[543.2,288.0,928.8,831.2],sumo3:[543.2,227.2,928.8,831.2],sumo4:[543.2,178.4,928.8,831.2],sumo5:[543.2,158.4,928.8,831.2],sumo6:[543.2,124.0,928.8,831.2],sarm:[618.4,333.6,860.8,518.4],sbar:[420.0,652.8,1052.0,816.8],sl:[640.0,693.6,691.2,756.0],sr:[780.8,693.6,835.2,756.0],
   coach0:[176,64,452.8,838.4],coach1:[176.8,64,460,838.4],coach2:[176,64,452.8,838.4],desk:[178,88,975,836],...Object.fromEntries([0,1,2,3,4].map(i=>['turn'+i,[612,92,944,432]]))};
 const SCREEN=[[276,102],[587,122],[599,329],[290,366]]; // corners of the monitor on the sheet, a little under the frame, clockwise from the top left
 const START=['bench-body','bench-upper','bench-chest','bench-fore','bench-legs','bench-bar','bench-fist']; // the bench press from back to front
-export const FIRST=['gym',...START.map(n=>'gym-'+n)], LATER=[...Object.keys(FRAMES).filter(n=>!START.includes(n)).map(n=>'gym-'+n),'gym-icon','gym-app'];
+export const FIRST=['gym',...START.map(n=>'gym-'+n)], LATER=[...Object.keys(FRAMES).filter(n=>!START.includes(n)).map(n=>'gym-'+n),...[1,2,3,4].map(i=>'gym-down'+i),'gym-icon','gym-app']; // down1..4: sumo1..4 with a composed face, for lowering the bar
 const A1=8.3, A2=8.4, A3=10, LOOP=A1+A2+A3, WAIT=.1, CUT=.30; // seconds; CUT: half of a change of scene
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), sm=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);}, mix=(a,b,u)=>a+(b-a)*u;
 
@@ -22,8 +22,8 @@ export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
   const SHEET=[[.0019,576],[.00225,655],[.00206,560]], F=834, SET={b:0,c:1,s:1,d:2,t:2}, SHIFT=45, glow={value:1}; // glow: how hard the chest works, it only touches the orange of the muscles
   const at=set=>(x,y)=>[(x-SHEET[set][1])*SHEET[set][0],(F-y)*SHEET[set][0]];
   function sprite(n,tex){ const set=SET[n[0]], [x0,y0,x1,y1]=FRAMES[n], [l,top]=at(set)(x0,y0), [r,b]=at(set)(x1,y1), geo=new T.PlaneGeometry(r-l,top-b,...(/[ct]/.test(n[0])?[30,80]:[1,1])); geo.translate((l+r)/2,(top+b)/2,0);
-    const m=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{map:{value:tex},glow,pen:{value:0},from:{value:n[0]==='t'?.33:-9},body:{value:n[0]==='t'?new T.Vector4(.90,1.16,1.19,1.27):new T.Vector4(.95,1.34,1.40,1.47)},pose:{value:new T.Vector4(0,0,n[0]==='t'?.55:-.79,0)}},vertexShader:LIVE+'varying vec2 u;uniform float pen,from;void main(){u=uv;vec3 p=mix(position,live(position),smoothstep(from-.04,from+.04,position.x));vec2 h=(position.xy-vec2(-.69,1.13))/.09;p.xy+=vec2(pen,pen*.35)*exp(-dot(h,h));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}', // pen: the writing hand; from: what lies left of it keeps still (the raised thumb while he nods)
-      fragmentShader:frag('varying vec2 u;uniform sampler2D map;uniform float glow;void main(){vec4 c=texture2D(map,u);if(c.a<.01)discard;c.rgb*=mix(1.,glow,smoothstep(.60,.80,c.r-c.b));gl_FragColor=c;}')})); m.renderOrder=2; m.frustumCulled=false; m.visible=false; sets[set].add(m); return art[n]=m; }
+    const m=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{map:{value:tex},glow,cut:{value:0},pen:{value:0},from:{value:n[0]==='t'?.33:-9},body:{value:n[0]==='t'?new T.Vector4(.90,1.16,1.19,1.27):new T.Vector4(.95,1.34,1.40,1.47)},pose:{value:new T.Vector4(0,0,n[0]==='t'?.55:-.79,0)}},vertexShader:LIVE+'varying vec2 u;uniform float pen,from;void main(){u=uv;vec3 p=mix(position,live(position),smoothstep(from-.04,from+.04,position.x));vec2 h=(position.xy-vec2(-.69,1.13))/.09;p.xy+=vec2(pen,pen*.35)*exp(-dot(h,h));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}', // pen: the writing hand; from: what lies left of it keeps still (the raised thumb while he nods)
+      fragmentShader:frag('varying vec2 u;uniform sampler2D map;uniform float glow,cut;void main(){vec4 c=texture2D(map,u);float q=texture2D(map,u+vec2(0.,cut)).a*step(u.y+cut,1.);c.a=min(c.a,mix(c.a,q,step(.0001,cut)*smoothstep(.62,.74,u.y)));if(c.a<.01)discard;c.rgb*=mix(1.,glow,smoothstep(.60,.80,c.r-c.b));gl_FragColor=c;}')})); m.renderOrder=2; m.frustumCulled=false; m.visible=false; sets[set].add(m); return art[n]=m; }
   START.forEach((n,i)=>{ const m=sprite(n,t['gym-'+n]); m.visible=true; m.renderOrder=2+i*.01; });
   const twin={}, right=new T.Group(); right.scale.x=-1; sets[0].add(right); for(const n of ['bench-upper','bench-fore','bench-fist']){ const m=twin[n]=new T.Mesh(art[n].geometry,art[n].material); m.renderOrder=art[n].renderOrder; m.frustumCulled=false; right.add(m); } // the other arm is the mirror image
   // shadows are painted on the sheet of the drawing, right under what touches the floor: [x, y, x, y, half width, strength]
@@ -71,7 +71,8 @@ export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
   const span=(name,k)=>mix(LIFTS[name].keys[0][0],LIFTS[name].keys.at(-1)[0],k);
   function press(y){ const U=SHEET[0][0], p=bench(y); art['bench-bar'].position.y=(F-y)*U; for(const n in p) for(const m of [art[n],twin[n]]){ m.position.set(p[n][0]*U,(F-p[n][1])*U,0); m.rotation.z=-p[n][2]; m.scale.y=p[n][3]||1; } }
   press(TOP);
-  function haul(h){ const U=SHEET[1][0]; art.pull.pose(h); for(const [n,dx,at0] of [['sarm',0,526.4],['sbar',0,734.8],['sl',-19,734.8],['sr',27,734.8]]) art[n].position.set((SHIFT+dx)*U,(at0-h)*U,0); }
+  function haul(h,down){ const U=SHEET[1][0]; art.pull.pose(h,down); art.sarm.material.uniforms.cut.value=dip(h)/(FRAMES.sarm[3]-FRAMES.sarm[1]); // the sleeve comes down over the arm while he leans
+    for(const [n,dx,at0] of [['sarm',0,526.4],['sbar',0,734.8],['sl',-19,734.8],['sr',27,734.8]]) art[n].position.set((SHIFT+dx)*U,(at0-h)*U,0); }
   // the bench press, twice: a breath in, down under control, a still bar on the chest that gives a little under it, up, locked out; the bar leaves and reaches the top softly, so the elbows do not snap.
   // the second one is harder: it slows down a third of the way up (stick) and the chest glows more
   const stick=(u,b,c=.34)=>u-b*(Math.sin(2*Math.PI*(u-c))+Math.sin(2*Math.PI*c))/(2*Math.PI);
@@ -79,7 +80,7 @@ export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
     const air=sm(-.45,.35,r)*(1-sm(.5,1.1,go)), m=art['bench-chest'], z=1+.075*air-.03*sm(.94,1,k)+.012*breath(s,2.2)*(1-air); m.scale.y=z; m.position.y=at(0)(0,437)[1]*(1-z);
     glow.value=.78+.22*sm(0,1,k)+(two?.34:.2)*sm(0,.12,go)*(1-sm(.75,1,go)); return 0; }
   // the sumo deadlift, twice: slow off the floor, locked out, down; the second one gets the coach's thumbs up
-  function coach(s){ const pull=(r,d,b)=>r<0?0:Math.pow(sm(0,1,stick(clamp(r/d),b,.42)),1.25), hold=s<3.8?s-2.25:s-6.4, k=(s<3.05?pull(s-.9,1.35,0):s<3.8?1-Math.pow((s-3.05)/.75,1.7):pull(s-4.8,1.6,.45))-(hold>0&&(s<3.05||s>6.4)?.02*breath(hold,s<3.05?.8:1.7):0), done=s>6.6, note=s>3.98&&s<4.86, n0=sm(3.8,3.98,s)*(1-sm(4.86,5.04,s)); haul(span('sumo',k)); art.coach0.visible=!done&&!note; art.coach1.visible=done; art.coach2.visible=note; // between the pulls he looks down and writes
+  function coach(s){ const pull=(r,d,b)=>r<0?0:Math.pow(sm(0,1,stick(clamp(r/d),b,.42)),1.25), hold=s<3.8?s-2.25:s-6.4, k=(s<3.05?pull(s-.9,1.35,0):s<3.8?1-Math.pow((s-3.05)/.75,1.7):pull(s-4.8,1.6,.45))-(hold>0&&(s<3.05||s>6.4)?.02*breath(hold,s<3.05?.8:1.7):0), done=s>6.6, note=s>3.98&&s<4.86, n0=sm(3.8,3.98,s)*(1-sm(4.86,5.04,s)); haul(span('sumo',k),s>=3.05&&s<3.8); art.coach0.visible=!done&&!note; art.coach1.visible=done; art.coach2.visible=note; // between the pulls he looks down and writes
     art.coach2.material.uniforms.pen.value=note?.007*Math.sin(s*23)*Math.sin(s*7.3):0;
     weight.material.opacity=1-.85*sm(0,.4,k);
     const q=s-6.8; bubble.visible=q>0; if(q>0) bubble.scale.setScalar(q<.5?Math.max(.01,1.15*sm(0,.28,q)-.15*sm(.25,.45,q)):1+.015*Math.sin(q*4));
@@ -97,6 +98,6 @@ export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
     const jolt=ready?[train,coach,build][i](r):0, d=Math.min(r,len-r), k=r<len/2?.5+r/CUT/2:.5-(len-r)/CUT/2, first=clock-base<len/2; wipe.visible=ready&&d<CUT&&!first; wipe.material.uniforms.span.value=world.span||1; wipe.material.uniforms.k.value=clamp(k);
     mat.uniforms.flip.value=v.flip; mat.uniforms.off.value=v.off; world.fit=v.fit*near;
     for(const [c,z] of [[world.cam,v.z],[world.phone,v.pz]]){ c[0][0]=v.x[0]; c[0][1]=v.y[0]+jolt; c[0][2]=z*near; c[1][0]=v.x[1]; c[1][1]=v.y[1]+jolt; } };
-  world.later=LATER; world.arrived=x=>{ Object.assign(t,x); for(const n in FRAMES) if(!art[n]&&!/^sumo\d/.test(n)) sprite(n,t['gym-'+n]); const names=Object.keys(FRAMES).filter(n=>/^sumo\d/.test(n)); art.pull=puppet(LIFTS.sumo,names.map(n=>t['gym-'+n]),names.map(n=>FRAMES[n]),(x,y)=>at(1)(x+SHIFT,y),frag); sets[1].add(art.pull); ['sarm','sbar','sl','sr'].forEach((n,i)=>{ art[n].visible=true; art[n].renderOrder=2.11+i*.01; }); screen(0); ready=true; };
+  world.later=LATER; world.arrived=x=>{ Object.assign(t,x); for(const n in FRAMES) if(!art[n]&&!/^sumo\d/.test(n)) sprite(n,t['gym-'+n]); const names=Object.keys(FRAMES).filter(n=>/^sumo\d/.test(n)); art.pull=puppet(LIFTS.sumo,names.map(n=>t['gym-'+n]),names.map(n=>FRAMES[n]),(x,y)=>at(1)(x+SHIFT,y),frag); for(const i of [1,2,3,4]) art.pull.other[i]=t['gym-down'+i]; sets[1].add(art.pull); ['sarm','sbar','sl','sr'].forEach((n,i)=>{ art[n].visible=true; art[n].renderOrder=2.11+i*.01; }); screen(0); ready=true; };
   return world;
 }
