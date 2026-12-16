@@ -79,7 +79,7 @@ export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
     const air=sm(-.45,.35,r)*(1-sm(.5,1.1,go)), m=art['bench-chest'], z=1+.075*air-.03*sm(.94,1,k)+.012*breath(s,2.2)*(1-air); m.scale.y=z; m.position.y=at(0)(0,437)[1]*(1-z);
     glow.value=.78+.22*sm(0,1,k)+(two?.34:.2)*sm(0,.12,go)*(1-sm(.75,1,go)); return 0; }
   // the sumo deadlift, twice: slow off the floor, locked out, down; the second one gets the coach's thumbs up
-  function coach(s){ const pull=(r,d,b)=>r<0?0:Math.pow(sm(0,1,stick(clamp(r/d),b,.42)),1.25), hold=s<3.8?s-2.25:s-6.4, k=(s<3.05?pull(s-.9,1.35,0):s<3.8?1-Math.pow((s-3.05)/.75,1.7):pull(s-4.8,1.6,.45))-(hold>0&&(s<3.05||s>6.4)?.02*breath(hold,1.7):0), done=s>6.6; haul(span('sumo',k)); art.coach0.visible=!done; art.coach1.visible=done;
+  function coach(s){ const pull=(r,d,b)=>r<0?0:Math.pow(sm(0,1,stick(clamp(r/d),b,.42)),1.25), hold=s<3.8?s-2.25:s-6.4, k=(s<3.05?pull(s-.9,1.35,0):s<3.8?1-Math.pow((s-3.05)/.75,1.7):pull(s-4.8,1.6,.45))-(hold>0&&(s<3.05||s>6.4)?.02*breath(hold,s<3.05?.8:1.7):0), done=s>6.6; haul(span('sumo',k)); art.coach0.visible=!done; art.coach1.visible=done;
     weight.material.opacity=1-.85*sm(0,.4,k);
     const q=s-6.8; bubble.visible=q>0; if(q>0) bubble.scale.setScalar(q<.5?Math.max(.01,1.15*sm(0,.28,q)-.15*sm(.25,.45,q)):1+.015*Math.sin(q*4));
     for(const n of ['coach0','coach1']) art[n].material.uniforms.pose.value.set(.020*breath(s,2.6),done?0:.13*(1-k)-.03,-.79); // he breathes, and his eyes follow the bar
