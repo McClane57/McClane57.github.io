@@ -1,10 +1,10 @@
 // The gym tells a story in three scenes, the same three as on the page: he trains (bench press), he coaches (an athlete pulls sumo), he writes the app.
 // The bench press is made of rigid pieces on joints, the deadlift of a few drawings led by one skeleton (both in rig.js).
 import * as T from 'three';
-import { CHEST, LIFTS, TOP, press as bench, puppet } from './rig.js';
+import { CHEST, LIFTS, TOP, dip, press as bench, puppet } from './rig.js';
 const FRAMES={'bench-body':[275,70,876,837],'bench-legs':[332,449,819,641],'bench-chest':[465,304,687,437], // left, top, right, bottom on the 1152x864 sheet
   'bench-bar':[21,705,1130,957],'bench-fist':[543.7,809.4,614.9,874.1],'bench-fore':[540.1,737.6,604.1,859.2],'bench-upper':[530.3,811.2,623.1,990.4], // these move: each lies with its joint at x 576, y 834
-  sumo0:[543.2,331.2,928.8,831.2],sumo1:[543.2,298.4,928.8,831.2],sumo2:[543.2,247.2,928.8,831.2],sumo3:[543.2,215.2,928.8,831.2],sumo4:[543.2,172.8,928.8,831.2],sumo5:[543.2,152.0,928.8,831.2],sumo6:[543.2,124.8,928.8,831.2],sarm:[618.4,333.6,860.8,518.4],sbar:[420.0,652.8,1052.0,816.8],sl:[640.0,693.6,691.2,756.0],sr:[780.8,693.6,835.2,756.0],
+  sumo0:[543.2,369.6,928.8,831.2],sumo1:[543.2,332.0,928.8,831.2],sumo2:[543.2,288.0,928.8,831.2],sumo3:[543.2,227.2,928.8,831.2],sumo4:[543.2,178.4,928.8,831.2],sumo5:[543.2,158.4,928.8,831.2],sumo6:[543.2,124.0,928.8,831.2],sarm:[618.4,333.6,860.8,518.4],sbar:[420.0,652.8,1052.0,816.8],sl:[640.0,693.6,691.2,756.0],sr:[780.8,693.6,835.2,756.0],
   coach0:[176,64,452.8,838.4],coach1:[176.8,64,460,838.4],coach2:[176,64,452.8,838.4],desk:[178,88,975,836],...Object.fromEntries([0,1,2,3,4].map(i=>['turn'+i,[612,92,944,432]]))};
 const SCREEN=[[276,102],[587,122],[599,329],[290,366]]; // corners of the monitor on the sheet, a little under the frame, clockwise from the top left
 const START=['bench-body','bench-upper','bench-chest','bench-fore','bench-legs','bench-bar','bench-fist']; // the bench press from back to front
@@ -22,8 +22,8 @@ export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
   const SHEET=[[.0019,576],[.00225,655],[.00206,560]], F=834, SET={b:0,c:1,s:1,d:2,t:2}, SHIFT=45, glow={value:1}; // glow: how hard the chest works, it only touches the orange of the muscles
   const at=set=>(x,y)=>[(x-SHEET[set][1])*SHEET[set][0],(F-y)*SHEET[set][0]];
   function sprite(n,tex){ const set=SET[n[0]], [x0,y0,x1,y1]=FRAMES[n], [l,top]=at(set)(x0,y0), [r,b]=at(set)(x1,y1), geo=new T.PlaneGeometry(r-l,top-b,...(/[ct]/.test(n[0])?[30,80]:[1,1])); geo.translate((l+r)/2,(top+b)/2,0);
-    const m=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{map:{value:tex},glow,pen:{value:0},from:{value:n[0]==='t'?.33:-9},body:{value:n[0]==='t'?new T.Vector4(.90,1.16,1.19,1.27):new T.Vector4(.95,1.34,1.40,1.47)},pose:{value:new T.Vector4(0,0,n[0]==='t'?.55:-.79,0)}},vertexShader:LIVE+'varying vec2 u;uniform float pen,from;void main(){u=uv;vec3 p=mix(position,live(position),smoothstep(from-.04,from+.04,position.x));vec2 h=(position.xy-vec2(-.69,1.13))/.09;p.xy+=vec2(pen,pen*.35)*exp(-dot(h,h));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}', // pen: the writing hand; from: what lies left of it keeps still (the raised thumb while he nods)
-      fragmentShader:frag('varying vec2 u;uniform sampler2D map;uniform float glow;void main(){vec4 c=texture2D(map,u);if(c.a<.01)discard;c.rgb*=mix(1.,glow,smoothstep(.60,.80,c.r-c.b));gl_FragColor=c;}')})); m.renderOrder=2; m.frustumCulled=false; m.visible=false; sets[set].add(m); return art[n]=m; }
+    const m=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{map:{value:tex},glow,cut:{value:0},pen:{value:0},from:{value:n[0]==='t'?.33:-9},body:{value:n[0]==='t'?new T.Vector4(.90,1.16,1.19,1.27):new T.Vector4(.95,1.34,1.40,1.47)},pose:{value:new T.Vector4(0,0,n[0]==='t'?.55:-.79,0)}},vertexShader:LIVE+'varying vec2 u;uniform float pen,from;void main(){u=uv;vec3 p=mix(position,live(position),smoothstep(from-.04,from+.04,position.x));vec2 h=(position.xy-vec2(-.69,1.13))/.09;p.xy+=vec2(pen,pen*.35)*exp(-dot(h,h));gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}', // pen: the writing hand; from: what lies left of it keeps still (the raised thumb while he nods)
+      fragmentShader:frag('varying vec2 u;uniform sampler2D map;uniform float glow,cut;void main(){vec4 c=texture2D(map,u);float q=texture2D(map,u+vec2(0.,cut)).a*step(u.y+cut,1.);c.a=min(c.a,mix(c.a,q,step(.0001,cut)*smoothstep(.62,.74,u.y)));if(c.a<.01)discard;c.rgb*=mix(1.,glow,smoothstep(.60,.80,c.r-c.b));gl_FragColor=c;}')})); m.renderOrder=2; m.frustumCulled=false; m.visible=false; sets[set].add(m); return art[n]=m; }
   START.forEach((n,i)=>{ const m=sprite(n,t['gym-'+n]); m.visible=true; m.renderOrder=2+i*.01; });
   const twin={}, right=new T.Group(); right.scale.x=-1; sets[0].add(right); for(const n of ['bench-upper','bench-fore','bench-fist']){ const m=twin[n]=new T.Mesh(art[n].geometry,art[n].material); m.renderOrder=art[n].renderOrder; m.frustumCulled=false; right.add(m); } // the other arm is the mirror image
   // shadows are painted on the sheet of the drawing, right under what touches the floor: [x, y, x, y, half width, strength]
@@ -71,7 +71,8 @@ export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
   const span=(name,k)=>mix(LIFTS[name].keys[0][0],LIFTS[name].keys.at(-1)[0],k);
   function press(y){ const U=SHEET[0][0], p=bench(y); art['bench-bar'].position.y=(F-y)*U; for(const n in p) for(const m of [art[n],twin[n]]){ m.position.set(p[n][0]*U,(F-p[n][1])*U,0); m.rotation.z=-p[n][2]; m.scale.y=p[n][3]||1; } }
   press(TOP);
-  function haul(h){ const U=SHEET[1][0]; art.pull.pose(h); for(const [n,dx,at0] of [['sarm',0,526.4],['sbar',0,734.8],['sl',-19,734.8],['sr',27,734.8]]) art[n].position.set((SHIFT+dx)*U,(at0-h)*U,0); }
+  function haul(h){ const U=SHEET[1][0]; art.pull.pose(h); art.sarm.material.uniforms.cut.value=dip(h)/(FRAMES.sarm[3]-FRAMES.sarm[1]); // the sleeve comes down over the arm while he leans
+    for(const [n,dx,at0] of [['sarm',0,526.4],['sbar',0,734.8],['sl',-19,734.8],['sr',27,734.8]]) art[n].position.set((SHIFT+dx)*U,(at0-h)*U,0); }
   // the bench press, twice: a breath in, down under control, a still bar on the chest that gives a little under it, up, locked out; the bar leaves and reaches the top softly, so the elbows do not snap.
   // the second one is harder: it slows down a third of the way up (stick) and the chest glows more
   const stick=(u,b,c=.34)=>u-b*(Math.sin(2*Math.PI*(u-c))+Math.sin(2*Math.PI*c))/(2*Math.PI);
