@@ -9,21 +9,21 @@ const FRAMES={'bench-body':[275,70,876,837],'bench-legs':[332,449,819,641],'benc
 const SCREEN=[[279,104],[586,124],[597,327],[293,365]]; // corners of the monitor on the sheet, clockwise from the top left
 const START=['bench-body','bench-upper','bench-chest','bench-fore','bench-legs','bench-bar','bench-fist']; // the bench press from back to front
 export const FIRST=['gym',...START.map(n=>'gym-'+n)], LATER=[...Object.keys(FRAMES).filter(n=>!START.includes(n)).map(n=>'gym-'+n),'gym-icon','gym-app'];
-const A1=8.3, A2=8.8, A3=11.4, LOOP=A1+A2+A3, WAIT=1.1; // seconds
+const A1=8.3, A2=8.4, A3=10, LOOP=A1+A2+A3, WAIT=.1, CUT=.30; // seconds; CUT: half of a change of scene
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), sm=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);}, mix=(a,b,u)=>a+(b-a)*u;
 
-export function gym(t,{projector,shadow,quad,frag,rnd}){
-  const VIEW=[{fit:1.08,y:[1.04,.82],x:[0,0],z:4.75,pz:5.6,flip:1,off:0},{fit:1.06,y:[1.06,.90],x:[-.22,.02],z:4.75,pz:5.5,flip:-1,off:.25},{fit:.78,y:[1.14,.86],x:[.24,-.02],z:4.70,pz:4.25,flip:1,off:1.35}]; // one camera for each scene
-  const g=new T.Group(), mat=projector(t.gym,{src:[0,.9,4],f:1.0164,hy:.4814,far:0xF7A27E}), w=14, b=-3.4;
+export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
+  const VIEW=[{fit:1.08,y:[1.04,.82],x:[0,0],z:4.75,pz:5.6,flip:1,off:0},{fit:1.06,y:[1.06,.90],x:[-.22,.02],z:4.75,pz:5.5,flip:-1,off:-.28},{fit:.78,y:[1.14,.86],x:[.24,-.02],z:4.70,pz:4.25,flip:1,off:1.35}]; // one camera for each scene
+  const g=new T.Group(), mat=projector(t.gym,{src:[0,.9,4],f:1.0164,hy:.4814,far:0xF7A27E,back:-3.4}), w=14, b=-3.4;
   g.add(quad([-w,0,b],[w,0,b],[w,0,6],[-w,0,6],mat,48),quad([-w,0,b],[w,0,b],[w,8,b],[-w,8,b],mat,48));
   const sets=[0,1,2].map(i=>{ const s=new T.Group(); s.visible=!i; g.add(s); return s; }), art={};
 
   // a drawing standing on the floor: U metres per pixel of the sheet, CX the column of the sheet that stands at x=0, F the row of the floor line
-  const SHEET=[[.0019,576],[.00225,655],[.00206,560]], F=834, SET={b:0,c:1,s:1,d:2}, SHIFT=45;
+  const SHEET=[[.0019,576],[.00225,655],[.00206,560]], F=834, SET={b:0,c:1,s:1,d:2}, SHIFT=45, glow={value:1}; // glow: how hard the chest works, it only touches the orange of the muscles
   const at=set=>(x,y)=>[(x-SHEET[set][1])*SHEET[set][0],(F-y)*SHEET[set][0]];
-  function sprite(n,tex){ const set=SET[n[0]], [x0,y0,x1,y1]=FRAMES[n], [l,top]=at(set)(x0,y0), [r,b]=at(set)(x1,y1), geo=new T.PlaneGeometry(r-l,top-b); geo.translate((l+r)/2,(top+b)/2,0);
-    const m=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{map:{value:tex}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:frag('varying vec2 u;uniform sampler2D map;void main(){vec4 c=texture2D(map,u);if(c.a<.01)discard;gl_FragColor=c;}')})); m.renderOrder=2; m.frustumCulled=false; m.visible=false; sets[set].add(m); return art[n]=m; }
+  function sprite(n,tex){ const set=SET[n[0]], [x0,y0,x1,y1]=FRAMES[n], [l,top]=at(set)(x0,y0), [r,b]=at(set)(x1,y1), geo=new T.PlaneGeometry(r-l,top-b,1,n[0]==='c'?60:1); geo.translate((l+r)/2,(top+b)/2,0);
+    const m=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{map:{value:tex},glow,body:{value:new T.Vector4(.95,1.34,1.40,1.47)},pose:{value:new T.Vector3(0,0,-.79)}},vertexShader:LIVE+'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(live(position),1.);}',
+      fragmentShader:frag('varying vec2 u;uniform sampler2D map;uniform float glow;void main(){vec4 c=texture2D(map,u);if(c.a<.01)discard;c.rgb*=mix(1.,glow,smoothstep(.60,.80,c.r-c.b));gl_FragColor=c;}')})); m.renderOrder=2; m.frustumCulled=false; m.visible=false; sets[set].add(m); return art[n]=m; }
   START.forEach((n,i)=>{ const m=sprite(n,t['gym-'+n]); m.visible=true; m.renderOrder=2+i*.01; });
   const twin={}, right=new T.Group(); right.scale.x=-1; sets[0].add(right); for(const n of ['bench-upper','bench-fore','bench-fist']){ const m=twin[n]=new T.Mesh(art[n].geometry,art[n].material); m.renderOrder=art[n].renderOrder; m.frustumCulled=false; right.add(m); } // the other arm is the mirror image
   // shadows are painted on the sheet of the drawing, right under what touches the floor: [x, y, x, y, half width, strength]
@@ -41,7 +41,7 @@ export function gym(t,{projector,shadow,quad,frag,rnd}){
   const N=110,P=new Float32Array(N*3),vy=[]; for(let i=0;i<N;i++){P[i*3]=rnd(-1.5,1.5);P[i*3+1]=rnd(0,2.8);P[i*3+2]=rnd(-1.2,1.3);vy.push(rnd(.02,.08));}
   const pg=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(P,3)), dust=new T.Points(pg,new T.PointsMaterial({map:dot,color:0xFFF1DF,size:.035,transparent:true,opacity:.5,depthWrite:false})); dust.renderOrder=3; dust.frustumCulled=false; g.add(dust);
   const Q=56, qp=new Float32Array(Q*3), qv=Array.from({length:Q},(_,i)=>{ const a=rnd(0,Math.PI*2), v=rnd(.25,1); return [at(1)(i%2?1000:561,0)[0],.06,Math.cos(a)*v*.55,rnd(.15,.75),Math.sin(a)*v*.35]; });
-  const puffG=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(qp,3)), puff=new T.Points(puffG,new T.PointsMaterial({map:dot,color:0xFFF8EE,size:.16,transparent:true,opacity:0,depthWrite:false})); puff.renderOrder=3; puff.frustumCulled=false; sets[1].add(puff);
+  const puffG=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(qp,3)), puff=new T.Points(puffG,new T.PointsMaterial({map:dot,color:0xE9DCCB,size:.10,transparent:true,opacity:0,depthWrite:false})); puff.renderOrder=3; puff.frustumCulled=false; sets[1].add(puff);
 
   // the coach's verdict: a tick in a comic bubble
   const card=(cw,ch,draw)=>{ const c=document.createElement('canvas'); c.width=cw; c.height=ch; const x=c.getContext('2d'); draw(x); const tx=new T.CanvasTexture(c); tx.colorSpace=T.SRGBColorSpace; return {x,tx}; };
@@ -55,16 +55,16 @@ export function gym(t,{projector,shadow,quad,frag,rnd}){
     const m=new T.Mesh(geo,new T.MeshBasicMaterial({map:mon.tx,fog:false,depthWrite:false,transparent:true})); m.renderOrder=1.5; m.frustumCulled=false; sets[2].add(m); }
   const HUE=['#FF7A33','#F0357F','#FFC46B','#2EA6E6','#EFE3D2'], code=Array.from({length:40},(_,i)=>{ const ind=[0,1,1,2,2,3,2,1][i%8], n=1+Math.floor(rnd(1,4)); return {ind,bits:Array.from({length:n},()=>[rnd(34,130),HUE[Math.floor(rnd(0,5))]])}; });
   let drawn=-1; function screen(s){ const typed=Math.min(26,s*5.4), pop=s-5.5, key=pop<0?Math.floor(typed*4):pop<2.6?1000+Math.floor(pop*40):9999; if(key===drawn) return; drawn=key; const x=mon.x; x.setTransform(1,0,0,1,0,0); x.fillStyle='#1E1821'; x.fillRect(0,0,SW,SH); x.fillStyle='#2B2230'; x.fillRect(0,0,SW,34); ['#FF5F57','#FEBC2E','#28C840'].forEach((c,i)=>{ x.fillStyle=c; x.beginPath(); x.arc(24+i*24,17,7,0,7); x.fill(); });
-    const top=Math.max(0,typed-12); for(let i=Math.floor(top);i<typed;i++){ const l=code[i%40], y=60+(i-top)*31; if(y<40) continue; x.globalAlpha=pop>0?.14:1; x.fillStyle='#6B5C72'; x.fillRect(22,y+3,14,7); let cx=58+l.ind*34, left=(typed-i)*(l.bits.reduce((a,q)=>a+q[0]+12,0)); for(const [n,c] of l.bits){ const n_=clamp(left,0,n); if(n_>3){ x.fillStyle=c; x.beginPath(); x.roundRect(cx,y,n_,14,7); x.fill(); } cx+=n+12; left-=n+12; if(left<=0) break; } if(i+1>=typed&&pop<0&&Math.floor(s*3)%2===0){ x.fillStyle='#fff'; x.fillRect(cx,y-4,4,22); } x.globalAlpha=1; }
-    if(pop>0){ const z=pop<.5?1.12*sm(0,.34,pop)-.12*sm(.3,.5,pop):1, move=sm(1.3,1.8,pop), S=mix(330,290,move)*z, cx=mix(SW/2,SW*.30,move), cy=242; x.save(); x.translate(cx,cy); x.beginPath(); x.roundRect(-S/2,-S/2,S,S,S*.22); x.shadowColor='rgba(255,122,51,.9)'; x.shadowBlur=46; x.fillStyle='#000'; x.fill(); x.shadowBlur=0; x.clip(); x.drawImage(t['gym-icon'].image,-S/2,-S/2,S,S); x.restore();
-      if(move>0){ const im=t['gym-app'].image, ph=384, pw=ph*im.width/im.height, px=SW*.625, py=mix(SH+10,50,move); x.save(); x.beginPath(); x.roundRect(px,py,pw,ph,24); x.fillStyle='#000'; x.fill(); x.lineWidth=9; x.strokeStyle='#4A4048'; x.stroke(); x.clip(); x.drawImage(im,px,py,pw,ph); x.restore(); } }
+    const top=Math.max(0,typed-12); for(let i=Math.floor(top);i<typed;i++){ const l=code[i%40], y=60+(i-top)*31; if(y<40) continue; x.globalAlpha=1-sm(-.05,.22,pop); x.fillStyle='#6B5C72'; x.fillRect(22,y+3,14,7); let cx=58+l.ind*34, left=(typed-i)*(l.bits.reduce((a,q)=>a+q[0]+12,0)); for(const [n,c] of l.bits){ const n_=clamp(left,0,n); if(n_>3){ x.fillStyle=c; x.beginPath(); x.roundRect(cx,y,n_,14,7); x.fill(); } cx+=n+12; left-=n+12; if(left<=0) break; } if(i+1>=typed&&pop<0&&Math.floor(s*3)%2===0){ x.fillStyle='#fff'; x.fillRect(cx,y-4,4,22); } x.globalAlpha=1; }
+    if(pop>.1){ const z=.65+.38*sm(.1,.36,pop)-.03*sm(.36,.5,pop), move=sm(1.1,1.65,pop), S=mix(320,236,move)*z, cx=mix(SW/2,SW*.25,move), cy=242; x.save(); x.globalAlpha=sm(.1,.28,pop); x.translate(cx,cy); x.beginPath(); x.roundRect(-S/2,-S/2,S,S,S*.22); x.shadowColor='rgba(255,122,51,.9)'; x.shadowBlur=46; x.fillStyle='#000'; x.fill(); x.shadowBlur=0; x.clip(); x.drawImage(t['gym-icon'].image,-S/2,-S/2,S,S); x.restore();
+      if(move>0){ const im=t['gym-app'].image, ph=560, pw=ph*im.width/im.height, px=SW*.5, py=mix(SH+10,58,move); x.save(); x.beginPath(); x.roundRect(px,py,pw,ph,24); x.fillStyle='#000'; x.fill(); x.lineWidth=9; x.strokeStyle='#4A4048'; x.stroke(); x.clip(); x.drawImage(im,px,py,pw,ph); x.restore(); } }
     mon.tx.needsUpdate=true; }
   screen(0);
 
   // bands in the page's colours cross the picture; the scene changes under them
-  const wipe=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{k:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:frag(`varying vec2 u;uniform float k;float h(float n){return fract(sin(n*91.7)*4375.5);}
-    void main(){ float n=floor(u.y*11.+.15*u.x), d=h(n)*.30, a=clamp((k*1.9-d)/.62,0.,1.), b=clamp((k*1.9-.98-d)/.62,0.,1.); if(u.x>a||u.x<b) discard; float c=h(n+7.3)*6.; vec3 v=c<1.?vec3(.96,.21,.50):c<2.?vec3(1.,.48,.20):c<3.?vec3(1.,.77,.42):c<4.?vec3(.77,.16,.28):c<5.?vec3(1.,.95,.90):vec3(1.,.36,.30); gl_FragColor=vec4(pow(v,vec3(2.2)),1.); }`)})); wipe.renderOrder=20; wipe.frustumCulled=false; wipe.visible=false; g.add(wipe);
+  const wipe=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{k:{value:0},span:{value:1}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:frag(`varying vec2 u;uniform float k,span;float h(float n){return fract(sin(n*91.7)*4375.5);}
+    void main(){ float n=floor(u.y*11.+.15*u.x), d=h(n)*.30, a=clamp((k*1.9-d)/.62,0.,1.), b=clamp((k*1.9-.98-d)/.62,0.,1.), x=u.x/span; a=mix(a,a*a*(3.-2.*a),.5); b=mix(b,b*b*(3.-2.*b),.5); if(x>a||x<b) discard; float c=mod(n*2.+floor(n/3.),6.)+.5; vec3 v=c<1.?vec3(.96,.21,.50):c<2.?vec3(1.,.48,.20):c<3.?vec3(1.,.77,.42):c<4.?vec3(.77,.16,.28):c<5.?vec3(1.,.95,.90):vec3(1.,.36,.30); gl_FragColor=vec4(pow(v,vec3(2.2)),1.); }`)})); wipe.renderOrder=20; wipe.frustumCulled=false; wipe.visible=false; g.add(wipe);
 
   let ready=false, base=null, seen=-1, lt=0;
   const world={g,smooth:true,arrive:1.1,pose:0,glimpse:0,fit:.96,wide:62,bg:0xF7A27E,cam:[[.30,1.02,4.75],[0,.94,0],31],phone:[[.25,1.1,5.0],[0,.96,0],49],pre:[[.15,1.1,4.0],[0,1.05,0],27]};
@@ -72,13 +72,18 @@ export function gym(t,{projector,shadow,quad,frag,rnd}){
   function press(y){ const U=SHEET[0][0], p=bench(y); art['bench-bar'].position.y=(F-y)*U; for(const n in p) for(const m of [art[n],twin[n]]){ m.position.set(p[n][0]*U,(F-p[n][1])*U,0); m.rotation.z=-p[n][2]; m.scale.y=p[n][3]||1; } }
   press(TOP);
   function haul(h){ const U=SHEET[1][0]; art.pull.pose(h); for(const [n,dx,at0] of [['sarm',0,526.4],['sbar',0,734.8],['sl',-19,734.8],['sr',27,734.8]]) art[n].position.set((SHIFT+dx)*U,(at0-h)*U,0); }
-  // the bench press, twice: down under control, a still bar on the chest, up, locked out; the bar leaves and reaches the top softly, so the elbows do not snap
-  function train(s){ const q=u=>u*u*u*(4-3*u), one=r=>r<0||r>3?0:r<1.3?q(r/1.3):r<1.85?1:q((3-r)/1.15), k=Math.max(one(s-.7),one(s-4.35)); press(mix(TOP,CHEST,k)); return 0; }
+  // the bench press, twice: a breath in, down under control, a still bar on the chest that gives a little under it, up, locked out; the bar leaves and reaches the top softly, so the elbows do not snap.
+  // the second one is harder: it slows down a third of the way up (stick) and the chest glows more
+  const stick=(u,b,c=.34)=>u-b*(Math.sin(2*Math.PI*(u-c))+Math.sin(2*Math.PI*c))/(2*Math.PI);
+  function train(s){ const q=u=>u*u*u*(4-3*u), two=s>4.2, r=s-(two?4.3:.7), up=two?1.5:1.2, go=clamp((r-1.85)/up), k=r<0?0:r<1.3?q(r/1.3):r<1.85?1:q(1-stick(go,two?.5:.2)); press(mix(TOP,CHEST,k));
+    const air=sm(-.45,.35,r)*(1-sm(.5,1.1,go)), m=art['bench-chest'], z=1+.075*air-.03*sm(.94,1,k)+.012*breath(s,2.2)*(1-air); m.scale.y=z; m.position.y=at(0)(0,437)[1]*(1-z);
+    glow.value=.78+.22*sm(0,1,k)+(two?.34:.2)*sm(0,.12,go)*(1-sm(.75,1,go)); return 0; }
   // the sumo deadlift, twice: slow off the floor, locked out, down; the second one gets the coach's thumbs up
-  function coach(s){ const pull=r=>r<0?0:Math.pow(sm(0,1.35,r),1.25), k=s<3.4?pull(s-.9):s<4.15?1-Math.pow((s-3.4)/.75,1.7):pull(s-5.0), done=s>6.75; haul(span('sumo',k)); art.coach0.visible=!done; art.coach1.visible=done;
+  function coach(s){ const pull=(r,d,b)=>r<0?0:Math.pow(sm(0,1,stick(clamp(r/d),b,.42)),1.25), hold=s<3.8?s-2.25:s-6.4, k=(s<3.05?pull(s-.9,1.35,0):s<3.8?1-Math.pow((s-3.05)/.75,1.7):pull(s-4.8,1.6,.45))-(hold>0&&(s<3.05||s>6.4)?.02*breath(hold,1.7):0), done=s>6.6; haul(span('sumo',k)); art.coach0.visible=!done; art.coach1.visible=done;
     weight.material.opacity=1-.85*sm(0,.4,k);
-    const q=s-6.95; bubble.visible=q>0; if(q>0) bubble.scale.setScalar(q<.5?Math.max(.01,1.15*sm(0,.28,q)-.15*sm(.25,.45,q)):1+.015*Math.sin(q*4));
-    const hit=s-4.15; puff.material.opacity=hit>0&&hit<.9?.7*(1-hit/.9)**1.5:0; if(puff.material.opacity>0){ for(let i=0;i<Q;i++){ const [x,z,a,b_,c]=qv[i], e=1-Math.exp(-hit*5); qp[i*3]=x+a*e; qp[i*3+1]=.04+b_*.42*e; qp[i*3+2]=z+c*e+.05; } puffG.attributes.position.needsUpdate=true; }
+    const q=s-6.8; bubble.visible=q>0; if(q>0) bubble.scale.setScalar(q<.5?Math.max(.01,1.15*sm(0,.28,q)-.15*sm(.25,.45,q)):1+.015*Math.sin(q*4));
+    for(const n of ['coach0','coach1']) art[n].material.uniforms.pose.value.set(.020*breath(s,2.6),done?0:.13*(1-k)-.03,-.79); // he breathes, and his eyes follow the bar
+    const hit=s-3.8; puff.material.opacity=hit>0&&hit<.6?.38*(1-hit/.6)**1.5:0; if(puff.material.opacity>0){ for(let i=0;i<Q;i++){ const [x,z,a,b_,c]=qv[i], e=1-Math.exp(-hit*5); qp[i*3]=x+a*e; qp[i*3+1]=.04+b_*.42*e; qp[i*3+2]=z+c*e+.05; } puffG.attributes.position.needsUpdate=true; }
     return hit>0&&hit<.45?.012*Math.exp(-hit*9)*Math.cos(hit*62):0; }
   function build(s){ const end=s>6.2, typing=s<5.4&&s%1.9<1.55, i=end?2:typing&&Math.floor(s*7.5)%2?1:0; for(let j=0;j<3;j++) art['desk'+j].visible=j===i; screen(s); return 0; }
 
@@ -86,7 +91,7 @@ export function gym(t,{projector,shadow,quad,frag,rnd}){
     const u=T.MathUtils.smoothstep(since,0,.9); mat.uniforms.gain.value=1.5-.5*u; // a flash of light that settles on arrival
     if(ready&&(base===null||clock<seen-.5)) base=Math.max(WAIT,clock); seen=clock; const at=ready?Math.max(0,clock-base)%LOOP:0; // until the other drawings are here he holds the bar over his chest, and the story starts from there
     const i=at<A1?0:at<A1+A2?1:2, r=at-[0,A1,A1+A2][i], len=[A1,A2,A3][i], v=VIEW[i], near=1-.045*sm(0,len,r); sets.forEach((x,j)=>x.visible=j===i);
-    const jolt=ready?[train,coach,build][i](r):0, d=Math.min(r,len-r), k=r<len/2?.5+r/.7:.5-(len-r)/.7, first=clock-base<len/2; wipe.visible=ready&&d<.35&&!first; wipe.material.uniforms.k.value=clamp(k);
+    const jolt=ready?[train,coach,build][i](r):0, d=Math.min(r,len-r), k=r<len/2?.5+r/CUT/2:.5-(len-r)/CUT/2, first=clock-base<len/2; wipe.visible=ready&&d<CUT&&!first; wipe.material.uniforms.span.value=world.span||1; wipe.material.uniforms.k.value=clamp(k);
     mat.uniforms.flip.value=v.flip; mat.uniforms.off.value=v.off; world.fit=v.fit*near;
     for(const [c,z] of [[world.cam,v.z],[world.phone,v.pz]]){ c[0][0]=v.x[0]; c[0][1]=v.y[0]+jolt; c[0][2]=z*near; c[1][0]=v.x[1]; c[1][1]=v.y[1]+jolt; } };
   world.later=LATER; world.arrived=x=>{ Object.assign(t,x); for(const n in FRAMES) if(!art[n]&&!/^sumo\d/.test(n)) sprite(n,t['gym-'+n]); const names=Object.keys(FRAMES).filter(n=>/^sumo\d/.test(n)); art.pull=puppet(LIFTS.sumo,names.map(n=>t['gym-'+n]),names.map(n=>FRAMES[n]),(x,y)=>at(1)(x+SHIFT,y),frag); sets[1].add(art.pull); ['sarm','sbar','sl','sr'].forEach((n,i)=>{ art[n].visible=true; art[n].renderOrder=2.11+i*.01; }); screen(0); ready=true; };
