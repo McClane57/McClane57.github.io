@@ -13,7 +13,7 @@ const A1=8.3, A2=8.4, A3=10, LOOP=A1+A2+A3, WAIT=.1, CUT=.30; // seconds; CUT: h
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), sm=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);}, mix=(a,b,u)=>a+(b-a)*u;
 
 export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
-  const VIEW=[{fit:1.08,y:[1.04,.82],x:[0,0],z:4.75,pz:5.6,flip:1,off:0},{fit:1.06,y:[1.06,.90],x:[-.22,.02],z:4.75,pz:5.5,flip:-1,off:-.28},{fit:.78,y:[1.14,.86],x:[.24,-.02],z:4.70,pz:4.25,flip:1,off:1.35}]; // one camera for each scene
+  const VIEW=[{fit:1.08,y:[1.04,.82],x:[0,0],z:4.75,pz:5.6,flip:1,off:0},{fit:1.06,y:[1.06,.90],x:[-.22,.02],z:4.75,pz:5.5,flip:-1,off:-.28},{fit:.78,y:[1.14,.86],x:[.30,.04],z:4.70,pz:4.25,flip:1,off:1.35}]; // one camera for each scene
   const g=new T.Group(), mat=projector(t.gym,{src:[0,.9,4],f:1.0164,hy:.4814,far:0xF7A27E,back:-3.4,rim:1}), w=14, b=-3.4;
   g.add(quad([-w,0,b],[w,0,b],[w,0,6],[-w,0,6],mat,48),quad([-w,0,b],[w,0,b],[w,8,b],[-w,8,b],mat,48));
   const sets=[0,1,2].map(i=>{ const s=new T.Group(); s.visible=!i; g.add(s); return s; }), art={};
