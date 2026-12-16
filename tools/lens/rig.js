@@ -1,25 +1,27 @@
-// One skeleton per lift. The drawings were made one by one, so a knee or an elbow lands a little differently in each of them, and shown in turn they make the body wander.
+// The deadlift: one skeleton for all its drawings. They were made one by one, so a knee or an elbow lands a little differently in each of them, and shown in turn they make the body wander.
 // Here every joint has one smooth path as a function of the bar's height. The two drawings nearest to that height are moved onto the skeleton and cross-faded.
 // Limbs keep the lengths they have in the drawings; the bar and the plates move as rigid pieces. Numbers are pixels of the 1152x864 sheet (src/rig.py in the drafts fits the paths).
 import * as T from 'three';
 import { FLOW } from './flow.js';
 const mix=(a,b,u)=>a+(b-a)*u, sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
 
-// Bench press: the body never moves, the bar and the plates are rigid, and only the arms are led by the skeleton: hand, elbow, shoulder, wrist.
-// h and r are the heights of the bar's left and right end; towards the chest it drifts a little to the feet, as it should. The far arm goes down behind the chest.
-export const BAR=h=>{ const u=(h-183)/201.5, r=185+.735*(h-183); return {u,r,j:14*u*u,y:x=>h+(r-h)*(x-107)/718}; };
-const arm=(x,y,ex,ey,sx,sy)=>[[x,y],[ex,ey],[sx,sy],[x,y+50]], on=(h,r,x)=>h+(r-h)*(x-107)/718;
-const near=(h,r,ex,ey)=>[h,arm(411,on(h,r,411),ex,ey,430,470)], far=(h,r,ex,ey)=>[h,arm(606,on(h,r,606),ex,ey,560,385)];
-const nearPath=h=>{ const {u,j,y}=BAR(h); return arm(411+j,y(411),421-2*u+j*.5,y(411)+151-29*u,430,470); }, farPath=h=>{ const {u,j,y}=BAR(h); return arm(606+j,y(606),593+20*u+j*.5,y(606)+120-6*u,560,385); };
+// Bench press, seen from the foot end of the bench, as the main camera of a meet sees it: the lift lies in the plane of the picture. On the chest the upper arms are drawn at about 45 degrees to the torso. Nothing bends: the fist stays on the bar, and the forearm and the upper arm are straight pieces on joints.
+// Elbows kept at 45 degrees point a little towards us halfway, so there the upper arm is seen up to 24 % shorter; at the top and on the chest it has its full length.
+// For the height y of the bar: where the joints of the left arm are (pixels of the sheet, x from its middle), how far each piece is turned from the way it was drawn, and the length of the upper arm. The right arm is the mirror image.
+const HAND=-200, SHOULDER=[-106,367], WRIST=[-5,30.8], FORE=[-6.2,-91.3], UPPER=[-7.5,133.2], LF=Math.hypot(...FORE), LONG=Math.hypot(...UPPER);
+export const TOP=132, CHEST=342; // at the top the elbow is 6 degrees short of straight: closer to straight, it snaps
+export function press(y){ let fist=0, fore=0, wrist, elbow, upper; const near=1-.24*Math.sin(Math.PI*Math.min(1,Math.max(0,(y-TOP)/(CHEST-TOP)))), LU=LONG*near;
+  for(let i=0;i<24;i++){ fist=fore/2; const c=Math.cos(fist), s=Math.sin(fist); wrist=[HAND+c*WRIST[0]-s*WRIST[1],y+s*WRIST[0]+c*WRIST[1]]; // the wrist takes half of the forearm's lean, the wrap covers the joint
+    const dx=SHOULDER[0]-wrist[0], dy=SHOULDER[1]-wrist[1], d=Math.min(Math.hypot(dx,dy),LF+LU-.01), a=Math.atan2(dy,dx)+Math.acos((LF*LF+d*d-LU*LU)/(2*LF*d)); elbow=[wrist[0]+LF*Math.cos(a),wrist[1]+LF*Math.sin(a)];
+    fore+=.6*(a-Math.atan2(-FORE[1],-FORE[0])-fore); }
+  upper=Math.atan2(elbow[1]-SHOULDER[1],elbow[0]-SHOULDER[0])-Math.atan2(UPPER[1],UPPER[0]);
+  return {'bench-fist':[HAND,y,fist],'bench-fore':[...elbow,fore],'bench-upper':[...SHOULDER,upper,near]}; }
 // shapes say which joints a piece of the drawing follows: joint, joint, radius, weight; a fifth number makes it an upright ellipse (joint, -, width, weight, height)
-const ARM=[[0,3,34,40],[3,1,24,8],[1,2,28,3],[2,2,26,4]];
 // Sumo: only the athlete's body is led by the skeleton; his straight arms, the bar with its plates and the two hands are rigid pieces in front of him. The torso, hips and knees; the feet stay where they are.
 const sumo=(h,p)=>[[452,h],[1051,h],[516,h],[955,h],...p,[598,764],[869,764],[575,812],[888,812]];
 const sumoPath=h=>{ const v=(734.8-h)/208.4, s=h-254, hip=600.5-94.5*v-45*v*v; return sumo(h,[[633,h-40],[833,h-40],[641,h-144],[829.5,h-144],[665.5,s],[807,s],[738,s-70-9*v],[684.5,hip],[782,hip],[607+33*v*v,625-11*v*v],[861-38*v*v,625-11*v*v]]); };
 const S=(h,...p)=>[h,sumo(h,[[p[0],h-40],[p[1],h-40],...p.slice(2)])];
 export const LIFTS={
-  near:{keys:[near(183,185,423,336),near(233.5,229,418,369),near(252.5,241,415,385),near(299.5,269,418,419),near(336.5,287.5,414,435),near(361.5,313.5,418,457),near(384.5,333,420,497)],path:nearPath,flow:FLOW.near,shapes:ARM,order:2.06,fade:[.2,.8]},
-  far:{keys:[far(183,185,592,304),[384.5,far(183,185,592,304)[1]]],path:farPath,shapes:ARM,order:2.02,reach:[520,140,670,419]},
   sumo:{keys:[S(734.8,652,806,[653,578],[810,593],[667,473],[798,476],[729,404],[683,601],[774,603],[609,627],[856,626]),
       S(693.2,652,806,[654,548],[811,550],[667,437],[800,437],[735,365],[689,583],[779,582],[607,625],[862,628]),
       S(650.4,632,836,[640,507],[829,507],[665,394],[808,394],[739,314],[685,558],[786,558],[597,627],[870,624]),
@@ -43,7 +45,7 @@ function field({box:[x0,y0],step,w,h,data}){ const s=atob(data), d=Int8Array.fro
 
 // The mesh of one lift. tex: its drawings in the order of keys; boxes: their left, top, right, bottom on the sheet; at: sheet pixel to metres
 export function puppet(lift,tex,boxes,at,frag,nx=52,ny=44){
-  const {keys,flow,feet,order=2.1,fade=[.3,.7],reach}=lift, all=reach?[...boxes,reach]:boxes, x0=Math.min(...all.map(b=>b[0]))-16, y0=Math.min(...all.map(b=>b[1]))-16, x1=Math.max(...all.map(b=>b[2]))+24, y1=Math.max(...all.map(b=>b[3]))+6;
+  const {keys,flow,feet,order=2.1,fade=[.3,.7]}=lift, x0=Math.min(...boxes.map(b=>b[0]))-16, y0=Math.min(...boxes.map(b=>b[1]))-16, x1=Math.max(...boxes.map(b=>b[2]))+24, y1=Math.max(...boxes.map(b=>b[3]))+6;
   const geo=new T.PlaneGeometry(1,1,nx,ny), p=geo.attributes.position, n=p.count, X=new Float32Array(n), Y=new Float32Array(n), A=new Float32Array(n*2), B=new Float32Array(n*2);
   for(let i=0;i<n;i++){ X[i]=mix(x0,x1,p.getX(i)+.5); Y[i]=mix(y0,y1,.5-p.getY(i)); p.setXYZ(i,...at(X[i],Y[i]),0); }
   geo.setAttribute('ua',new T.BufferAttribute(A,2)).setAttribute('ub',new T.BufferAttribute(B,2));
