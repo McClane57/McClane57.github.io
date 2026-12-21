@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { run, height, M } from './async.js';
 import { gnome, gnomeSkin } from './gnome.js';
-import { city, FLOOR, SKY } from './city.js';
+import { city, worker, FLOOR, LOOP as ROUND, SKY, POSE } from './city.js';
 import { gym, FIRST } from './gym.js';
 export const C={cyan:0x2EA6E6,pink:0xF0357F,navy:0x14233B,paper:0xFFF3E6,card:0xFFFCF8,brass:0xC6902C,iron:0x15120D,ink:0x1B1712};
 const rnd=(()=>{let s=11;return(a=0,b=1)=>{s=(s*16807)%2147483647;return a+(b-a)*(s/2147483647);};})();
@@ -40,11 +40,18 @@ const quad=(a,b,c,d,mat,n=24)=>{ const g=new T.PlaneGeometry(1,1,n,n),p=g.attrib
 // The board city (city.js) lies below; he stands on the top of a big chip at its edge, with a shovel: the road to N+1 is his.
 function engineer(t){
   const {g,tick}=city(shadow), top=new T.Mesh(new T.BoxGeometry(16,-FLOOR,6.2),new T.ShaderMaterial({vertexShader:'varying vec3 w,n;void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
-    fragmentShader:frag(`varying vec3 w,n;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} void main(){ vec3 c=mix(vec3(.055,.018,.07),vec3(.13,.045,.10),smoothstep(-2.5,3.,w.x)); c*=1.+(h(floor(w.xz*70.))-.5)*.22; float e=w.z+.85; c=mix(c,vec3(1.,.52,.22),(1.-smoothstep(.0,.05,e))*.8); c=mix(c,vec3(1.,.90,.78),(1.-smoothstep(.012,.022,abs(e-.22)))*.75);
-      float d=length(w.xz-vec2(-1.12,-.10)); c=mix(c,vec3(1.,.90,.78),(1.-smoothstep(.012,.024,abs(d-.13)))*.85); if(n.y<.5) c*=.6; gl_FragColor=vec4(c,1.); }`)})); top.position.set(0,FLOOR/2,2.25); top.frustumCulled=false; g.add(top);
-  const me=person(t['me-engineer'],t['me-engineer-z'],{height:1.98,neck:.067}); me.position.set(.80,0,0); g.add(shadow(1.3,.42,.8,.80,-.08),shadow(.40,.15,1.7,.67,-.075),shadow(.28,.14,1.7,1.07,-.015),shadow(.26,.12,1.6,.42,-.085),me);
-  const act=(s,since,clock)=>{ tick(s,since,clock); me.material.uniforms.pose.value.set(.018*breath(s,3.8),.09*(breath(s,7.5)-.4),.067,.045*(breath(s,9.1)-.5)); };
-  return {g,tick:act,smooth:true,pose:16.4,fit:.75,bg:SKY,cam:[[0,2.7,4.55],[0,1.72,0],42],phone:[[0,2.7,4.5],[0,1.82,0],62],pre:[[.1,2.5,4.2],[.2,1.6,0],44]};
+    fragmentShader:frag(`varying vec3 w,n;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+      void main(){ float e=w.z+.85; vec3 c=mix(vec3(.055,.018,.07),vec3(.12,.042,.095),smoothstep(-2.5,3.,w.x)); c*=1.+(h(floor(w.xz*70.))-.5)*.20+(ns(w.xz*5.)-.5)*.16;
+      c+=vec3(1.,.42,.20)*(.085*exp(-max(e,0.)*2.2)+.018)*(.75+.5*ns(vec2(w.x*2.,w.z*24.))); // the low sun runs over the moulded top
+      vec2 q=w.xz*70.,i=floor(q); c+=vec3(1.,.70,.42)*step(.997,h(i))*(1.-smoothstep(.1,.45,length(fract(q)-.5)))*.5*h(i+4.);
+      c=mix(c,vec3(1.,.60,.28),(1.-smoothstep(.0,.035,e))*.95); c=mix(c,vec3(.95,.84,.72),(1.-smoothstep(.012,.022,abs(e-.22)))*.70);
+      float d=length(w.xz-vec2(-1.12,-.10)); c*=1.-.45*(1.-smoothstep(.0,.13,d)); c=mix(c,vec3(1.,.86,.70),(1.-smoothstep(.010,.022,abs(d-.13)))*.85); if(n.y<.5) c*=.6; gl_FragColor=vec4(c,1.); }`)})); top.position.set(0,FLOOR/2,2.25); top.renderOrder=-1; top.frustumCulled=false; g.add(top);
+  const me=worker(t['me-engineer'],t['me-engineer-z']); me.g.position.set(.80,0,0); g.add(shadow(1.1,.34,.55,.80,-.05),shadow(.40,.13,1.5,.67,-.070),shadow(.28,.12,1.5,1.07,-.010),shadow(.26,.10,1.4,.42,-.080),me.g);
+  const cam=[[0,2.7,4.55],[0,1.72,0],42], phone=[[0,2.7,4.5],[0,1.82,0],62];
+  const act=(s,since,clock)=>{ const still=clock===POSE&&since===9, r=Math.max(0,clock)%ROUND; top.visible=me.g.visible=tick(clock,still,still||since!==9); me.tick(still?0:Math.max(0,clock),r);
+    // the camera breathes a little sideways, so the miniature has depth without the pointer
+    const x=still?0:.11*Math.sin(2*Math.PI*r/ROUND); for(const c of [cam,phone]){ c[0][0]=x; c[1][0]=x*.10; } };
+  return {g,tick:act,smooth:true,pose:POSE,fit:.75,bg:SKY,cam,phone,pre:[[.1,2.5,4.2],[.2,1.6,0],44]};
 }
 
 // The mountain is the function six workers minimise together, and the riders are the workers (async.js is the real run).
