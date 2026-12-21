@@ -174,7 +174,7 @@ export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
 
   world.lite=v=>{ room.lite.value=v?1:0; veils[1].visible=!v; }; // a slow GPU gets the cheap blur and one sheet of haze
   world.tick=(s,since,clock)=>{ sec.value=s;
-    here=clock>0?sm(0,1.6,since)*sm(.1,1,side):0; 
+    here=clock>0?sm(0,1.6,since)*sm(.65,1,side):0; 
     if(ready&&(base===null||clock<seen-.5)) base=Math.max(WAIT,clock); seen=clock; const at=ready?Math.max(0,clock-base)%LOOP:0; // until the other drawings are here he holds the bar over his chest, and the story starts from there
     const i=at<A1?0:at<A1+A2?1:2, r=at-[0,A1,A1+A2][i], len=[A1,A2,A3][i], v=VIEW[i]; sets.forEach((x,j)=>x.visible=j===i);
     clouds[i].value=ready?r:-1; const [jx,jy,closer]=[train,coach,build][i](r), near=1-.03*r/len-closer, d=Math.min(r,len-r), k=r<len/2?.5+r/CUT/2:.5-(len-r)/CUT/2, first=clock-base<len/2; wipe.visible=ready&&d<CUT&&!first; wipe.material.uniforms.span.value=world.span||1; wipe.material.uniforms.k.value=clamp(k);

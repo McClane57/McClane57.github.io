@@ -158,7 +158,7 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost,first})
     const calm=area?quiet&&t-wt0>4&&!worlds[area].smooth:quiet&&!hover; if(t-last<(calm?.030:.007)) return;
     const real=t-last, dt=Math.min(.05,real); last=t; dirty--; count++;
     // drop resolution rather than frames on a slow GPU, on Home, in flight and in the rooms alike; ten good seconds earn one step back, twice at most
-    if(!calm&&real<.12&&t-begun>2){ slow+=real; if(++n===(flying?24:60)){ const mean=slow/n; slow=n=0; if(mean>(flying?.026:.022)){ fine_=0; if(q<STEPS.length-1) quality(q+1); } else if(q&&!flying&&mean<.0175&&++fine_>=10&&tries<2){ tries++; fine_=0; quality(q-1); } } } else slow=n=0;
+    if(!calm&&real<.12&&t-begun>2){ slow+=real; if(++n>=(flying?24:60)){ const mean=slow/n; slow=n=0; if(mean>(flying?.026:.022)){ fine_=0; if(q<STEPS.length-1) quality(q+1); } else if(q&&!flying&&mean<.0175&&++fine_>=10&&tries<2){ tries++; fine_=0; quality(q-1); } } } else slow=n=0;
     if(flying){ const u=dur?clamp((t-t0)/dur):1, was=p; p=path(from,v0,target,vEnd,dur,u); if(real>0) speed=(p-was)/real; if(u>=1){ speed=vEnd; finish(); } else if(target&&u>.84) settle(); } // the story comes in while the camera slows down
     pace=clamp(pace+(t-lastMove>60&&!area?-dt/3:dt*2)); const step=dt*pace; idle+=step;
     if(!still&&!area){ born??=t; const was=life; life=sm(.25,2.2,t-born); if(!was&&life) me.wave(.55); }
