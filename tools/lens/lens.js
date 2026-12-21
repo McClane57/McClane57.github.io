@@ -169,8 +169,9 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost}){
     if(inside){ R.render(S2,cam); shine(); return; }
     const all=[...new Set(eyes.flatMap(q=>[q.cur,q.next]))].filter(Boolean); let far=null, mark=null;
     if(go<1){ all.forEach((k,i)=>{ if(!still) clk[k]+=step; if(still||dirty>0||flying||(count+i)%(Math.max(all.length,2)*heavy)===0) room(k,t); }); }
-    if(area){ only(k); air(w); if(go<1&&k!=='powerlifter') w.tick(still?6:t,still?9:wt-(w.arrive||0),still?w.pose:wt); peep(w,1-sm(.05,.3,e)); into(PRE,pcam); mark=[0,.4].map(y=>V(...w.pre[1]).add(V(0,y,0))); far=mark.map(v=>v.clone().project(pcam)); } // the middle of the picture and a point above it: where both views show them
-    const thru=area?sm(.35,.52,e):0;
+    if(area){ only(k); air(w); if(go<1&&k!=='powerlifter') w.tick(still?6:t,still?9:wt-(w.arrive||0),still?w.pose:wt); peep(w,1-sm(.05,.3,e)); if(e<.52) into(PRE,pcam); mark=[0,.4].map(y=>V(...w.pre[1]).add(V(0,y,0))); far=mark.map(v=>v.clone().project(pcam)); } // the middle of the picture and a point above it: where both views show them
+    const thru=area?sm(.35,.52,e):0; // from .52 on the framed picture is not seen, nor drawn
+   
     if(thru>0){ const c=wcam(area), M=new T.Matrix4().compose(c.pos.clone().add(V(0,0,DIST).applyQuaternion(c.q)),c.q,ONE).multiply(new T.Matrix4().makeTranslation(-HOLE.x,-HOLE.y,-HOLE.z)).multiply(cam.matrixWorld);
       M.decompose(pcam.position,pcam.quaternion,pcam.scale); pcam.projectionMatrix.copy(cam.projectionMatrix); pcam.projectionMatrixInverse.copy(cam.projectionMatrixInverse); pcam.updateMatrixWorld(true); into(RT,pcam);
       const o=HOLE.clone().project(cam), sx=HOLE.clone().add(V(.01,0,0)).project(cam).sub(o).x*100, sy=HOLE.clone().add(V(0,.01,0)).project(cam).sub(o).y*100, [n0,n1]=mark.map(v=>{ const q=v.clone().project(pcam); return [HOLE.x+(q.x-o.x)/sx,HOLE.y+(q.y-o.y)/sy]; });
