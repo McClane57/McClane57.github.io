@@ -45,10 +45,10 @@ function engineer(t){
       c+=vec3(1.,.42,.20)*(.085*exp(-max(e,0.)*2.2)+.018)*(.75+.5*ns(vec2(w.x*2.,w.z*24.))); // the low sun runs over the moulded top
       vec2 q=w.xz*70.,i=floor(q); c+=vec3(1.,.70,.42)*step(.997,h(i))*(1.-smoothstep(.1,.45,length(fract(q)-.5)))*.5*h(i+4.);
       c=mix(c,vec3(1.,.60,.28),(1.-smoothstep(.0,.035,e))*.95); c=mix(c,vec3(.95,.84,.72),(1.-smoothstep(.012,.022,abs(e-.22)))*.70);
-      float d=length(w.xz-vec2(-1.12,-.10)); c*=1.-.45*(1.-smoothstep(.0,.13,d)); c=mix(c,vec3(1.,.86,.70),(1.-smoothstep(.010,.022,abs(d-.13)))*.85); if(n.y<.5) c*=.6; gl_FragColor=vec4(c,1.); }`)})); top.position.set(0,FLOOR/2,2.25); top.frustumCulled=false; g.add(top);
+      float d=length(w.xz-vec2(-1.12,-.10)); c*=1.-.45*(1.-smoothstep(.0,.13,d)); c=mix(c,vec3(1.,.86,.70),(1.-smoothstep(.010,.022,abs(d-.13)))*.85); if(n.y<.5) c*=.6; gl_FragColor=vec4(c,1.); }`)})); top.position.set(0,FLOOR/2,2.25); top.renderOrder=-1; top.frustumCulled=false; g.add(top);
   const me=worker(t['me-engineer'],t['me-engineer-z']); me.g.position.set(.80,0,0); g.add(shadow(1.1,.34,.55,.80,-.05),shadow(.40,.13,1.5,.67,-.070),shadow(.28,.12,1.5,1.07,-.010),shadow(.26,.10,1.4,.42,-.080),me.g);
   const cam=[[0,2.7,4.55],[0,1.72,0],42], phone=[[0,2.7,4.5],[0,1.82,0],62];
-  const act=(s,since,clock)=>{ const still=clock===POSE&&since===9, r=Math.max(0,clock)%ROUND; tick(clock,still); me.tick(still?0:Math.max(0,clock),r);
+  const act=(s,since,clock)=>{ const still=clock===POSE&&since===9, r=Math.max(0,clock)%ROUND; top.visible=me.g.visible=tick(clock,still,still||since!==9); me.tick(still?0:Math.max(0,clock),r);
     // the camera breathes a little sideways, so the miniature has depth without the pointer
     const x=still?0:.11*Math.sin(2*Math.PI*r/ROUND); for(const c of [cam,phone]){ c[0][0]=x; c[1][0]=x*.10; } };
   return {g,tick:act,smooth:true,pose:POSE,fit:.75,bg:SKY,cam,phone,pre:[[.1,2.5,4.2],[.2,1.6,0],44]};
