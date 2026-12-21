@@ -19,7 +19,7 @@ const ROWS=[[0,24,38,51,64,88,112,127,136,144,160,178,204,217,224,237,246,261,27
   [0,14,32,54,70,86,102,120,138,164,192,204,220,232,250,258,281,310,324,332,340,352,359,374,395,404,419,433,444,468,478,498,518,538,550,561,568,575,582,589,608,629,659,681,688,705,712,729,768]];
 // Blocks that come loose from the strips and hang in the air in front of them: x, y, right, bottom, depth
 const LOOSE=[[262,51,382,64,.34],[186,295,284,308,.52],[205,224,300,237,.20],[230,140,328,145,.62],[94,112,300,116,.10],[120,458,186,475,.44],[202,395,262,409,.24],[196,440,262,458,.70],
-  [828,83,908,88,.46],[868,250,932,258,.26],[968,332,1053,337,.60],[790,535,848,550,.16],[838,535,908,550,.42],[806,358,890,362,.34],[800,433,858,439,.55],[896,204,968,220,.30],[784,192,830,204,.12]];
+  [828,83,908,88,.46],[868,250,932,258,.26],[968,332,1053,337,.60],[720,540,790,558,.16],[806,358,890,362,.34],[800,433,858,439,.55],[896,204,968,220,.30],[784,192,830,204,.12]];
 
 export function portrait({tex,mask,relief,shapes,paper}){
   const S=new T.Scene(), pap=new T.Color(paper); S.background=pap;
@@ -36,14 +36,14 @@ export function portrait({tex,mask,relief,shapes,paper}){
   const list=[{x0:0,x1:1200,y0:0,y1:768,z:-.78,still:1}];
   ROWS.forEach((r,side)=>{ for(let i=0;i<r.length-1;i++) list.push({x0:side?560:0,x1:side?1200:640,y0:r[i],y1:r[i+1],z:-seeded(.14,.70),side:side*2-1}); });
   list.sort((a,b)=>a.z-b.z); LOOSE.forEach(([x0,y0,x1,y1,z])=>list.push({x0,x1,y0,y1,z,loose:1,side:x0>560?1:-1}));
-  for(const s of list) Object.assign(s,{x:0,v:0,l:0,lift:0,w:seeded(6.5,12),d:seeded(.16,.30),f:[seeded(.17,.5),seeded(.6,1.1),seeded(0,9),seeded(0,9)],g:seeded(.6,1.4)});
+  for(const s of list) Object.assign(s,{x:0,v:0,l:0,lift:0,w:seeded(6.5,12),d:seeded(.26,.42),f:[seeded(.17,.5),seeded(.6,1.1),seeded(0,9),seeded(0,9)],g:seeded(.6,1.4)});
   const N=list.length, pos=new Float32Array(N*12), uvs=new Float32Array(N*8), box=new Float32Array(N*16), lit=new Float32Array(N*8), idx=[];
   list.forEach((s,i)=>{ for(let k=0;k<4;k++){ const r=k&1, b=k>>1, o=s.still?0:s.loose?0:.8, y=(b?s.y1+o:s.y0-o); uvs.set([(r?s.x1:s.x0)/1200,1-y/768],i*8+k*2); box.set([b,s.y1-s.y0,s.loose?1:0,r],i*16+k*4); } idx.push(i*4,i*4+2,i*4+1,i*4+1,i*4+2,i*4+3); });
   const geo=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage)).setAttribute('uv',new T.BufferAttribute(uvs,2)).setAttribute('box',new T.BufferAttribute(box,4)).setAttribute('lit',new T.BufferAttribute(lit,2).setUsage(T.DynamicDrawUsage)); geo.setIndex(idx);
   const slices=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{...u,t:{value:plate.texture}},
     vertexShader:'attribute vec4 box;attribute vec2 lit;varying vec4 b;varying vec2 v,l;varying vec3 w;void main(){v=uv;b=box;l=lit;w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',
     fragmentShader:out(`varying vec4 b;varying vec2 v,l;varying vec3 w;uniform sampler2D t;uniform vec3 paper,sunAt,sun;uniform float life,time;
-    void main(){ float k=l.y*.0014; vec3 c=vec3(texture2D(t,v+vec2(k,0.)).r,texture2D(t,v).g,texture2D(t,v-vec2(k,0.)).b), base=c; float ink=smoothstep(.08,.40,distance(c,paper)); // how much of a strip there is here
+    void main(){ float k=l.y*.0014; vec3 c=texture2D(t,v).rgb; if(abs(l.y)>.02) c=vec3(texture2D(t,v+vec2(k,0.)).r,c.g,texture2D(t,v-vec2(k,0.)).b); float ink=smoothstep(.08,.40,distance(c,paper)); // how much of a strip there is here
       // the sun stands behind the bars and shows through what is light
       float r=length(vec2(w.x,w.y)-sunAt.xy)/sunAt.z, white=smoothstep(.38,.80,min(c.b,c.g)); c=mix(c,mix(vec3(1.,.80,.46),vec3(1.,.60,.30),smoothstep(-.8,.9,(sunAt.y-w.y)/sunAt.z)),(1.-smoothstep(.975,1.,r))*white*life*.9); c=mix(c,c*vec3(1.,.90,.74),exp(-r*.75)*white*life*.9); c+=vec3(.22,.08,.01)*exp(-r*1.3)*ink*life*.40;
       // a slice has an edge that takes the light and one that is in shade; they show as it moves

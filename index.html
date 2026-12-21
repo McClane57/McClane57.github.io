@@ -291,7 +291,7 @@ details.more .kw{font:var(--fs-label)/1.7 var(--mono);color:var(--ink-2);margin-
   /* the cards and the title go past the camera, not just out: --go is 0..1, set by lens.js during a flight */
   .stage .node{translate:calc(var(--go,0) * var(--gx,14vw)) calc(var(--go,0) * var(--gy,0px));scale:calc(1 + var(--go,0) * .22)} .stage .node[data-area=engineer]{--gx:-14vw} .stage .node[data-area=researcher]{--gy:-9vh} .stage .node[data-area=powerlifter]{--gy:9vh} .stage .intro{translate:0 calc(var(--go,0) * -9vh)} .stage .hub-bar{translate:0 calc(var(--go,0) * 60px)}
   .hub-pic{transition:opacity .35s} .gl .hub-pic{opacity:0}
-  .fly .hub,.fly .top{pointer-events:none} .fly .top{opacity:0;transition:opacity .25s} .fly .hub *{pointer-events:none} .homing .top{animation:top-in .25s .62s both} @keyframes top-in{from{opacity:0;visibility:hidden}}
+  .fly .hub,.fly .top{pointer-events:none} .fly .top{opacity:0;transition:opacity .25s} .fly .hub *{pointer-events:none} .homing .top{animation:top-in .3s .92s both} @keyframes top-in{from{opacity:0;visibility:hidden}}
   .motion.stage .story.on.off{pointer-events:none;animation:story-out .2s ease-in forwards} @keyframes story-out{to{opacity:0;transform:translate(var(--out,40px,0))}}
   html:not([data-at=home]).stage .top{display:none}
   .stage .story.on{display:block;position:fixed;z-index:20;inset:0 0 0 auto;width:53vw;overflow-y:auto;overscroll-behavior:contain;scroll-padding-top:84px;background:var(--bg-a);border-left:2px solid var(--acc)}

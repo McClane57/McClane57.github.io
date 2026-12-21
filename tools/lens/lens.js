@@ -59,8 +59,8 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost}){
         if(g<1.){ if(e<1.) c+=texture2D(A,uv).rgb*(1.-e); if(e>0.) c+=texture2D(B,uv).rgb*e; }
         if(g>0.){ vec3 z=vec3(0.); if(thru<1.) z+=texture2D(pre,(a.xy+d*f.xy-bb.xy)/bb.zw+shift*(1.-thru)).rgb*(1.-thru); if(thru>0.) z+=texture2D(map,(gl_FragCoord.xy+(a.zw+d*f.zw-p)*b.zw)/res).rgb*thru; c=mix(c,z,g); } return c; }
       void main(){ vec2 n=r.xy; float q=r.z; vec3 glass=texture2D(t,vec2((p.x-(${X0.toFixed(5)}))/${WIDE.toFixed(3)},p.y/2.+.5)).rgb, V=normalize(cameraPosition-w);
-        vec2 lean=V.xy/max(.25,V.z); float wall=smoothstep(.985,1.015,q-dot(n,lean)*.17); vec2 bend=-n*bb.zw*(.13*pow(q,7.)+wall*.24);
-        vec3 room=vec3(seen(p+bend*.80).r,seen(p+bend).g,seen(p+bend*1.22).b);
+        vec2 lean=V.xy/max(.25,V.z); float wall=smoothstep(.985,1.015,q-dot(n,lean)*.17); vec2 bend=-n*bb.zw*(.055*pow(q,8.)+wall*.20);
+        vec3 room=vec3(seen(p+bend*.86).r,seen(p+bend).g,seen(p+bend*1.14).b);
         vec3 dim=glass*.75+room*vec3(.66,.42,.50), awake=room*1.06+glass*.10, c=mix(glass,mix(dim,awake,on),gain);
         c*=1.-gain*.60*smoothstep(.74,1.,q)*clamp(n.y*.75+.42,0.,1.)*(1.-.5*flown); // the frame's shadow on the glass
         // what the glass mirrors: the low sun as a streak, a soft sky; the surface is a little domed
@@ -88,10 +88,10 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost}){
   settle=()=>{ const l=land; land=null; l?.(); };
   const want=()=>over||foc; // the card under the pointer, else the one with visible keyboard focus
   const portal=()=>{ const k=p!==target?Math.min(1,Math.sqrt(2.1e6/(size.x*size.y))):0; RT.setSize(Math.max(4,Math.round(size.x*k)),Math.max(4,Math.round(size.y*k))); };
-  function finish(){ p=target; const v=speed; speed=0; if(!still){ if(p){ land_.inV+=v*DIST*.5/(1-CUT); } else { land_.backV-=v*9; me.wave(1.5); me.nudge(-.10); } }
+  function finish(){ p=target; const v=speed; speed=0; if(!still){ if(p){ land_.inV+=v*DIST*.5/(1-CUT); } else { land_.backV-=v*9; me.wave(.75); me.nudge(-.10); } }
     if(!p&&area){ clk[area]=Math.max(0,now()-wt0); eyes.forEach((q,i)=>{ q.cur=area; q.next=null; q.k=0; q.till=idle+(i?1.4:5); }); shown=area; area=null; } portal(); dress(); settle(); }
   function place(k){ area=k; if(k) shown=k; target=k?1:0; speed=0; go=k?1:0; land_.in=land_.inV=land_.back=land_.backV=0; wt0=now(); p=target; if(!p) area=null; portal(); dress(); settle(); }
-  function fly(to,d){ settle(); target=to; from=p; v0=speed; vEnd=to?.34:-.42; t0=now(); dur=d; if(still||p===to){ finish(); return Promise.resolve(); } if(to) me.wave(-.55); portal(); wake(); return new Promise(r=>{land=r;}); }
+  function fly(to,d){ settle(); target=to; from=p; v0=to&&!p?.16:speed; vEnd=to?.34:-.42; t0=now(); dur=d; if(still||p===to){ finish(); return Promise.resolve(); } if(to) me.wave(-.55); portal(); wake(); return new Promise(r=>{land=r;}); }
   const api={
     open(k){ gen++; unveil(); if(area!==k){ wt0=now(); go=0; } area=shown=k; dress(); return fly(1,visits++?1.45:2.0); },
     close(){ gen++; unveil(); return area?fly(0,1.25):Promise.resolve(); },
@@ -120,7 +120,7 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost}){
     if(area&&e>0){ const w=wcam(area);
       if(e<CUT){ const t=e/CUT; pos=bez(hp,V(mixed(hp.x,HOLE.x,.55)-.55,HOLE.y-.36,mixed(hp.z,0,.52)),HOLE.clone().add(V(-.03,-.01,.62)),HOLE.clone().setZ(.012),t); // low past his jaw, then straight through the glass
         const aim=lookQ(pos,HOLE.clone().setZ(Math.min(-.02,pos.z-.6)).lerp(HOLE,1-sm(.55,.95,t))); q=hq.clone().slerp(aim,sm(0,.55,t)).slerp(new T.Quaternion(),sm(.62,1,t)); q.multiply(new T.Quaternion().setFromAxisAngle(V(0,0,1),-.075*Math.sin(Math.PI*sm(.05,1,t)))); f=mixed(35,w.fov,sm(.15,1,t)); }
-      else { const t=(e-CUT)/(1-CUT), a=.80, b=.50, g=t*(a+t*(3-2*a-b+t*(a+b-2))); pos=w.pos.clone().add(V(0,-.35*land_.in,DIST*(1-g)-land_.in).applyQuaternion(w.q)); q=w.q.clone().multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-.05*land_.in)); f=w.fov+Math.sin(Math.PI*t)*9; inside=true; side=sm(.2,1,t); }
+      else { const t=(e-CUT)/(1-CUT), a=.80, b=.50, g=t*(a+t*(3-2*a-b+t*(a+b-2))); pos=w.pos.clone().add(V(0,-.35*land_.in,DIST*(1-g)-land_.in).applyQuaternion(w.q)); q=w.q.clone().multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-.05*land_.in)); f=w.fov+Math.sin(Math.PI*t)*(phone()?3:9); inside=true; side=sm(.2,1,t); }
       if(fine&&!still&&inside) pos=pos.clone().add(V(mouse.sx*.22,-mouse.sy*.10,0).multiplyScalar(sm(.9,1,e)).applyQuaternion(q)); }
     cam.position.copy(pos); cam.quaternion.copy(q); cam.fov=f; cam.aspect=asp; cam.near=inside?.15:.004; // only the flight through the lens needs to see that close
     if(side>0){ if(phone()) cam.setViewOffset(W,H,0,H*.27*side,W,H); else cam.setViewOffset(W,H,W*.255*side,0,W,H); } else cam.clearViewOffset(); // make room for the story
@@ -183,7 +183,7 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost}){
   }
   function resize(){ W=canvas.clientWidth||innerWidth; H=canvas.clientHeight||innerHeight; R.setPixelRatio(ratio); R.setSize(W,H,false); R.getDrawingBufferSize(size); portal(); const u=(phone()?Math.min(W/1.22,H*.3447):H*.3984)*ratio, w=Math.round(clamp(u*.24*2.2,160,600)); for(const k of AREAS) ROOM[k].setSize(w,Math.round(w/FRAME)); // two pixels of a room for one of the glass
     glass.forEach(g=>g.uniforms.res.value.copy(size)); wake(); }
-  ratio=Math.min(devicePixelRatio,innerWidth<=860?1.75:2); resize();
+  ratio=Math.min(devicePixelRatio,1.75); resize();
   // the pointer over the picture: where it is there, how fast it goes, and which lens lies under it
   const spot=e=>{ const h=Math.tan(35*Math.PI/360)*rest.z, r=canvas.getBoundingClientRect(); return new T.Vector2(rest.x+((e.clientX-r.left)/W*2-1)*h*W/H,rest.y-((e.clientY-r.top)/H*2-1)*h); };
   const hit=q=>{ const i=shapes.findIndex(s=>{ let c=false; for(let a=0,b=s.length-1;a<s.length;b=a++) if((s[a].y>q.y)!==(s[b].y>q.y)&&q.x<(s[b].x-s[a].x)*(q.y-s[a].y)/(s[b].y-s[a].y)+s[a].x) c=!c; return c; }); return i<0?null:i; }, shows=i=>eyes[i].next||eyes[i].cur;
