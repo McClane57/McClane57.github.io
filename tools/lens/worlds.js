@@ -157,7 +157,7 @@ function researcher(t){
     fragmentShader:frag(`${LIGHT}varying vec3 o,w,n;uniform vec3 col[6];uniform float show,power,rep[6];void main(){ vec3 N=normalize(n),V=normalize(cameraPosition-w); float f=max(0.,dot(N,V)), day=sunlit(w.xz);
       float a=(atan(o.z,o.x)/6.2832+.5)*6.+o.y*1.7+(tn(o.xy*3.+o.z*2.).r-.5)*1.3, id=mod(floor(a),6.), e=abs(fract(a)-.5), band=(1.-smoothstep(.07,.17,e))*(1.-smoothstep(.80,.98,abs(o.y))); vec3 q=vec3(0.); float hot=0.; for(int i=0;i<6;i++) if(abs(float(i)-id)<.5){ q=col[i]; hot=rep[i]<.2?0.:exp(-(rep[i]-.2)*2.6); }
       vec3 c=mix(vec3(.93,.05,.30),q*1.05+.03,band*(.55+.45*hot)); c*=.62+.55*(dot(N,SUN)*.5+.5)*(.5+.5*day); c+=q*hot*band*.7;
-      c=mix(c,vec3(1.,.93,.84),min(1.,smoothstep(.80,1.,f)*(.34+.42*power)+.10*power*f)); c+=vec3(1.,.62,.70)*pow(1.-f,2.6)*.85; c+=vec3(1.)*pow(max(0.,dot(reflect(-SUN,N),V)),60.)*(.4+.6*day); float sheen=smoothstep(.945,.975,dot(N,normalize(V+vec3(-.62,.78,.1)))); c=mix(min(c,vec3(1.)),vec3(1.,.97,.95),sheen*.5); gl_FragColor=vec4(c,show); }`)}),2);
+      c=mix(c,vec3(1.,.93,.84),min(1.,smoothstep(.80,1.,f)*(.34+.42*power)+.10*power*f)); c+=vec3(1.,.62,.70)*pow(1.-f,2.6)*.85; c+=vec3(1.)*pow(max(0.,dot(reflect(-SUN,N),V)),60.)*(.4+.6*day); float sheen=smoothstep(.90,.99,dot(N,normalize(V+vec3(-.75,.95,.1)))); c=mix(min(c,vec3(1.)),vec3(1.,.97,.95),sheen*.32); gl_FragColor=vec4(c,show); }`)}),2);
   const quadG=new T.PlaneGeometry(1,1,1,1); quadG.translate(0,.5,0);
   const beam=mesh(quadG,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...env,c:{value:pink},a:{value:1},ph:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:frag(`${LIGHT}varying vec2 u;uniform vec3 c;uniform float a,ph;void main(){float x=abs(u.x*2.-1.),e=(u.y-ph)/.16;gl_FragColor=vec4(mix(c,vec3(1.,.75,.78),.55*exp(-x*x*30.)),a*pow(1.-u.y,1.5)*(exp(-x*x*5.)*(1.-x))*(.62+.5*tn(vec2(u.x*3.,u.y*7.-T*.9)).r+.8*exp(-e*e)));}`)}),2);
 
@@ -262,7 +262,7 @@ function researcher(t){
       c.rgb+=.35*exp(-r*.035)*c.a; c=mix(c,vec4(bead.rgb,1.),min(1.,bead.a)); gl_FragColor=vec4(c.rgb,c.a*show*smoothstep(0.,110.,p.x)); }`)})); bars.position.set(0,5.14,-5.6); bars.renderOrder=1; g.add(bars);
   const edge=mesh(new T.PlaneGeometry(.018,.87),new T.MeshBasicMaterial({color:0xFFF6EA,fog:false,transparent:true}),1); edge.position.set(2.45,5.14,-5.59);
 
-  const a={}, b={}, Q=new T.Quaternion(), CK=['x','z','y'], ahead={}, reports=rides.map((l,i)=>l.map(o=>mid(lines[i],o.t1+.06,{},['x','z'])));
+  const a={}, CK=['x','z','y'], ahead={}, reports=rides.map((l,i)=>l.map(o=>mid(lines[i],o.t1+.06,{},['x','z'])));
   const tick=(time,since,clock)=>{ const s=Math.max(0,clock*PACE)%LOOP, blow=SM(s,RUN+CALM-.7,RUN+CALM+.5)*(1-SM(s,LOOP-.9,LOOP)), start=SM(s,0,.45); now.value=s; env.T.value=time%3600; env.eve.value=1-Math.exp(-Math.max(0,since)/34); env.gust.value=(.95+.35*Math.sin(time*.53)*Math.sin(time*.31+2)+.2*Math.sin(time*1.7))*(1+1.9*blow); const gx=wipe.value=s>RUN+CALM?front(s):-99;
     mine.pose.value.set(.016*breath(time,4.2),.09*(breath(time,8)-.5),-.050,.04*(breath(time,9.7)-.5)+.012*blow);
     mid(common,s,a,CK); const k=far(a), hit=beat(s), alive=start*(s>RUN+CALM?SM(a.x-gx,-3,1):1), calm=.10*(1+Math.sin(time*1.5))*SM(s,RUN,RUN+1), r=.62*k*(1+.13*hit);
