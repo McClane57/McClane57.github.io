@@ -1,5 +1,5 @@
 // Engineer: a city on a circuit board, a miniature in evening light. Datacenters are chips, roads are thick copper, taxis carry the requests in and the answers out.
-// The story: on the first round the digger lays the last metres of the road to N+1. Then datacenter 2 loses power floor by floor; the taxis that are already there wait at its door,
+// The story: on the first round the digger lays the last metres of the road to N+1 and lamps run along it to the gate. Then datacenter 2 browns out and loses power floor by floor, its sign last; the man hears it and turns his head; the taxis that are already there wait at its door,
 // the next ones brake at the fork, think, and turn to N+1, which wakes up. The power comes back, the ones that waited go in, N+1 goes back to sleep. From then on the road is there.
 // Everything is a function of the clock: the traffic is simulated once when the scene is built and played back.
 import * as T from 'three';
@@ -10,10 +10,12 @@ const V3=(x,y,z)=>new T.Vector3(x,y,z), ONE=V3(1,1,1), TAU=Math.PI*2;
 const frag=s=>s.replace(/}\s*$/,'\n#include <colorspace_fragment>\n}');
 // a value that follows [time, value, time, value, ...] with soft ends
 const keys=(s,k)=>{ if(s<=k[0]) return k[1]; for(let i=2;i<k.length;i+=2) if(s<k[i]) return mixed(k[i-1],k[i+1],sm(s,k[i-2],k[i])); return k.at(-1); };
-export const FLOOR=-4, LOOP=38, SKY=0xFF9E86, POSE=20.6;
+export const FLOOR=-4, LOOP=36, SKY=0xFF9E86, POSE=16.0;
 const INK=0x2B1833, CREAM=0xFFF3E2, GOLD=0xF2A93C, PINK=0xF0357F, GLASS=0x1B2340, TEAL=0x12B5A0, SILVER=0xD9CFD6;
 // when things happen in a round
-const OUT=12.6, DARK=2.1, WAKE=OUT+2.7, GO=WAKE+1.1, BACK=25, SLEEP=34.2;
+const OUT=7.5, DARK=2.0, WAKE=OUT+2.75, GO=WAKE+1.0, BACK=21, SLEEP=30;
+// when the taxis for datacenter 2 set out: few before the outage, so that the ones that stop are seen; two reach the fork in the dark
+const CALLS=[.3,3.1,6.1,7.3,9.6,11.8,14.2,17,20,23.4,27.5,31.5];
 // tint of a vertex says what it is made of: 0 plain, below 0 a surface, 1..60 a window (floor + column/16), 64.. a lamp
 const METAL=-1, GLOSS=-2, PANE=-3, WHEEL=-4, HEAD=64, STOP=65, LEFT=66, RIGHT=67, TAXI=68, DOOR=69, BEACON=70;
 
@@ -48,7 +50,7 @@ const seen=c=>new T.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldI
 const noise=new T.DataTexture(Uint8Array.from({length:128*128},()=>rnd(0,256)),128,128,T.RedFormat); noise.wrapS=noise.wrapT=T.RepeatWrapping; noise.magFilter=noise.minFilter=T.LinearFilter; noise.needsUpdate=true;
 const U={time:{value:0},nz:{value:noise},plain:{value:0},s0:{value:null},s1:{value:null},m0:{value:new T.Matrix4()},m1:{value:new T.Matrix4()},lm:{value:null},lk:{value:0}}; // shared by the whole room; plain: a slow GPU gets one sample of a shadow, no clouds and no fine grain
 // the parts and the buildings; `cab` is the version for the taxis: many at once, with a body that dips and wheels that roll and steer
-const toy=(more={},cab=false)=>new T.ShaderMaterial({uniforms:{...U,pw:{value:99},fl:{value:new T.Vector3(.66,.64,7)},warn:{value:0},dim:{value:0},idle:{value:0},...more},defines:cab?{CAB:1}:{},
+const toy=(more={},cab=false)=>new T.ShaderMaterial({uniforms:{...U,pw:{value:99},fl:{value:new T.Vector3(.66,.64,7)},warn:{value:0},dim:{value:0},idle:{value:0},brown:{value:1},quiet:{value:0},...more},defines:cab?{CAB:1}:{},
   vertexShader:`attribute vec3 color;attribute float tint;varying vec3 k,n,w,o;varying float l;varying vec4 lamp;
     #ifdef CAB
     attribute vec4 ia;attribute vec4 ib;
@@ -60,7 +62,7 @@ const toy=(more={},cab=false)=>new T.ShaderMaterial({uniforms:{...U,pw:{value:99
       M=modelMatrix*instanceMatrix;
     #endif
       n=normalize(mat3(M)*q); vec4 g=M*vec4(p,1.); w=g.xyz; gl_Position=projectionMatrix*viewMatrix*g; }`,
-  fragmentShader:frag(`${LIGHT} varying vec3 k,n,w,o;varying float l;varying vec4 lamp;uniform float pw,warn,idle,dim;uniform vec3 fl;
+  fragmentShader:frag(`${LIGHT} varying vec3 k,n,w,o;varying float l;varying vec4 lamp;uniform float pw,warn,idle,dim,brown,quiet;uniform vec3 fl;
     void main(){ vec3 N=normalize(n),V=normalize(cameraPosition-w),R=reflect(-V,N); float h=w.y-(${FLOOR}.), F=pow(1.-max(0.,dot(N,V)),4.);
       float sun=fixed_(w+N*.10)*cloud(w.xz); 
     #ifndef CAB
@@ -74,22 +76,22 @@ const toy=(more={},cab=false)=>new T.ShaderMaterial({uniforms:{...U,pw:{value:99
         c+=vec3(1.,.58,.30)*pow(1.-max(0.,dot(N,V)),2.5)*smoothstep(-.25,.7,dot(N,S))*sun*.55; } // the light behind draws a line round everything
       else if(l<61.){ float id=l-1.,f=floor(id+.01),x=fract(o.x*8.7+id),y=(o.y-fl.x-f*fl.y)/.135, go=pw-f, on=smoothstep(0.,.25,go); if(go<1.1) on*=step(.42,hash(floor(time*19.)+id*7.)); // a tube flickers when it starts or dies
         float q=hash(id*3.1+fl.z), t=time/(8.+q*13.)+q*9., a=hash(floor(t)+id*5.),b=hash(floor(t)+1.+id*5.), v=mix(a,b,smoothstep(.93,1.,fract(t))); v=v<.13?.14:.90+.42*v; // people and jobs come and go
-        vec3 off=vec3(.018,.016,.05)+sky(R,sun)*(.07+F*.5), in_=mix(vec3(1.05,.62,.20),vec3(1.1,.90,.50),q)*v*(1.12-.34*smoothstep(.9,-.9,y)); float rack=smoothstep(-.02,-.10,y)*step(.10,fract(o.x*4.35+id)), led=step(.55,x)*step(x,.80)*step(abs(y+.42),.13); in_=mix(mix(off*1.6,in_,smoothstep(.2,.5,v)),in_*vec3(.62,.50,.46),rack*.6); in_+=vec3(.10,.95,.62)*led*.8*step(.45,hash(floor(time*(2.+q*5.))+floor(o.x*8.7+id)*11.)); // racks with their lamps
+        vec3 off=vec3(.018,.016,.05)+sky(R,sun)*(.07+F*.5), in_=mix(vec3(1.05,.62,.20),vec3(1.1,.90,.50),q)*v*(1.12-.34*smoothstep(.9,-.9,y)); float rack=smoothstep(-.02,-.10,y)*step(.10,fract(o.x*4.35+id)), led=step(.55,x)*step(x,.80)*step(abs(y+.42),.13); in_=mix(mix(off*1.6,in_,smoothstep(.2,.5,v)),in_*vec3(.62,.50,.46),rack*.6); in_*=brown; in_+=vec3(.10,.95,.62)*led*.8*step(.45,hash(floor(time*(2.+q*5.))+floor(o.x*8.7+id)*11.)); // racks with their lamps
         off+=idle*vec3(.10,1.,.62)*step(.55,x)*step(x,.80)*step(abs(y+.42),.15)*(.25+.75*smoothstep(.2,1.,sin(time*2.1-f*.9+q*1.2)))*.9; c=mix(off,in_+sky(R,sun)*F*.25,on); }
       else if(l<64.5) c=mix(vec3(.55,.50,.45),vec3(1.5,1.35,1.),.9);
       else if(l<65.5) c=mix(k*.55+sky(R,sun)*.06,vec3(2.2,.16,.10),lamp.x);
       else if(l<66.5) c=mix(k*.6,vec3(2.,.80,.05),lamp.y); else if(l<67.5) c=mix(k*.6,vec3(2.,.80,.05),lamp.z);
       else if(l<68.5) c=vec3(1.25,1.0,.62);
-      else if(l<69.5){ float on=smoothstep(.0,.5,pw)*(pw<1.?step(.4,hash(floor(time*17.))):1.); c=mix(vec3(.03,.02,.05)+vec3(.05,.03,.06)*step(.5,fract(o.y*7.))+sky(R,sun)*.05,mix(vec3(1.,.46,.12),vec3(1.25,.98,.58),smoothstep(0.,1.5,o.y)),on); }
+      else if(l<69.5){ float on=smoothstep(.0,.5,pw)*(pw<1.?step(.4,hash(floor(time*17.))):1.); c=mix(vec3(.03,.02,.05)+vec3(.05,.03,.06)*step(.5,fract(o.y*7.))+sky(R,sun)*.05,mix(vec3(1.,.46,.12),vec3(1.25,.98,.58),smoothstep(0.,1.5,o.y))*brown,on); }
       else c=mix(vec3(.30,.03,.04),vec3(2.4,.18,.12),warn);
-      c*=1.-.55*dim*step(l,69.5); c+=k*vec3(1.6,.05,.04)*warn*exp(-length(o.xy-vec2(2.18,5.6))*.9)*.5;
-      gl_FragColor=vec4(haze(c,w),1.); }`)});
+      c*=1.-.72*dim*step(l,69.5); c*=1.-.30*idle*step(l,.5); c+=k*vec3(1.6,.05,.04)*warn*exp(-length(o.xy-vec2(2.18,5.6))*.9)*.5;
+      c=mix(c,vec3(.36,.05,.17)*(.35+.9*dot(c,vec3(.3,.5,.2))),quiet); gl_FragColor=vec4(mix(haze(c,w),c,dim*.85),1.); }`)});
 // everything that lies on the board shares one program (a new program costs the first visit far more than a branch): 0 print, 1 the board itself, 2 thin traces, 3 copper, 4 the varnish of a road
 const white=new T.DataTexture(new Uint8Array([255,255,255,255]),1,1); white.needsUpdate=true;
-const lies=(kind,{c=0xFFFFFF,shine=.6,metal=0,map,...more}={})=>new T.ShaderMaterial({side:T.DoubleSide,transparent:!!map,depthWrite:!map,uniforms:{...U,kind:{value:kind},c:{value:new T.Color(c)},shine:{value:shine},metal:{value:metal},map:{value:map||white},head:{value:1e4},from:{value:-1},hot:{value:0},skip:{value:new T.Vector2(-9,-9)},...more},
+const lies=(kind,{c=0xFFFFFF,shine=.6,metal=0,map,...more}={})=>new T.ShaderMaterial({side:T.DoubleSide,transparent:!!map,depthWrite:!map,uniforms:{...U,kind:{value:kind},c:{value:new T.Color(c)},shine:{value:shine},metal:{value:metal},map:{value:map||white},head:{value:1e4},from:{value:-1},hot:{value:0},skip:{value:new T.Vector2(-9,-9)},run:{value:new T.Vector2(-9,0)},...more},
   vertexShader:`attribute vec2 a;attribute float e;varying vec3 w,n;varying vec2 v,u;varying float q;uniform float head;uniform int kind;
     void main(){ v=uv;u=a;q=e;n=normal; vec3 p=position; if(kind>2) p.y*=smoothstep(head+.02,head-.7,a.x); w=(modelMatrix*vec4(p,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
-  fragmentShader:frag(`${LIGHT} varying vec3 w,n;varying vec2 v,u;varying float q;uniform int kind;uniform vec3 c;uniform float shine,metal,head,from,hot;uniform vec2 skip;uniform sampler2D map;
+  fragmentShader:frag(`${LIGHT} varying vec3 w,n;varying vec2 v,u;varying float q;uniform int kind;uniform vec3 c;uniform float shine,metal,head,from,hot;uniform vec2 skip,run;uniform sampler2D map;
     void main(){ vec3 N=vec3(0.,1.,0.), k=c, add=vec3(0.); float a=1., sh=shine, me=metal, d=length(w-cameraPosition), near=plain<.5?1.-smoothstep(12.,34.,d):0., e=fwidth(u.y);
       if(kind==0){ a=texture2D(map,v).a; if(a<.02) discard; }
       else if(kind==1){ k=mix(vec3(.50,.022,.19),vec3(.66,.060,.17),smoothstep(-16.,12.,w.x)); vec2 g=w.xz/1.5, f=abs(fract(g)-.5), s=fwidth(g); float l=max(1.-smoothstep(0.,s.x*1.2,.5-f.x),1.-smoothstep(0.,s.y*1.2,.5-f.y)); k*=1.+.14*l*(1.-smoothstep(.15,.5,max(s.x,s.y))); k*=1.+(ns(w.xz*.7)-.5)*.10;
@@ -98,7 +100,8 @@ const lies=(kind,{c=0xFFFFFF,shine=.6,metal=0,map,...more}={})=>new T.ShaderMate
       else { float edge=head-.10*sin(u.y*9.)*hot; if(u.x<from||u.x>edge) discard; N=normalize(n);
         if(kind==3){ float s=ns(vec2(u.x*1.3,u.y*60.)); N=normalize(N+vec3((s-.5)*.10,0.,(ns(vec2(u.x*3.,u.y*40.+9.))-.5)*.10)); vec2 q2=w.xz*24.,i2=floor(q2); float g=step(.991,h2(i2))*(1.-smoothstep(.15,.5,length(fract(q2)-.5))); add=vec3(2.,1.5,.8)*g*smoothstep(.5,1.,sin(time*1.3+h2(i2+3.)*40.+cameraPosition.x*9.))*near; }
         else { float x=abs(u.y), l=abs(fract(u.x/1.5)-.5), s=e*.8; bool open=u.x>skip.x&&u.x<skip.y; k=vec3(.050,.022,.074)*(1.+(ns(w.xz*14.)-.5)*.22+(ns(w.xz*1.1)-.5)*.35); k*=1.-.22*(1.-smoothstep(.05,.13,abs(abs(x-.5)-.31))); // the wheels polish two tracks in each lane
-          float paint=open?0.:(1.-smoothstep(.045,.045+s,x))*smoothstep(.27,.25,l); paint=max(paint,(1.-smoothstep(.016,.016+s,abs(x-.90)))*.55*(open&&(shine>.41||u.y<0.)?0.:1.)); k=mix(k,vec3(.95,.80,.62)*(.8+.2*ns(w.xz*9.)),paint); N=normalize(N+vec3(ns(w.xz*11.)-.5,0.,ns(w.xz*11.+5.)-.5)*.10); } }
+          float paint=open?0.:(1.-smoothstep(.045,.045+s,x))*smoothstep(.27,.25,l); paint=max(paint,(1.-smoothstep(.016,.016+s,abs(x-.90)))*.55*(open&&(shine>.41||u.y<0.)?0.:1.)); k=mix(k,vec3(.95,.80,.62)*(.8+.2*ns(w.xz*9.)),paint); N=normalize(N+vec3(ns(w.xz*11.)-.5,0.,ns(w.xz*11.+5.)-.5)*.10);
+          if(run.x>-8.){ float q=u.x/1.15, id=(floor(q)+.5)*1.15; vec2 b=vec2(u.x-id,x-.84); float r=length(b), lit_=smoothstep(id-.1,id+.25,run.x), wave=exp(-max(0.,run.x-id)*.55); add+=vec3(1.9,1.02,.34)*lit_*((1.-smoothstep(.060,.060+max(s,.02),r))*(.55+1.6*wave+run.y)+exp(-r*r*22.)*(.10+.55*wave+.22*run.y))*step(from+3.2,id); } } } // lamps along the edge of the new road
       vec3 o=flat_(k,N,w,sh,me)+add; if(hot>0.) o=mix(o,vec3(1.7,.60,.10)+vec3(.5,.35,.1)*ns(w.xz*7.+time),clamp(hot*exp(-(head-u.x)*.75),0.,.92)); gl_FragColor=vec4(haze(o,w),a); }`)});
 
 /* ---------- shapes ---------- */
@@ -153,17 +156,17 @@ function sweep(list,prof,extra=[]){ const P=[],N=[],A=[],E=[],I=[]; list.forEach
 // Cars that keep their distance (the intelligent driver model), one step in 1/30 s, played for four rounds; the cars born in the third are kept, and the round closes on itself.
 // ways: {i,o} in and out of the building; {fi,fo} the same over the new road. `fork` is the place on `i` where the two part.
 const CAR=1.5, FREE=4.7, ACC=2.0, SOFT=2.6, REC=9;
-export function traffic({i,o,fi,fo},{every,seed=0,inside=3,fork=0,line:halt=0}){
+export function traffic({i,o,fi,fo},{every,seed=0,inside=3,fork=0,line:halt=0,calls}){
   const dt=1/30, W={i,o,fi,fo}, lim={}; // how fast a bend and a gate can be taken, seen from far enough to slow down
   for(const k in W) if(W[k]){ const c=W[k], n=Math.ceil(c.len*4), v=Array.from({length:n+1},(_,j)=>{ const s=j/4, b=Math.abs(c.dir(s+.45)-c.dir(s-.45))/.9, gate=k==='i'||k==='fi'?c.len-s:s; return Math.min(FREE,Math.sqrt(1.9/Math.max(.02,b)),gate<3.5?2.5:9); }); for(let j=n-1;j>=0;j--) v[j]=Math.min(v[j],Math.sqrt(v[j+1]**2+2*1.7*.25)); lim[k]=s=>v[clamp(Math.round(s*4),0,n)]; }
   const near=(a,b,far)=>{ let best=[1e9]; const B=Array.from({length:Math.ceil(b.len*5)},(_,j)=>b.pos(j/5)); for(let s=far;s<a.len;s+=.2){ const [x,y]=a.pos(s); B.forEach(([X,Y],j)=>{ const d=Math.hypot(x-X,y-Y); if(d<best[0]) best=[d,s,j/5]; }); } return best; };
   let sx=1e9, rx=-1e9, join=0; if(fi){ const c=near(fi,o,fork-3); sx=c[1]; rx=o.len-c[2]; for(let s=fo.len;s>0;s-=.1){ const [x,y]=fo.pos(s), r=fo.len-s, [X,Y]=o.pos(o.len-r); if(Math.hypot(x-X,y-Y)>.12){ join=r; break; } } }
-  const n=Math.round(LOOP/every), live=[], back=[], done=[], start=Array.from({length:n},(_,j)=>(j+.5+.22*Math.sin(j*2.4+seed))*every), wait=[]; let next=0;
+  const n=calls?calls.length:Math.round(LOOP/every), live=[], back=[], done=[], start=calls||Array.from({length:n},(_,j)=>(j+.5+.22*Math.sin(j*2.4+seed))*every), wait=[]; let next=0;
   for(let f=0;f<LOOP*30*4;f++){ const t=f*dt, s=t%LOOP, off=fi&&s>OUT+.25&&s<BACK+.7, turn=fi&&s>OUT+.25&&s<BACK-1.2;
     while(next<n*4&&start[next%n]+LOOP*Math.floor(next/n)<=t){ wait.push(0); next++; }
     const born=(way,v)=>live.push({way,s:0,v,a:0,p:0,q:0,on:0,l:0,r:0,born:t,rec:[],roll:0});
     if(wait.length&&!live.some(c=>(c.way==='i'||c.way==='fi')&&c.s<3)){ wait.pop(); born('i',FREE); }
-    for(const b of back) if(!b.gone&&b.at<=t&&!(b.way==='o'&&fi&&s>OUT-4&&s<BACK+.7)&&!live.some(c=>c.way===b.way&&c.s<3)){ b.gone=true; born(b.way,1); break; }
+    for(const b of back) if(!b.gone&&b.at<=t&&!(b.way==='o'&&fi&&s>OUT-3&&s<BACK+.7)&&!live.some(c=>c.way===b.way&&c.s<3)){ b.gone=true; born(b.way,1); break; }
     for(const c of live){ const p=W[c.way], out=c.way==='o'||c.way==='fo', rem=p.len-c.s; let v0=lim[c.way](c.s+.3), gap=1e9, dv=0; const stand=q=>{ if(q-c.s-CAR/2<gap&&q>c.s){ gap=q-c.s-CAR/2; dv=c.v; } };
       if(!out&&fi){ if(c.way==='i'&&turn&&c.s<fork-3.2) c.way='fi'; if(c.way==='fi'&&!turn&&s>BACK-1.2&&c.s<fork-5) c.way='i';
         if(c.s<fork&&s>OUT+.25&&s<GO) v0=Math.min(v0,2.7); if(c.way==='fi'&&s>OUT&&s<GO+.1&&c.s<fork-2.8) stand(fork-1.95); if(c.way==='i'&&off&&c.s<halt) stand(halt); }
@@ -177,11 +180,11 @@ export function traffic({i,o,fi,fo},{every,seed=0,inside=3,fork=0,line:halt=0}){
       const stop=c.a<-.55||c.v<.12?1:0, hold=c.way==='i'&&off&&c.s>fork&&c.v<1.2&&c.s>halt-9; c.on+=(stop-c.on)*.36; c.l+=((hold||c.way==='fi'&&c.s<fork+2.6?1:0)-c.l)*.5; c.r+=((hold||c.way==='fo'&&p.len-c.s>join-1.5?1:0)-c.r)*.5;
       { const [x,z]=p.pos(c.s), h=p.dir(c.s,.5), was=c.rec.length?c.rec.at(-REC+2):h; let hh=h; while(hh-was>Math.PI) hh-=TAU; while(hh-was<-Math.PI) hh+=TAU; const st=clamp((p.dir(c.s+.7)-p.dir(c.s-.1)),-.6,.6); c.rec.push(x,z,hh,c.on,c.l,c.r,c.p,c.roll,st*c.v); } }
     for(let j=live.length;j--;){ const c=live[j], p=W[c.way]; if(c.s<p.len-.02) continue; live.splice(j,1); if(c.way==='i'||c.way==='fi') back.push({way:c.way==='i'?'o':'fo',at:t+inside}); if(c.born>=LOOP*2&&c.born<LOOP*3) done.push(c); } }
-  return done.map(c=>({fresh:c.way[0]==='f',t0:c.born-LOOP*2,n:c.rec.length/REC,d:new Float32Array(c.rec)})); }
+  return done.map(c=>({fresh:c.way[0]==='f',gate:c.way==='fi',t0:c.born-LOOP*2,n:c.rec.length/REC,d:new Float32Array(c.rec)})); }
 
 /* ---------- the room ---------- */
-// where the digger works: three strokes, each takes solder from the heap, lays a piece of road and pats it down
-const STROKE=2.6, LAY=.3, DONE=LAY+3*STROKE, HEAP=[-5.0,-17.2], STAND=[[-4.4,-20.2],[-5.4,-20.4],[-5.9,-20.5]];
+// where the digger works: two strokes, each takes solder from the heap, lays a piece of road and pats it down
+const STROKE=2.7, LAY=.2, STROKES=2, DONE=LAY+STROKES*STROKE, HEAP=[-5.0,-17.2], STAND=[[-5.2,-20.35],[-5.9,-20.5]];
 export function city(shadow){
   const g=new T.Group(), all_=new T.Group(), Y=FLOOR, still=new T.Scene(), cars=new T.Scene(), dark=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide});
   g.add(all_); const add=(geo,mat,x=0,z=0,y=Y)=>{ const m=new T.Mesh(geo,mat); m.position.set(x,y,z); m.frustumCulled=false; all_.add(m); return m; }, cast=(geo,x=0,z=0,y=Y)=>{ const m=new T.Mesh(geo,dark); m.position.set(x,y,z); m.frustumCulled=false; still.add(m); };
@@ -193,8 +196,8 @@ export function city(shadow){
   add(new T.PlaneGeometry(320,240).rotateX(-Math.PI/2),lies(1,{shine:.62}),0,-100).renderOrder=.5;
 
   // the plan. Two lanes everywhere; the new road leaves the trunk at the fork and ends at the gate of N+1
-  const DC=[{x:-9.5,z:-38,k:'1'},{x:1.0,z:-47,k:'2'},{x:7.6,z:-39,k:'N'}], NEW={x:-2.9,z:-23.6}, BIG={w:5.2,h:4.6,d:3.6}, SMALL={w:3.9,h:3.5,d:2.9,rows:6,body:TEAL,trim:CREAM};
-  const R={two:line([[1.0,-3],[1.0,-25],[1.0,-46.7]],2),one:line([[-16,-18],[-16,-22],[-9.5,-28.5],[-9.5,-37.7]],2),n:line([[17,-21],[17,-24],[7.6,-33.4],[7.6,-38.7]],2),fresh:line([[1.0,-3],[1.0,-14.9],[-2.9,-18.8],[-2.9,-23.7]],2.2)}, FORK=11.9, GATE=R.fresh.len-1.55;
+  const DC=[{x:-9.5,z:-38,k:'1'},{x:1.0,z:-41.5,k:'2'},{x:7.6,z:-39,k:'N'}], NEW={x:-2.9,z:-23.6}, BIG={w:5.2,h:4.6,d:3.6}, SMALL={w:3.9,h:3.5,d:2.9,rows:6,body:TEAL,trim:CREAM};
+  const R={two:line([[1.0,-3],[1.0,-25],[1.0,-41.2]],2),one:line([[-16,-18],[-16,-22],[-9.5,-28.5],[-9.5,-37.7]],2),n:line([[17,-21],[17,-24],[7.6,-33.4],[7.6,-38.7]],2),fresh:line([[1.0,-3],[1.0,-14.9],[-2.9,-18.8],[-2.9,-23.7]],2.2)}, FORK=11.9, GATE=R.fresh.len-1.55;
 
   // quiet copper: bundles of thin traces that turn by 45 degrees too, with vias at their ends. Now and then a signal runs along one
   const taken=[...DC.map(c=>[c.x,c.z,4.1]),[NEW.x,NEW.z,3.6],[...HEAP,1],[-5.5,-20.4,1.9],[-2.7,-12.2,1.2],[-1.1,-11.5,1.1],[-4.4,-14.4,1.2],[-1.5,-14.7,1]], clear=(x,z,r)=>taken.every(t=>Math.hypot(t[0]-x,t[1]-z)>t[2]+r); for(const r of Object.values(R)) for(let s=0;s<=r.len;s+=.8) taken.push([...r.pos(s),1.75]);
@@ -218,11 +221,11 @@ export function city(shadow){
   // solder balls for the road, and far off the rest of the city
   for(let i=0;i<46;i++){ const a=i*2.4, r=.09*Math.sqrt(i)*1.25, h=Math.max(0,.52-r*.75); bits.push(part(new T.SphereGeometry(.125,9,7),GOLD,{tint:METAL,at:[HEAP[0]+Math.cos(a)*r,.11+h,HEAP[1]+Math.sin(a)*r]})); }
   for(let i=0;i<46;i++){ const x=(i-22.5)*4.4+rnd(-1.5,1.5), z=-rnd(76,104), h=rnd()**2*6+1.4, w=rnd(2.4,5.6); bits.push(part(box(w,h,3),0x4A1C52,{at:[x,h/2,z]}),part(box(w+.4,.25,3.3),PINK,{at:[x,h,z]})); if(i%3===0) bits.push(part(cyl(.06,.06,3,6),INK,{at:[x+w*.3,h+1.5,z]})); }
-  const solids=mergeGeometries(bits); add(solids,toy()); cast(solids);
+  const solids=mergeGeometries(bits); add(solids,toy({quiet:{value:.22}})); cast(solids); // the parts step back behind the story
 
   // roads: a thick strip of copper with a black varnish on it; the copper looks out at the edges and catches the sun
   const HALF=1.16, road=(list,lift,kind,more)=>{ const m=add(sweep(list,kind?[[-.99,lift+.100],[-.975,lift+.116],[.975,lift+.116],[.99,lift+.100]]:[[-HALF,0],[-HALF+.02,lift+.07],[-HALF+.07,lift+.10],[HALF-.07,lift+.10],[HALF-.02,lift+.07],[HALF,0]]),lies(kind?4:3,{c:0xFDBC6C,shine:kind?(lift?.40:.42):1,metal:kind?0:1,...more})); m.renderOrder=kind?.2:.3; };
-  const old=[R.one,R.two,R.n], head={value:GATE}, hot={value:0}, freshFrom={value:FORK-2.3}; road(old,0,0); road(old,0,1,{skip:{value:new T.Vector2(FORK-2.4,FORK+3.4)}}); road([R.fresh],-.004,0,{head,from:freshFrom,hot}); road([R.fresh],-.004,1,{head,from:freshFrom,hot,skip:{value:new T.Vector2(-9,FORK+3.0)}});
+  const old=[R.one,R.two,R.n], head={value:GATE}, hot={value:0}, run={value:new T.Vector2(-9,0)}, freshFrom={value:FORK-2.3}; road(old,0,0); road(old,0,1,{skip:{value:new T.Vector2(FORK-2.4,FORK+3.4)}}); road([R.fresh],-.004,0,{head,from:freshFrom,hot}); road([R.fresh],-.004,1,{head,from:freshFrom,hot,run,skip:{value:new T.Vector2(-9,FORK+3.0)}});
   // the dark line where the copper meets the board, and the plan of the new road on the silkscreen
   const foot=(list,more)=>{ const m=add(sweep(list,[[-1.62,.010],[-1.16,.010],[1.16,.010],[1.62,.010]]),new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,uniforms:{head:{value:1e4},from:{value:-1},plan:{value:0},...more},vertexShader:'attribute vec2 a;varying vec2 u;varying vec3 w;void main(){u=a;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
     fragmentShader:frag(`varying vec2 u;varying vec3 w;uniform float head,from,plan;void main(){ if(u.x<from) discard; float v=abs(u.y), e=fwidth(u.y); vec4 c=vec4(.10,.0,.06,.62*pow(1.-smoothstep(1.10,1.60,v),1.6)*(1.-smoothstep(40.,80.,-w.z))); if(u.x>head) c=vec4(1.,.88,.78,plan*.85*(1.-smoothstep(.035,.035+e,abs(v-1.05)))*step(.24,abs(fract(u.x/.9)-.5))); gl_FragColor=c; }`)})); m.renderOrder=0; return m; }; const plan={value:0}; foot(old); foot([R.fresh],{head,from:freshFrom,plan});
@@ -235,14 +238,14 @@ export function city(shadow){
     const m=add(geo,toy({fl:{value:new T.Vector3(.66,STEP(o),c.x)}}),c.x,c.z), p=add(posts,toy(),c.x,c.z), s=sign(text,bg,fg,w,h); s.position.set(c.x,Y+up+h/2,c.z+.50); s.frustumCulled=false; all_.add(s); cast(geo,c.x,c.z); cast(posts,c.x,c.z);
     const l=add(pool,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{a:{value:1}},vertexShader:'varying vec2 u;void main(){u=vec2(position.x*2.,position.z);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:frag('varying vec2 u;uniform float a;void main(){ float x=abs(u.x)/(.42+u.y*.58); gl_FragColor=vec4(vec3(1.,.62,.24)*a*(1.-smoothstep(.15,1.,x))*pow(1.-u.y,1.7)*smoothstep(0.,.03,u.y),1.); }')}),c.x,c.z+o.d/2+.06,Y+.135); l.scale.set(o.w*1.25,1,5.2); l.renderOrder=1;
     const f=[-1,1].map(q=>add(blades,toy(),c.x+q*o.w*.24,c.z-.1,Y+o.h+.675)); fans.push(f); return {u:m.material.uniforms,s:s.material.color,l:l.material.uniforms.a}; };
-  const dc=DC.map(c=>place(c,BIG,c.k,2.3,1.7,'#2B1833','#FFF3E2')), fresh=place(NEW,SMALL,'N+1',2.7,1.4,'#F0357F','#FFF6EA');
+  const dc=DC.map((c,i)=>place(c,i===1?{...BIG,w:5.5,h:5.1}:BIG,c.k,2.3,1.7,'#2B1833','#FFF3E2')), fresh=place(NEW,SMALL,'N+1',2.7,1.4,'#F0357F','#FFF6EA');
   [...DC,NEW].forEach((c,i)=>label('U'+(i+1)+'0',1.7,new T.Matrix4(),c.x-(i<3?3.9:3.0),.018,c.z+(i<3?2.4:2.2)));
   const inkTex=new T.CanvasTexture(atlas), write=()=>{ ink.clearRect(0,0,1024,512); ink.fillStyle='#fff'; ink.textAlign='center'; ink.textBaseline='middle'; ink.font='700 52px "Space Mono",Menlo,monospace'; words.forEach((t,i)=>ink.fillText(t,(i%4)*256+128,Math.floor(i/4)*64+34,244)); inkTex.needsUpdate=true; }; inkTex.anisotropy=8; 
   // the atlas holds 32 words; the reference numbers beyond that stay unprinted
   const kept=prints.filter(q=>q.attributes.uv.getY(3)>=0); write(); document.fonts?.load('700 40px "Space Mono"').then(write,()=>{}); add(mergeGeometries(kept),lies(0,{c:0xFFE9D6,map:inkTex,shine:.3})).renderOrder=1;
 
   /* the taxis: one geometry, many places */
-  const ways=c=>({i:lane(c,.50),o:lane(c,-.50,true)}), a=ways(R.two), b=ways(R.fresh), tracks_=[traffic({...a,fi:b.i,fo:b.o},{every:LOOP/12,fork:FORK,line:R.two.len-4.3}),traffic(ways(R.one),{every:LOOP/6,seed:1,inside:4}),traffic(ways(R.n),{every:LOOP/5,seed:4,inside:5})].flat();
+  const ways=c=>({i:lane(c,.50),o:lane(c,-.50,true)}), a=ways(R.two), b=ways(R.fresh), tracks_=[traffic({...a,fi:b.i,fo:b.o},{every:3,calls:CALLS,fork:FORK,line:R.two.len-4.3}),traffic(ways(R.one),{every:LOOP/5,seed:1,inside:4}),traffic(ways(R.n),{every:LOOP/4,seed:4,inside:5})].flat();
   const MAX=34, cab=taxi(), ia=new T.InstancedBufferAttribute(new Float32Array(MAX*4),4).setUsage(T.DynamicDrawUsage), ib=new T.InstancedBufferAttribute(new Float32Array(MAX*4),4).setUsage(T.DynamicDrawUsage); cab.setAttribute('ia',ia).setAttribute('ib',ib);
   const fleet=new T.InstancedMesh(cab,toy({},true),MAX); fleet.instanceMatrix.setUsage(T.DynamicDrawUsage); fleet.position.y=Y; fleet.frustumCulled=false; all_.add(fleet); const fleetShade=new T.InstancedMesh(cab,dark,MAX); fleetShade.instanceMatrix=fleet.instanceMatrix; fleetShade.position.y=Y; fleetShade.frustumCulled=false; cars.add(fleetShade);
   // under every car: its contact with the road, the light of its lamps in front, the red of its brakes behind
@@ -277,27 +280,30 @@ export function city(shadow){
   const p2=s=>7.4*(1-clamp((s-OUT)/DARK,0,1.08)+clamp((s-BACK)/1.9,0,1.08)), pn=s=>6.6*(clamp((s-WAKE)/1.7,0,1)-clamp((s-SLEEP)/2.6,0,1)), spin=f=>{ const n=LOOP*30, out=new Float32Array(n+1); let v=0,a=0; for(let i=0;i<n*2;i++){ v+=(f((i%n)/30)-v)/30/1.3; if(i>=n) out[i-n]=a; if(i>=n) a+=v*7/30; } const k=Math.round(a/(Math.PI/4))*(Math.PI/4)/(a||1); out[n]=a; return s=>{ const q=s*30, i=Math.min(n-1,Math.floor(q)); return mixed(out[i],out[i+1],q-i)*k; }; };
   const turn=[()=>1,s=>clamp(p2(s)/7,0,1),()=>.9,s=>clamp(pn(s)/6,0,1)].map(spin);
   const Q=new T.Quaternion(), E=new T.Euler(), P=new T.Vector3(), M4=new T.Matrix4(), yawTo=(from,to)=>Math.atan2(-(to[1]-from[1]),to[0]-from[0]);
-  const HEADS=[FORK+3.0,FORK+4.4,FORK+6.0,GATE], REST=-.75;
-  function dig(clock){ const s=clock-LAY, i=clamp(Math.floor(s/STROKE),0,2), u=clamp(s/STROKE-i,0,1), at=k=>STAND[Math.min(2,k)], went=sm(u,.86,1)*(i<2?1:0), stand=[0,1].map(k=>mixed(at(i)[k],at(i+1)[k],went)), work=clock<DONE;
+  const HEADS=[FORK+4.0,FORK+5.8,GATE], REST=-.75;
+  function dig(clock){ const s=clock-LAY, i=clamp(Math.floor(s/STROKE),0,STROKES-1), u=clamp(s/STROKE-i,0,1), at=k=>STAND[Math.min(STROKES-1,k)], went=sm(u,.86,1)*(i<STROKES-1?1:0), stand=[0,1].map(k=>mixed(at(i)[k],at(i+1)[k],went)), work=clock<DONE;
     const laid=mixed(HEADS[i],HEADS[i+1],sm(u,.50,.84)), end=R.fresh.pos(HEADS[i+1]-.55), toEnd=yawTo(stand,end), toHeap=yawTo(stand,HEAP), far=Math.hypot(end[0]-stand[0],end[1]-stand[1])-.25, farH=Math.hypot(HEAP[0]-stand[0],HEAP[1]-stand[1])-.15;
     head.value=work?laid:GATE; hot.value=work?keys(clock,[0,.5,LAY+.4,.6]):.95*(1-sm(clock,DONE-.2,DONE+4.5)); plan.value=1-sm(clock,DONE-.6,DONE+.4);
-    const slew=keys(u,[0,0,.20,0,.46,1,.86,1,1,0]), r=keys(u,[0,farH,.20,farH,.33,2.3,.47,far,.84,far+.12,1,farH]), h=keys(u,[0,.95,.07,.42,.17,.50,.34,1.75,.48,1.35,.57,1.15,.63,.42,.68,.85,.74,.40,.79,.75,.84,.42,.90,1.3,1,.95]), curl=keys(u,[0,.75,.08,.55,.20,-.45,.46,-.50,.56,.85,.63,.20,1,.75]), rest=sm(clock,DONE-.05,DONE+1.5);
-    const idle=Math.sin(clock*1.1)*.012*rest, yaw=mixed(toHeap,toEnd,slew), away=-.62; D.position.set(stand[0],Y+.02+(work?Math.abs(Math.sin(clock*17))*.008:0),stand[1]); D.rotation.y=REST; top.rotation.y=mixed(yaw-REST,away-REST,rest); top.position.y=(work?.012*Math.sin(clock*41):.004*Math.sin(clock*33)*(1-sm(clock,DONE+2,DONE+3.5)));
-    reach(mixed(r,2.35,rest),mixed(h,.40,rest)+idle,mixed(curl,.35,rest)); load.visible=work&&u>.12&&u<.58; load.scale.setScalar(sm(u,.10,.18)*(1-sm(u,.50,.58))+.001);
+    const slew=keys(u,[0,0,.20,0,.46,1,.86,1,1,0]), r=keys(u,[0,farH,.20,farH,.33,2.3,.47,far,.84,far+.12,1,farH]), h=keys(u,[0,.95,.07,.42,.17,.50,.34,1.75,.48,1.35,.57,1.15,.63,.42,.68,.85,.74,.40,.79,.75,.84,.42,.90,1.3,1,.95]), curl=keys(u,[0,.75,.08,.55,.20,-.45,.46,-.50,.56,.85,.63,.20,1,.75]), rest=sm(clock,DONE+.32,DONE+1.15), ring=(t,hz,k)=>t>0?Math.exp(-t*k)*Math.sin(t*hz*TAU):0, tap=clock>DONE&&clock<DONE+.32?Math.abs(Math.sin((clock-DONE)/.16*Math.PI)):0, settle=.17*ring(clock-DONE-1.05,2.1,3.2); // done: two taps with the bucket, the arm comes down and rocks on its hydraulics
+    const idle=Math.sin(clock*1.1)*.012*rest, yaw=mixed(toHeap,toEnd,clock>DONE?1:slew), away=-.62; D.position.set(stand[0],Y+.02+(work?Math.abs(Math.sin(clock*17))*.008:0),stand[1]); D.rotation.y=REST; top.rotation.y=mixed(yaw-REST,away-REST,rest); top.position.y=(work?.012*Math.sin(clock*41):.004*Math.sin(clock*33)*(1-sm(clock,DONE+2,DONE+3.5)))-settle*.12;
+    const over=clock>DONE; reach(mixed(over?far+.12:r,2.35,rest),mixed(over?.42+.30*tap:h,.40,rest)+idle-settle,mixed(over?.20:curl,.35,rest)); load.visible=work&&u>.12&&u<.58; load.scale.setScalar(sm(u,.10,.18)*(1-sm(u,.50,.58))+.001);
     const f=work&&u>.47&&u<.70; pour.visible=f; if(f){ const [cx,cz]=[stand[0]+Math.cos(toEnd)*(far+.30),stand[1]-Math.sin(toEnd)*(far+.30)]; jit.forEach((j,n)=>{ const q=(u-.47-j[1]*.09)*STROKE, y=1.0-4.9*q*q*1.2, b=Math.max(0,q-.37); dp[n*3]=cx+j[0]*(.16+b*1.6); dp[n*3+1]=q<0||q>.62?-99:Y+.15+(q<.37?Math.max(0,y):Math.max(0,b*1.6-b*b*7)); dp[n*3+2]=cz+j[2]*(.16+b*1.6); }); dg.attributes.position.needsUpdate=true; } }
 
   const tick=(clock,still_)=>{ clock=Math.max(0,clock); const s=clock%LOOP, ss=clock%7200; all=!!still_; fresh_=true; U.time.value=ss;
     dig(clock);
     // power: 2 dies from the roof down and comes back from the ground up; N+1 is awake while it is needed
-    const two=p2(s), nn=pn(s), off=1-clamp(two/7.4,0,1); dc[1].u.pw.value=two; dc[1].u.dim.value=sm(off,.1,1); dc[1].u.warn.value=(s>OUT+.5&&s<BACK+.8)?Math.pow(.5+.5*Math.sin((s-OUT-.5)*3.6-1.57),3):0; fresh.u.pw.value=nn; fresh.u.idle.value=1-sm(nn,0,2);
-    const lamp=(p,t)=>p>=1?1:p<=0?0:p*(Math.sin(t*61)*Math.sin(t*37)>-.2?1:.25), a2=lamp(clamp(two,0,1),s), an=lamp(clamp(nn-.4,0,1),s); dc.forEach((d,i)=>{ d.l.value=i===1?a2*.95:.95; }); fresh.l.value=an*1.25; dc[1].s.setRGB(1,1,1).lerp(new T.Color(.20,.10,.22),1-lamp(clamp(two-5,0,1),s)); fresh.s.setRGB(1,1,1).lerp(new T.Color(.34,.18,.36),1-lamp(clamp(nn-4.6,0,1),s+3));
+    const two=p2(s), nn=pn(s), off=1-clamp(two/7.4,0,1); dc[1].u.pw.value=two; dc[1].u.dim.value=sm(off,.1,1); // the sign of 2 is the last to go
+    { const d=s-OUT; dc[1].u.brown.value=d>-.55&&d<DARK?1-.72*sm(d,-.55,-.45)*(1-sm(d,-.36,-.26))-.80*sm(d,-.16,-.08)*(1-sm(d,.02,.12))-.30*sm(d,.2,.5):1; } // it browns out twice before it goes
+    dc[1].u.warn.value=(s>OUT+.5&&s<BACK+.8)?Math.pow(.5+.5*Math.sin((s-OUT-.5)*3.6-1.57),3):0; fresh.u.pw.value=nn; fresh.u.idle.value=1-sm(nn,0,2); run.value.set(clock<DONE?-9:mixed(FORK+1,GATE+1.5,sm(clock,DONE+.15,DONE+1.5)),.10+.75*clamp(nn/6,0,1));
+    const lamp=(p,t)=>p>=1?1:p<=0?0:p*(Math.sin(t*61)*Math.sin(t*37)>-.2?1:.25), a2=lamp(clamp(two,0,1),s), an=lamp(clamp(nn-.4,0,1),s); dc.forEach((d,i)=>{ d.l.value=i===1?a2*.95*dc[1].u.brown.value*clamp(two/5,.15,1):.95; }); fresh.l.value=an*1.25; dc[1].s.setRGB(1,1,1).lerp(new T.Color(.13,.06,.16),s>OUT&&s<BACK+2.2?1-lamp(s<BACK?clamp((OUT+DARK+.75-s)/.45,0,1):clamp(two-5,0,1),s):0); fresh.s.setRGB(1,1,1).lerp(new T.Color(.34,.18,.36),1-lamp(clamp(nn-4.6,0,1),s+3));
     fans.forEach((f,i)=>f.forEach((m,j)=>{ m.rotation.y=(j?-1:1)*turn[i](s); }));
     let n=0; const blink=(s*1.5)%1<.55?1:0; for(const c of tracks_) for(const w of [s,s+LOOP]){ const q=(w-c.t0)*30; if(q<0||q>=c.n-1||n>=MAX||w>s&&c.fresh&&clock<LOOP) continue; // on the first round nobody can come from a road that is not there yet
       const i=Math.floor(q), f=q-i, d=c.d, v=j=>mixed(d[i*REC+j],d[(i+1)*REC+j],f), jolt=Math.sin(v(7)*2.1)*.006;
       E.set(0,v(2),0); P.set(v(0),.116+jolt,v(1)); M4.compose(P,Q.setFromEuler(E),ONE); fleet.setMatrixAt(n,M4); const spd=(d[(i+1)*REC+7]-d[i*REC+7])*30; ia.setXYZW(n,v(3),v(4)*blink,v(5)*blink,0); ib.setXYZW(n,v(7)%(TAU*.18*5),spd>.05?v(8)/spd:0,v(6),v(8)*-.055); n++; }
     fleet.count=glow.count=fleetShade.count=n; fleet.instanceMatrix.needsUpdate=ia.needsUpdate=ib.needsUpdate=true;
     mj.forEach((m,i)=>{ mp[i*3]=m[0]+Math.sin(ss*.16+m[3])*1.1; mp[i*3+1]=Y+(m[1]+ss*.10+m[3])%6.6; mp[i*3+2]=m[2]+Math.cos(ss*.12+m[3]*2.)*.9; }); mg.attributes.position.needsUpdate=true; };
-  return {g,tick,lite:v=>{ U.plain.value=v?1:0; }};
+  const hail=Math.min(...tracks_.filter(c=>c.gate).map(c=>c.t0+c.n/30).filter(t=>t>GO)); // the first taxi drives into N+1
+  return {g,tick,hail,lite:v=>{ U.plain.value=v?1:0; }};
 }
 
 /* ---------- the man ---------- */
@@ -307,7 +313,7 @@ const ARM=[[824,427],[850,435],[872,420],[977,500],[977,1262],[875,1250],[847,12
 const BODY=`uniform vec4 neck,pose;uniform vec3 more;uniform float H;
   vec3 live(vec3 p){ float h=p.y/H, a=pose.y*smoothstep(.815,.85,h), t=smoothstep(.80,.845,h); vec2 o=vec2(neck.x,.815*H), q=p.xy-o; float r=exp(-q.x*q.x/.0225)*t; q.x+=sin(more.x)*(r*.062+t*.022); q.y-=more.z*(r*.017+t*.008); p.xy=o+vec2(q.x*cos(a)+q.y*sin(a),q.y*cos(a)-q.x*sin(a)); // the head turns, nods and tilts
     p.y+=pose.x*smoothstep(.50,.74,h); float c=clamp(h/.815,0.,1.2), tool=(1.-smoothstep(-.275,-.235,p.x))*(1.-smoothstep(.55,.62,h)); p.x+=pose.w*mix(c*c,.55*h/.585,tool)+more.y*mix(exp(-pow((h-.50)/.17,2.))-.35*smoothstep(.62,.80,h),0.,tool); p.y-=abs(more.y)*.16*smoothstep(.12,.45,h)*(1.-tool); return p; }`;
-export function worker(map,zm,H=1.98){
+export function worker(map,zm,hail,H=1.98){
   const W=H*IW/IH, g=new T.Group(), canvas=draw=>{ const c=document.createElement('canvas'); c.width=BOX[2]; c.height=BOX[3]; const x=c.getContext('2d'); x.translate(-BOX[0],-BOX[1]); draw(x); const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; t.anisotropy=8; return t; }, path=(x,p)=>{ x.beginPath(); p.forEach(q=>x.lineTo(...q)); x.closePath(); };
   const img=map.image, armOnly=(x,clip)=>{ x.save(); clip(x); x.clip(); path(x,ARM); x.clip(); x.drawImage(img,0,0); x.restore(); };
   const under=canvas(x=>{ x.drawImage(img,0,0); x.globalCompositeOperation='destination-out'; path(x,ARM); x.fill(); x.lineWidth=2.5; x.stroke(); x.globalCompositeOperation='destination-over'; const s=x.createLinearGradient(752,0,815,0); s.addColorStop(0,'#737f88'); s.addColorStop(.62,'#7f8b93'); s.addColorStop(.86,'#59646e'); s.addColorStop(1,'#3a434c'); x.fillStyle=s; path(x,[[748,1062],[790,1062],[797,1118],[803,1180],[809,1240],[813,1296],[748,1300]]); x.fill();
@@ -331,9 +337,9 @@ export function worker(map,zm,H=1.98){
     const L1=322*.62, L2=372, d=[hand[0]-SHO[0],hand[1]-SHO[1]], l=Math.min(L1+L2-1,Math.hypot(...d)), th=Math.atan2(d[1],d[0])+Math.acos(clamp((L1*L1+l*l-L2*L2)/(2*L1*l),-1,1)), up=th>0?th-TAU:th, e=[SHO[0]+L1*Math.cos(up),SHO[1]+L1*Math.sin(up)]; let fo=Math.atan2(hand[1]-e[1],hand[0]-e[0]); if(fo<0) fo+=TAU;
     const k=mixed(1,.62,u)-.50*Math.sin(Math.PI*u), a=mixed(UP0,up,u), f=mixed(FO0,fo,uf), E=[SHO[0]+322*k*Math.cos(a),SHO[1]+322*k*Math.sin(a)]; armU.material.uniforms.A.value.set(...turnAt(SHO,a-UP0,SHO,k,UP0)); armF.material.uniforms.A.value.set(...turnAt(ELB,f-FO0,E,1-.22*Math.sin(Math.PI*uf),FO0)); };
   // s: time in the round
-  const tick=(t,s)=>{ const W0=DONE+.7, u=keys(s,[W0,0,W0+.95,1,W0+2.35,1,W0+3.5,0]), uf=keys(s,[W0+.10,0,W0+1.05,1,W0+2.45,1,W0+3.45,0]), sweep=keys(s,[W0+.8,0,W0+1.35,1,W0+1.8,.1,W0+2.3,1.15]);
+  const tick=(t,s)=>{ const W0=hail-1.0, u=keys(s,[W0,0,W0+.85,1,W0+1.75,1,W0+2.8,0]), uf=keys(s,[W0+.10,0,W0+.95,1,W0+1.85,1,W0+2.75,0]), sweep=keys(s,[W0+.85,0,W0+1.25,1,W0+1.8,.15]); // the taxi is in: he tips his helmet to it, once
     wipe(u,uf,[mixed(596,706,sweep),mixed(196,176,sweep)-6*Math.sin(Math.PI*clamp(sweep,0,1))]);
-    const see=keys(s,[OUT+.35,0,OUT+1.15,1,GO+2.4,1,GO+3.8,.35,BACK+.2,.35,BACK+1.,.9,BACK+4,.9,BACK+5.6,0]), nod=keys(s,[GO+1.1,0,GO+1.42,1,GO+1.85,-.18,GO+2.2,.62,GO+2.75,0,BACK+2.3,0,BACK+2.65,.75,BACK+3.3,0]), hip=keys(s,[2.2,0,4.0,1,W0-.2,1,W0+1.1,.2,OUT+.4,.2,OUT+1.5,-.75,GO+4,-.75,GO+6,.6,BACK-1,.6,BACK+1.4,-.4,LOOP-4.5,-.4,LOOP-2,0]);
-    uni.pose.value.set(.017*(.5-.5*Math.cos(TAU*t/3.9)),.030*Math.sin(t*.61)+.055*u-.035*see+.050*nod,.067,.020*Math.sin(t*.47)+.026*hip); uni.more.value.set(-.55*see+.10*Math.sin(t*.33)*(1-see)+.16*u,.030*hip,nod+.45*u*(1-uf*.3)); uni.warm.value=keys(s,[WAKE+.4,0,WAKE+1.6,1,SLEEP,1,SLEEP+2.4,0]); };
+    const HIT=OUT+.32, see=keys(s,[HIT,0,HIT+.30,1.22,HIT+.52,.94,HIT+.8,1,W0+2.4,1,W0+3.8,.35,BACK+.5,.35,BACK+.9,1,BACK+4,.9,BACK+5.6,0]), nod=keys(s,[hail+.30,0,hail+.62,.8,hail+1.1,0,BACK+2.6,0,BACK+2.95,.75,BACK+3.6,0]), hip=keys(s,[.6,0,2.6,.7,HIT+.10,.7,HIT+.55,-1.25,HIT+.95,-.85,W0,-.85,W0+3.5,.6,BACK-1,.6,BACK+1.4,-.4,LOOP-4.5,-.4,LOOP-2,0]), grip=keys(s,[HIT+.16,0,HIT+.42,1.15,HIT+.8,1,GO+.6,1,GO+1.8,0]); // the first floors go dark: the head snaps round, the weight follows, he takes a breath and leans on the shovel
+    uni.pose.value.set(.017*(.5-.5*Math.cos(TAU*t/3.9))+.014*grip,.030*Math.sin(t*.61)+.055*u-.035*see+.050*nod,.067,.020*Math.sin(t*.47)+.026*hip); uni.more.value.set(-.95*see+.10*Math.sin(t*.33)*(1-see)+.16*u,.030*hip,nod+.30*u*(1-uf*.3)-.5*grip); uni.warm.value=keys(s,[WAKE+.4,0,WAKE+1.6,1,SLEEP,1,SLEEP+2.4,0]); };
   return {g,tick};
 }

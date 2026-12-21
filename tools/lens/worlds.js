@@ -40,25 +40,27 @@ const quad=(a,b,c,d,mat,n=24)=>{ const g=new T.PlaneGeometry(1,1,n,n),p=g.attrib
 
 // The board city (city.js) lies below; he stands on the top of a big chip at its edge, with a shovel: the road to N+1 is his.
 function engineer(t){
-  const {g,tick,lite}=city(shadow), top=new T.Mesh(new T.BoxGeometry(16,-FLOOR,6.2),new T.ShaderMaterial({vertexShader:'varying vec3 w,n;void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
+  const {g,tick,hail,lite}=city(shadow), X=.75, ME=1.59, // he stands clear of the fork, so the taxis that stop there are seen; the camera is a step to the side too
+     top=new T.Mesh(new T.BoxGeometry(20,-FLOOR,6.2),new T.ShaderMaterial({vertexShader:'varying vec3 w,n;void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
     fragmentShader:frag(`varying vec3 w,n;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){ float e=w.z+.85; vec3 c=mix(vec3(.055,.018,.07),vec3(.12,.042,.095),smoothstep(-2.5,3.,w.x)); c*=1.+(h(floor(w.xz*70.))-.5)*.20+(ns(w.xz*5.)-.5)*.16;
       c+=vec3(1.,.42,.20)*(.085*exp(-max(e,0.)*2.2)+.018)*(.75+.5*ns(vec2(w.x*2.,w.z*24.))); // the low sun runs over the moulded top
       vec2 q=w.xz*70.,i=floor(q); c+=vec3(1.,.70,.42)*step(.997,h(i))*(1.-smoothstep(.1,.45,length(fract(q)-.5)))*.5*h(i+4.);
       c=mix(c,vec3(1.,.60,.28),(1.-smoothstep(.0,.035,e))*.95); c=mix(c,vec3(.95,.84,.72),(1.-smoothstep(.012,.022,abs(e-.22)))*.70);
-      float d=length(w.xz-vec2(-1.12,-.10)); c*=1.-.45*(1.-smoothstep(.0,.13,d)); c=mix(c,vec3(1.,.86,.70),(1.-smoothstep(.010,.022,abs(d-.13)))*.85); if(n.y<.5) c*=.6; gl_FragColor=vec4(c,1.); }`)})); top.position.set(0,FLOOR/2,2.25); top.renderOrder=-1; top.frustumCulled=false; g.add(top);
-  const me=worker(t['me-engineer'],t['me-engineer-z']); me.g.position.set(.80,0,0); g.add(shadow(1.1,.34,.55,.80,-.05),shadow(.40,.13,1.5,.67,-.070),shadow(.28,.12,1.5,1.07,-.010),shadow(.26,.10,1.4,.42,-.080),me.g);
-  const cam=[[0,2.7,4.55],[0,1.72,0],42], phone=[[0,2.7,4.5],[0,1.82,0],62];
+      float d=length(w.xz-vec2(-.42,-.10)); c*=1.-.45*(1.-smoothstep(.0,.13,d)); c=mix(c,vec3(1.,.86,.70),(1.-smoothstep(.010,.022,abs(d-.13)))*.85); if(n.y<.5) c*=.6; gl_FragColor=vec4(c,1.); }`)})); top.position.set(0,FLOOR/2,2.25); top.renderOrder=-1; top.frustumCulled=false; g.add(top);
+  const me=worker(t['me-engineer'],t['me-engineer-z'],hail); me.g.position.set(ME,0,0); g.add(shadow(1.1,.34,.55,ME,-.05),shadow(.40,.13,1.5,ME-.13,-.070),shadow(.28,.12,1.5,ME+.27,-.010),shadow(.26,.10,1.4,ME-.38,-.080),me.g);
+  const cam=[[X,2.7,4.55],[X,1.72,0],42], phone=[[X,2.7,4.5],[X,1.82,0],62];
   const act=(s,since,clock)=>{ const still=clock===POSE&&since===9, r=Math.max(0,clock)%ROUND; tick(clock,still); me.tick(still?0:Math.max(0,clock),r);
     // the camera breathes a little sideways, so the miniature has depth without the pointer
-    const x=still?0:.11*Math.sin(2*Math.PI*r/ROUND); for(const c of [cam,phone]){ c[0][0]=x; c[1][0]=x*.10; } };
-  return {g,tick:act,lite,smooth:true,pose:POSE,fit:.75,bg:SKY,cam,phone,pre:[[.1,2.5,4.2],[.2,1.6,0],44]};
+    const x=still?0:.11*Math.sin(2*Math.PI*r/ROUND); for(const c of [cam,phone]){ c[0][0]=X+x; c[1][0]=X+x*.10; } };
+  return {g,tick:act,lite,smooth:true,pose:POSE,fit:.75,bg:SKY,cam,phone,pre:[[X+.1,2.5,4.2],[X+.2,1.6,0],44]};
 }
 
 // The mountain is the function six workers minimise together, and the riders are the workers (async.js is the real run).
 // Every rider goes to his own hollow at his own pace; each arrival moves the shared pink point at once, and that one goes down to the common minimum.
-// A report travels as a light under the snow, from the rider to the point; the point glows up from inside, and its new place goes back to him the same way.
-const RUN=19.6, CALM=4.6, GUST=2.15, LOOP=RUN+CALM+GUST, PACE=.84, FPS=60, G=9.8, RIDERS=[0xFFC21A,0x1E8FE6,0x8A3DF0,0xFF6A13,0x0FAE97,0xC8102E];
+// A report travels as a light under the snow, from the rider to the point, and its new place goes back to him the same way. Only the newest report is bright, and the shorter the ride, the fainter its light.
+// The one event: the last of them reaches his flag, the point sinks into the common minimum, and a single ring of light runs back up all six tracks. Then it is quiet, until a gust takes them back to the top.
+const RUN=19.6, CALM=5.4, GUST=1.9, MET=19.15, LOOP=RUN+CALM+GUST, PACE=.84, FPS=60, G=9.8, RIDERS=[0xFFC21A,0x1E8FE6,0x8A3DF0,0xFF6A13,0x0FAE97,0xC8102E];
 // Who they are. turn: metres per pair of turns, wide: how far they swing, low: how deep they sit, open: how wide the arms go, hop: seconds of air, spin: turns in the air
 const CREW=[{turn:7.4,wide:.95,low:.62,open:.15,hop:.40,look:{long:.82,belly:1.06,lens:0x2EC5E6}},              // in a hurry: short steps, small quick hops
   {turn:9.5,wide:1.05,low:.42,open:.55,hop:.62,spin:1,look:{left:true,braid:true}},                                // the show-off: spins
@@ -75,6 +77,7 @@ function noise(){ const N=64, Q=4, S=N*Q, d=new Uint8Array(S*S*4), h=k=>Float32A
   for(let y=0;y<S;y++) for(let x=0;x<S;x++){ const [v,a,b]=at(A,(x+.5)/Q,(y+.5)/Q), k=(y*S+x)*4; d[k]=v*255; d[k+1]=(a/3+.5)*255; d[k+2]=(b/3+.5)*255; d[k+3]=at(B,(x+.5)/Q,(y+.5)/Q)[0]*255; }
   const t=new T.DataTexture(d,S,S); t.wrapS=t.wrapT=T.RepeatWrapping; t.magFilter=T.LinearFilter; t.minFilter=T.LinearMipmapLinearFilter; t.generateMipmaps=true; t.anisotropy=2; t.needsUpdate=true; return t; }
 // The light of the evening: a low sun from the right, clouds that pass, and the shadow of the peaks behind us that climbs the slope. sunlit is 0 in the shade
+const clamp01=x=>Math.min(1,Math.max(0,x));
 const LIGHT=`const vec3 SUN=vec3(.8457,.4440,.2960);uniform sampler2D nz;uniform float T,eve;
   vec4 tn(vec2 p){return texture2D(nz,p/64.);}
   float dusk(vec2 q){float r=4.6*abs(sin(q.x*.13+1.1))+2.4*abs(sin(q.x*.31+.5))+.9*abs(sin(q.x*.83));return smoothstep(-2.2,2.2,q.y+9.+58.*eve+r);}
@@ -84,7 +87,7 @@ const LIGHT=`const vec3 SUN=vec3(.8457,.4440,.2960);uniform sampler2D nz;uniform
   vec3 far_(vec3 c,vec3 w){return mix(c,haze(w.x/max(12.,-w.z)),smoothstep(45.,190.,length(w-cameraPosition))*.62);}
   vec3 dark(vec3 w){return far_(mix(vec3(.60,.32,.58),vec3(.50,.29,.60),dusk(w.xz))*(.94+.12*tn(w.xz*2.1).r),w);}
 `;
-const SNOW=`uniform float gust,plain,rep[6];uniform vec4 pt,seg[6];uniform vec3 col[6];
+const SNOW=`uniform float gust,plain,few,rep[6],bri[6];uniform vec4 pt,seg[6];uniform vec3 col[6];
   float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
   float wisps(vec2 q){ float g=smoothstep(.40,.75,tn(q*vec2(.035,.05)-vec2(T*.21,0.)).a+.35*(gust-1.)); return smoothstep(.50,.92,tn(vec2(q.x*.42-T*2.9,q.y*1.9+sin(q.x*.5-T*1.3)*.35)).r*.62+tn(vec2(q.x*.95-T*7.,q.y*4.3)).a*.38)*g; }
   vec3 snow(vec3 w,vec3 n,float open,float lines){ vec2 q=w.xz; float d=length(w-cameraPosition);
@@ -92,14 +95,14 @@ const SNOW=`uniform float gust,plain,rep[6];uniform vec4 pt,seg[6];uniform vec3 
     s+=(tn(vec2(q.x*.55+q.y*.2,q.y*2.6-q.x*.3)+B.a*1.3).gb-.5)*vec2(.22,.95)*smoothstep(.35,.7,A.a); // ridges left by the wind
     vec3 N=normalize(n-vec3(s.x,0.,s.y)*.40); float day=sunlit(q)*open, dk=dusk(q), sun=clamp(dot(N,SUN),0.,1.), lit=smoothstep(.16,.80,sun);
     vec3 c=mix(mix(vec3(.62,.33,.57),vec3(.52,.31,.63),dk)*(.90+.20*lit),mix(vec3(.66,.36,.57),${KEY_},lit),day); c+=vec3(.17,.12,.07)*smoothstep(.72,.98,sun)*day;
-    float l=w.y/1.5, g=fwidth(l), wi=wisps(q)*(1.-smoothstep(60.,110.,d)); c=mix(c,vec3(.62,.07,.26),(1.-smoothstep(g*.6,g*1.5,abs(fract(l+.5)-.5)))*.42*lines*(1.-.8*wi)*smoothstep(-2.5,-7.,w.z)*smoothstep(-112.,-88.,w.z)*(1.-smoothstep(.25,.6,g)));
+    float l=w.y/(few>.5?3.:1.5), g=fwidth(l), wi=wisps(q)*(1.-smoothstep(60.,110.,d)); c=mix(c,vec3(.62,.07,.26),(1.-smoothstep(g*.6,g*1.5,abs(fract(l+.5)-.5)))*.42*lines*(1.-.8*wi)*smoothstep(-2.5,-7.,w.z)*smoothstep(-112.,-88.,w.z)*(1.-smoothstep(.25,.6,g)));
     // under the snow: the shared point, the ring that leaves it with every report, and the reports themselves
     float grain=.72+.56*C.r, a=length(q-pt.xz), k=pt.w*(.60*exp(-a*a*.10)+.75*exp(-a*1.5));
     vec3 add=vec3(0.);
-    for(int i=0;i<6;i++){ float t=rep[i]; if(t>1.2) continue; float back=t-.20, end=1.-smoothstep(.9,1.2,t); vec2 o=seg[i].xy, ab=seg[i].zw-o; float L=length(ab)+.001, u=clamp(dot(q-o,ab)/(L*L),0.,1.), e=length(q-o-ab*u), wd=.16+.006*d;
-      float out_=t/.20, go=smoothstep(u-.02,u+.10,out_)*exp(-max(0.,out_-u)*.9), ho=smoothstep(-.02,.12,back/.20-(1.-u))*exp(-max(0.,back/.20-(1.-u))*.8);
-      float line=exp(-e*e/(wd*wd))+.35*exp(-e*e/(wd*wd*9.)); add+=col[i]*line*go*1.5+vec3(1.,.09,.34)*line*ho*1.1*end;
-      if(back>0.){ float R=.6+back*6.5, z=(a-R)/(.30+back*.5); k+=exp(-z*z)*exp(-back*2.6)*.42*pt.w*end; } }
+    for(int i=0;i<6;i++){ float t=rep[i]; if(t>1.2) continue; float back=t-.20, end=1.-smoothstep(.9,1.2,t); vec2 o=seg[i].xy, ab=seg[i].zw-o; float L=length(ab)+.001, u=clamp(dot(q-o,ab)/(L*L),0.,1.), e=length(q-o-ab*u), wd=.11+.0042*d;
+      float out_=t/.20, go=smoothstep(u-.02,u+.10,out_)*exp(-max(0.,out_-u)*2.6)*bri[i], ho=smoothstep(-.02,.12,back/.20-(1.-u))*exp(-max(0.,back/.20-(1.-u))*2.2)*bri[i];
+      float line=exp(-e*e/(wd*wd))+.22*exp(-e*e/(wd*wd*9.)); add+=col[i]*line*go*.95+vec3(1.,.09,.34)*line*ho*.45*end;
+      if(back>0.){ float R=.6+back*6.5, z=(a-R)/(.30+back*.5); k+=exp(-z*z)*exp(-back*2.6)*.24*pt.w*end*bri[i]; } }
     k=min(1.,k*grain); c=mix(c,vec3(1.,.13,.40)*(.80+.35*lit),k*.86); c+=vec3(1.,.55,.52)*k*k*.35; float m=min(1.,max(add.r,max(add.g,add.b))); c=mix(c,add*grain,m*.85)+add*.12;
     // powder: every grain is a small mirror, and it answers one angle only
     float px=exp2(ceil(log2(max(d*.0030,.008)))); vec3 V=normalize(cameraPosition-w); if(d<80.&&plain<.5) for(int i=0;i<2;i++){ vec2 id=floor(q/px)+float(i)*37., f=fract(q/px)-.5; float r=hs(id), r2=hs(id+19.7); float on=smoothstep(.970,1.,sin(r*6.283+dot(V.xz,vec2(31.,17.))*(1.+r2)+T*(.35+.5*r2))); c+=vec3(1.,.90,.78)*on*(1.-smoothstep(.10,.34,length(f-.3*(vec2(r2,r)-.5))))*(.07+.85*day*lit)*(1.-smoothstep(26.,80.,d))*.8; px*=2.; }
@@ -109,7 +112,7 @@ const SNOW=`uniform float gust,plain,rep[6];uniform vec4 pt,seg[6];uniform vec3 
 function researcher(t){
   const g=new T.Group(), v=new T.Vector3(), pink=new T.Color(C.pink), lin=c=>{ const q=new T.Color(c); return new T.Vector3(q.r,q.g,q.b); }, dice=(()=>{ let s=7; return (a=0,b=1)=>{ s=(s*16807)%2147483647; return a+(b-a)*(s/2147483647); }; })();
   for(let i=0;i<288;i++) rnd(); // the other rooms draw from the same row of numbers after this one, so it takes as many as it always did
-  const U=(...a)=>({value:a.length?a[0]:0}), now=U(), wipe=U(-99), env={plain:U(0),nz:U(noise()),T:U(),eve:U(),gust:U(1),pt:U(new T.Vector4()),seg:U(RIDERS.map(()=>new T.Vector4())),col:U(RIDERS.map(lin)),rep:U(RIDERS.map(()=>9)),now,wipe};
+  const U=(...a)=>({value:a.length?a[0]:0}), now=U(), wipe=U(-99), env={plain:U(0),nz:U(noise()),T:U(),eve:U(),gust:U(1),pt:U(new T.Vector4()),seg:U(RIDERS.map(()=>new T.Vector4())),col:U(RIDERS.map(lin)),rep:U(RIDERS.map(()=>9)),bri:U(RIDERS.map(()=>0)),few:U(0),met:U(-1),now,wipe};
   const WIPE='uniform float wipe;float kept(vec2 q){return smoothstep(-1.6,1.6,q.x-wipe+(tn(q*.5).r-.5)*7.);}'; // what the gust at the end has not covered yet
   // snow: low sun from the right, lilac shade, and the level lines of the function
   const geo=new T.PlaneGeometry(1,1,170,230), p=geo.attributes.position, nrm=[]; for(let i=0;i<p.count;i++){ const a=p.getX(i)*2, b=p.getY(i)+.5, x=Math.sign(a)*Math.pow(Math.abs(a),1.5)*95-2, z=7-Math.pow(b,1.35)*133; p.setXYZ(i,x,ground(x,z),z); up3(x,z,.15,v); nrm.push(v.x,v.y,v.z); }
@@ -128,8 +131,9 @@ function researcher(t){
   // The run gives each rider a list of straight steps. He rides the same steps as one smooth line: averaged over about half a second, with his own turns laid over it
   const K=RUN*FPS+1, soft=(f,sd)=>{ const n=Math.ceil(sd*FPS*3), w=Array.from({length:2*n+1},(_,i)=>Math.exp(-.5*((i-n)/(sd*FPS))**2)), sum=w.reduce((a,b)=>a+b), raw=Array.from({length:K},(_,i)=>f(i/FPS)); return raw.map((_,i)=>[0,1].map(c=>w.reduce((a,q,j)=>a+q*raw[Math.min(K-1,Math.max(0,i+j-n))][c],0)/sum)); };
   const eye=new T.Vector3(0,2.35,4.4), far=q=>Math.max(1,Math.hypot(q.x-eye.x,q.z-eye.z)/42), tall=q=>2.35*Math.pow(far(q),.75), SM=T.MathUtils.smoothstep;
-  const lines=rides.map((l,i)=>{ const who=CREW[i], step=soft(s=>{ const o=l.findLast(o=>o.t0<=s)||l[0], u=T.MathUtils.clamp((s-o.t0)/(o.t1-o.t0),0,1); return [o.a[0]+(o.b[0]-o.a[0])*u,o.a[1]+(o.b[1]-o.a[1])*u]; },.5), pts=[]; let way=i*.37, hx=0, hz=1;
-    step.forEach((p,k)=>{ const a=step[Math.max(0,k-1)], b=step[Math.min(K-1,k+1)], dx=(b[0]-a[0])*FPS/2, dz=(b[1]-a[1])*FPS/2, v=Math.hypot(dx,dz); way+=v/FPS/who.turn; const m=Math.min(1.35,v*.26)*who.wide*Math.sin(2*Math.PI*way), e=v>.05?1/v:0; pts.push({x:p[0]-dz*e*m,z:p[1]+dx*e*m,t:k/FPS}); });
+  const HOPS=[15.10,17.15,3]; // the show-off overshoots his hollow, and has to hop back to it
+  const lines=rides.map((l,i)=>{ const who=CREW[i], step=soft(s=>{ const o=l.findLast(o=>o.t0<=s)||l[0], u=T.MathUtils.clamp((s-o.t0)/(o.t1-o.t0),0,1); return [o.a[0]+(o.b[0]-o.a[0])*u,o.a[1]+(o.b[1]-o.a[1])*u]; },.5), pts=[]; let way=i*.37, hx=0, hz=1; const [ha,hb,hn]=HOPS, hop=k=>i===1&&k>ha*FPS&&k<hb*FPS?(k/FPS-ha)/(hb-ha)*hn:-1; if(i===1){ const was=step.slice(); for(let k=Math.ceil(ha*FPS);k<hb*FPS;k++){ const u=hop(k), n=Math.floor(u), f=SM(u-n,.34,.86), w=(n+f)/hn*(hb-ha)*FPS+ha*FPS, j=Math.min(K-2,Math.floor(w)), e=w-j; step[k]=[0,1].map(c=>was[j][c]+(was[j+1][c]-was[j][c])*e); } }
+    step.forEach((p,k)=>{ const a=step[Math.max(0,k-1)], b=step[Math.min(K-1,k+1)], dx=(b[0]-a[0])*FPS/2, dz=(b[1]-a[1])*FPS/2, v=Math.hypot(dx,dz); way+=v/FPS/who.turn; const m=hop(k)>=0?0:Math.min(1.35,v*.26)*who.wide*(i===1?1-SM(k/FPS,ha-.5,ha)+SM(k/FPS,hb,hb+.5):1)*Math.sin(2*Math.PI*way), e=v>.05?1/v:0; pts.push({x:p[0]-dz*e*m,z:p[1]+dx*e*m,t:k/FPS}); });
     const at=k=>pts[Math.min(K-1,Math.max(0,k))], H=6, acc=pts.map((q,k)=>[0,1].map(c=>{ const n=c?'z':'x'; return (at(k+H)[n]-2*q[n]+at(k-H)[n])*(FPS/H)**2; }));
     pts.forEach((q,k)=>{ const a=at(k-1), b=at(k+1), dx=b.x-a.x, dz=b.z-a.z, v=Math.hypot(dx,dz)*FPS/2, g=Math.min(1,v/1.2)*.20; if(v>.05){ hx+=(dx/(v/FPS*2)-hx)*g; hz+=(dz/(v/FPS*2)-hz)*g; const n=Math.hypot(hx,hz)||1; hx/=n; hz/=n; }
       let ax=0, az=0; for(let j=-4;j<=4;j++){ const e=acc[Math.min(K-1,Math.max(0,k+j))]; ax+=e[0]/9; az+=e[1]/9; } const f=Math.min(1,(who.shy?6:4+5.2*SM(k/FPS,.3,2.4))/(Math.hypot(ax,az)||1)); // what he feels in the turn, in metres per second squared
@@ -137,6 +141,7 @@ function researcher(t){
     // small jumps between two turns: he sits down, pushes off, is a stone in the air, and takes the landing with his knees
     if(who.hop) for(let k=Math.round((2.2+i*.6)*FPS), left=who.spin?1:3; k<K-3*FPS&&left;k++){ const q=pts[k], n=Math.round(who.hop*FPS); if(Math.abs(q.lean)>.12||q.v<2.6||pts[k+n].v<2) continue;
       const h=(who.spin?1.15:.95)*G*who.hop**2/8*1.6; for(let j=-22;j<n+34;j++){ const o=at(k+j), u=j/n; if(j>=0&&j<=n){ o.air=4*h*u*(1-u); o.low=Math.max(o.low,.85*Math.sin(Math.PI*u)); if(who.spin) o.spin=2*Math.PI*u*u*(3-2*u); } else if(j<0) o.low=Math.max(o.low,1.05*SM(j,-22,-7)*(1-SM(j,-6,1))); else { const e=(j-n)/34; o.low=Math.max(o.low,1.25*Math.min(1,e*9)*(1-SM(e,.12,1))); } } pts[k+n].land=1; left--; k+=Math.round(FPS*(3.4+i*.5)); }
+    if(i===1) for(let k=Math.ceil(ha*FPS);k<hb*FPS;k++){ const u=hop(k), n=Math.floor(u), f=u-n, q=pts[k], a=clamp01((f-.34)/.50); q.air=f>.34&&f<.84?4*.62*a*(1-a):0; q.low=Math.max(q.low,f<.34?1.15*SM(f,0,.26)*(1-SM(f,.27,.36)):f<.84?.35:1.1*(1-SM(f,.86,1))); q.lean*=.3; if(n>0&&f<.34) q.low=Math.max(q.low,1.1*(1-SM(f,0,.10))); if(Math.floor(hop(k+1))===n&&f<.84&&hop(k+1)-n>=.84) q.land=1; }
     return pts; });
   const KEYS=['x','z','t','v','hx','hz','ax','az','y','air','low','spin','lean'], mid=(l,s,out,keys=KEYS)=>{ const f=T.MathUtils.clamp(s*FPS,0,K-1), i=Math.min(K-2,Math.floor(f)), u=f-i, a=l[i], b=l[i+1]; for(const k of keys) out[k]=a[k]+(b[k]-a[k])*u; return out; };
   // A track is cut into the snow: a floor in his colour, a steep wall on the side of the edge, and a lip of thrown snow on the other. It is lit like the snow around it.
@@ -144,8 +149,8 @@ function researcher(t){
   function track(pts,half,color,tint,ball){ const P=[], A=[], D=[], N=[], I=[], keep=pts.filter((q,i,a)=>i%2===0); let o=null, along=0; const l=keep.filter(q=>{ if(o&&Math.hypot(q.x-o.x,q.z-o.z)<.10) return false; o=q; return true; });
     l.forEach((q,i)=>{ const f=l[Math.max(0,i-1)], e=l[Math.min(l.length-1,i+1)], dx=e.x-f.x, dz=e.z-f.z, m=Math.hypot(dx,dz)||1, W=half*(ball?far(q):tall(q)); along+=Math.hypot(q.x-f.x,q.z-f.z); up3(q.x,q.z,.2,v); for(const s of [-1,1]){ const x=q.x-dz/m*s*W, z=q.z+dx/m*s*W; P.push(x,ground(x,z)+.10,z); A.push(q.t,s,q.lean||0,Math.min(1,(q.air||0)*7)); D.push(-dz/m,dx/m,along); N.push(v.x,v.y,v.z); } if(i) I.push(2*i-2,2*i-1,2*i,2*i,2*i-1,2*i+1); });
     const F=(a,n)=>new T.Float32BufferAttribute(a,n), b=new T.BufferGeometry().setAttribute('position',F(P,3)).setAttribute('normal',F(N,3)).setAttribute('a',F(A,4)).setAttribute('b',F(D,3)); b.setIndex(I);
-    mesh(b,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8,uniforms:{...env,c:{value:new T.Color(color)}},vertexShader:'attribute vec4 a;attribute vec3 b;varying vec4 u;varying vec3 w,n,r;void main(){u=a;r=b;w=position;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:frag(`${LIGHT}${SNOW}${WIPE}varying vec4 u;varying vec3 w,n,r;uniform float now;uniform vec3 c;
+    mesh(b,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8,uniforms:{...env,c:{value:new T.Color(color)},len:{value:along}},vertexShader:'attribute vec4 a;attribute vec3 b;varying vec4 u;varying vec3 w,n,r;void main(){u=a;r=b;w=position;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:frag(`${LIGHT}${SNOW}${WIPE}varying vec4 u;varying vec3 w,n,r;uniform float now,met,len;uniform vec3 c;
       const float GW=${ball?'.46':'.36'};
       float cut(float s,float l,float k){ float x=abs(s-l*.10), g=GW*(1.-.22*abs(l)), side=s>l*.10?1.:-1., e=(x-g*1.62)/.17; return ${ball?'-pow(max(0.,1.-x*x/(g*g*1.5)),.8)':'-(1.-smoothstep(g*.62,g*1.18,x))'}+exp(-e*e)*(.10+.80*max(0.,-side*l))*k; }
       void main(){ float age=now-u.x; if(age<0.) discard; float s=u.y, l=clamp(u.z*1.4,-1.,1.), fine=1.-smoothstep(.16,.62,fwidth(s)), x=abs(s-l*.10), g=GW*(1.-.22*abs(l));
@@ -153,7 +158,8 @@ function researcher(t){
         vec3 N=normalize(n-vec3(r.x,0.,r.y)*dh*.62*fine), S=snow(w,N,1.-.35*fl*fine,0.); float day=sunlit(w.xz), old=smoothstep(0.,9.,age);
         float side=dot(vec2(r.x,r.y),SUN.xz)>0.?1.:-1., wall=smoothstep(.02,.22,side*(s-l*.10)/g), lee=smoothstep(.45,.95,-side*(s-l*.10)/g); // the wall next to the sun throws its shadow on the floor
         vec3 T_=c*mix(vec3(.50,.36,.66),vec3(1.16,1.05,.96),day*(1.-wall*fine))*(.80+.42*tn(vec2(r.z*7.,s*9.)).r); T_=mix(T_,vec3(1.,.86,.76),lee*fine*(.20+.45*day)); S=mix(S,far_(T_,w),mix(1.-smoothstep(.40,.95,abs(s)),fl,fine)*mix(${tint[0].toFixed(2)},${tint[1].toFixed(2)},old));
-        ${ball?'S+=vec3(1.,.20,.42)*fl*(.10+.9*exp(-age*1.6)*pt.w);':''}
+        ${ball?'S+=vec3(1.,.20,.42)*fl*(.10+.6*exp(-age*1.6)*pt.w);':''}
+        if(met>0.){ float z=(1.-r.z/len)-met, up=exp(-pow(z/.036,2.)), tail=step(z,0.)*exp(z*7.); S+=(mix(c,vec3(1.,.90,.74),up*.8)*1.5*up+(c*.9+vec3(.12,.06,.05))*.55*tail*(1.-met*.5))*(fl*.85+.15)*(1.-smoothstep(1.,1.25,met)); } // the ring of light on its way up
         gl_FragColor=vec4(S,body*(1.-smoothstep(.02,.6,u.w))*kept(w.xz)*(1.-.25*old)); }`)}),1); }
   lines.forEach((l,i)=>track(l,.31,RIDERS[i],[.95,.80]));
   const common=soft(s=>(shared.findLast(q=>q.t<=s)||shared[0]).p,.28).map((p,k)=>({x:p[0],z:p[1],t:k/FPS,y:ground(...p)}));
@@ -205,8 +211,10 @@ function researcher(t){
   // the gust that ends the story and covers the tracks
   const front=s=>-46+92*T.MathUtils.clamp((s-RUN-CALM)/(GUST-.5),0,1.2), when=x=>RUN+CALM+(x+46)/92*(GUST-.5);
   for(let n=0;n<430;n++){ const z=-5-92*Math.pow(dice(),1.25), x=dice(-1,1)*(4.5+.42*-z)-1, sz=(1.3+.05*-z)*dice(.7,1.5); spray([x-5,ground(x,z)+dice(.1,.9)*sz,z],[dice(9,17),dice(.2,1.4),dice(-.5,1.4)],when(x)-dice(.25,.6),dice(1.,1.7),sz,2+dice(0,.9)); }
-  lines.forEach((l,i)=>{ const q=l[K-1]; for(let n=0;n<16;n++) spray([q.x-4.5+dice(-1,1),q.y+dice(.1,1.9),q.z+dice(.2,1.6)],[dice(9,14),dice(0,1),dice(-.4,.4)],when(q.x)-dice(.30,.55),dice(.9,1.4),dice(2.2,3.6),2+dice(0,.9)); }); // it hides them before they go
-  for(let n=0;n<34;n++) spray([3+dice(-3.4,3.4),ground(3,-100)+dice(.2,2),-100+dice(-1,2.5)],[dice(-3,5),dice(.3,2),dice(0,6)],dice(-.35,.25),dice(1.1,1.9),dice(2.4,4.6),2+dice(0,.9)); // and they come out of the last of it
+  lines.forEach((l,i)=>{ const q=l[K-1]; for(let n=0;n<16;n++) spray([q.x-4.5+dice(-1,1),q.y+dice(.1,1.9),q.z+dice(.2,1.6)],[dice(9,14),dice(0,1),dice(-.4,.4)],when(q.x)-dice(.30,.55),dice(.9,1.4),dice(2.2,3.6),2+dice(0,.9)); for(let n=0;n<22;n++) spray([q.x-3.4+dice(-.7,.7),q.y+dice(.2,2.2),q.z+dice(.5,1.8)],[dice(6,9),dice(0,.7),dice(-.3,.3)],when(q.x)-dice(.34,.44),dice(.75,1.0),dice(3.2,4.4),2+dice(.4,.9)); }); // it hides them before they go
+  for(let n=0;n<70;n++){ const o=[3+dice(-4.2,4.2),ground(3,-100)+dice(.2,4.2),-100+dice(-1,3.5)], v=[dice(-2,4.5),dice(.2,1.6),dice(0,5)], t=-dice(.35,.85), life=dice(1.5,2.3), size=dice(4,7.5), kind=2+dice(.3,.9); spray(o,v,t,life,size,kind); spray(o,v,t+LOOP,life,size,kind); }
+  for(let n=0;n<60;n++){ const x=3+dice(-1,1)*26, z=-100+dice(-4,3), o=[x,ground(x,z)+dice(.1,1.6),z], v=[dice(1,8),dice(.1,.9),dice(0,3)], t=-dice(.1,1.1), life=dice(1.2,2.4), size=dice(2.2,5.5), kind=2+dice(.2,.9); spray(o,v,t,life,size,kind); spray(o,v,t+LOOP,life,size,kind); } // the same cloud before and after the turn of the loop: they are put back inside it and ride out of it
+  { const q=common[Math.round(MET*FPS)]; for(let n=0;n<46;n++){ const a=dice(0,6.283), c=Math.cos(a), e=Math.sin(a), h=far(q); if(n%2) spray([q.x+c*.5*h,q.y+.1,q.z+e*.5*h],[c*dice(1.2,3.4)*h,dice(.5,1.6)*h,e*dice(1.2,3.4)*h],MET+dice(0,.05),dice(.5,1.0),dice(.5,1.1)*h,1+dice(0,.9)); else crumb(q.x+c*.5*h,q.y+.1,q.z+e*.5*h,c*dice(1,3)*h,dice(1.2,2.8)*h,e*dice(1,3)*h,MET+dice(0,.04),dice(.06,.15)*h); } } // the point lands: a puff of snow
   const fa=(a,n)=>new T.Float32BufferAttribute(a,n), dustG=new T.BufferGeometry().setAttribute('position',fa(S.o,3)).setAttribute('v',fa(S.v,3)).setAttribute('b',fa(S.b,4)), high=U(900), dots={transparent:true,depthWrite:false};
   const sized=m=>{ m.onBeforeRender=R=>{ const r=R.getRenderTarget(); high.value=r?r.height:R.domElement.height; m.material.uniformsNeedUpdate=true; }; return m; }, points=(geo,mat,o)=>{ const m=sized(new T.Points(geo,mat)); m.frustumCulled=false; m.renderOrder=o; g.add(m); return m; };
   points(dustG,new T.ShaderMaterial({...dots,uniforms:{...env,high},vertexShader:`${LIGHT}attribute vec3 v;attribute vec4 b;uniform float now,high,gust;varying vec4 o;varying float day;
@@ -270,37 +278,42 @@ function researcher(t){
       c.rgb+=.35*exp(-r*.035)*c.a; c=mix(c,vec4(bead.rgb,1.),min(1.,bead.a)); gl_FragColor=vec4(c.rgb,c.a*show*smoothstep(0.,110.,p.x)); }`)})); bars.position.set(0,5.14,-5.6); bars.renderOrder=1; g.add(bars);
   const edge=mesh(new T.PlaneGeometry(.018,.87),new T.MeshBasicMaterial({color:0xFFF6EA,fog:false,transparent:true}),1); edge.position.set(2.45,5.14,-5.59);
 
-  const a={}, CK=['x','z','y'], ahead={}, reports=rides.map((l,i)=>l.map(o=>mid(lines[i],o.t1+.06,{},['x','z'])));
-  const tick=(time,since,clock)=>{ const s=Math.max(0,clock*PACE)%LOOP, blow=SM(s,RUN+CALM-.7,RUN+CALM+.5)*(1-SM(s,LOOP-.9,LOOP)), start=SM(s,0,.45); now.value=s; env.T.value=time%3600; env.eve.value=1-Math.exp(-Math.max(0,since)/34); env.gust.value=(.95+.35*Math.sin(time*.53)*Math.sin(time*.31+2)+.2*Math.sin(time*1.7))*(1+1.9*blow); const gx=wipe.value=s>RUN+CALM?front(s):-99;
-    mine.pose.value.set(.016*breath(time,4.2),.09*(breath(time,8)-.5),-.050,.04*(breath(time,9.7)-.5)+.012*blow);
-    mid(common,s,a,CK); const k=far(a), hit=beat(s), alive=start*(s>RUN+CALM?SM(a.x-gx,-3,1):1), calm=.10*(1+Math.sin(time*1.5))*SM(s,RUN,RUN+1), r=.62*k*(1+.13*hit);
-    ball.position.set(a.x,a.y+r*.80,a.z); const f=Math.min(K-1,s*FPS), fi_=Math.min(K-2,Math.floor(f)); ball.quaternion.copy(roll[fi_]).slerp(roll[fi_+1],f-fi_); ball.scale.setScalar(r); ballU.show.value=alive; ballU.power.value=hit+calm; ball.visible=alive>.01;
-    env.pt.value.set(a.x,a.y+r,a.z,(.42+.62*hit+calm)*alive);
-    beam.position.set(a.x,a.y+r,a.z); beam.rotation.y=Math.atan2(eye.x-a.x,eye.z-a.z); beam.scale.set((1.5+.5*hit)*k,(11+2*hit)*k,1); const last=shared.findLast(q=>q.i>=0&&q.t<=s); beam.material.uniforms.a.value=(.34+.42*hit+calm)*alive; beam.material.uniforms.ph.value=last?(s-last.t)*1.7:9;
-    sim(s);
-    men.forEach((o,i)=>{ stand(o,lines[i],s); const {q,H,who,u}=o, lead=mid(lines[i],s+.42,ahead,['x','z','hx','hz','v']), rest=1-SM(q.v,.25,1.4), done=SM(s,RUN-.4,RUN+.8), idle=s-RUN+i*.7;
-      const show=alive&&(start*(s>RUN+CALM?SM(q.x-gx,-3,1):1)); o.m.visible=o.sh.visible=show>.01; u.show.value=show; tails.material.uniforms.show.value=Math.min(1,start);
+  // on a phone the camera goes after the group down the slope, and comes back to him when they arrive
+  const mean={x:0,y:0,z:0}, follow=(s,on)=>{ const c=world.phone, u=on?SM(s,1.3,3.6)*(1-SM(s,MET-5.2,MET-1.2)):0, n=men.length; mean.x=mean.y=mean.z=0; let wide=5; for(const o of men){ mean.x+=o.q.x/n; mean.y+=o.q.y/n; mean.z+=o.q.z/n; } for(const o of men) wide=Math.max(wide,Math.abs(o.q.x-mean.x)+3.1);
+    const D=4.9-mean.z, near=Math.tan(35*Math.PI/180), far_=Math.min(near,wide/D/.462); c[1][0]=mean.x*4.9/D*u; c[1][1]=2.35+T.MathUtils.lerp(-.60,(mean.y+1.6-2.35)*4.9/D,u); c[2]=360/Math.PI*Math.atan(Math.exp(T.MathUtils.lerp(Math.log(near),Math.log(far_),u))); };
+  const world={}, a={}, CK=['x','z','y'], ahead={}, reports=rides.map((l,i)=>l.map(o=>mid(lines[i],o.t1+.06,{},['x','z'])));
+  const tick=(time,since,clock)=>{ const s=Math.max(0,clock*PACE)%LOOP, blow=SM(s,RUN+CALM-.7,RUN+CALM+.5)*(1-SM(s,LOOP-.9,LOOP)), start=SM(s,0,.5), m=s-MET, met=m>0&&s<RUN+CALM, glow=met?Math.min(1,m/.10)*Math.exp(-Math.max(0,m-.1)*1.5):0; env.met.value=met?m/1.55:-1; env.few.value=world.small?1:0; now.value=s; env.T.value=time%3600; env.eve.value=1-Math.exp(-Math.max(0,since)/34); env.gust.value=(.95+.35*Math.sin(time*.53)*Math.sin(time*.31+2)+.2*Math.sin(time*1.7))*(1+1.9*blow); const gx=wipe.value=s>RUN+CALM?front(s):-99;
+    mine.pose.value.set(.016*breath(time,4.2),.09*(breath(time,8)-.5),-.050,.04*(breath(time,9.7)-.5)+.012*blow); if(met){ const e=Math.max(0,1-Math.abs((m-.75)/.62-.5)*2); mine.pose.value.y+=.115*e*e*(3-2*e); } // and he nods, once
+    mid(common,s,a,CK); const k=far(a), hit=beat(s), alive=s>RUN+CALM?SM(a.x-gx,-3,1):1, calm=.13*(1+Math.sin(time*1.1))*SM(s,RUN+.6,RUN+2), sink=met?.42*(1-Math.exp(-m*9)*Math.cos(m*15)*(1+m*2))*Math.min(1,m/.08):0, r=.62*k*(1+.07*hit*(1-SM(s,MET-2,MET))+.10*glow); // the point comes to rest: it sinks into the snow, rises a little, and lies still
+    ball.position.set(a.x,a.y+r*(.80-sink),a.z); const f=Math.min(K-1,s*FPS), fi_=Math.min(K-2,Math.floor(f)); ball.quaternion.copy(roll[fi_]).slerp(roll[fi_+1],f-fi_); ball.scale.setScalar(r); ballU.show.value=alive; ballU.power.value=hit+calm; ball.visible=alive>.01;
+    env.pt.value.set(a.x,a.y+r,a.z,(.40+.34*hit*(1-SM(s,MET-1.5,MET))+.9*glow+calm)*alive);
+    beam.position.set(a.x,a.y+r,a.z); beam.rotation.y=Math.atan2(eye.x-a.x,eye.z-a.z); beam.scale.set((1.5+.5*hit)*k,(11+2*hit)*k,1); const last=shared.findLast(q=>q.i>=0&&q.t<=s); beam.material.uniforms.a.value=(.45*(1-SM(s,.8,3.2))+.62*glow)*alive; beam.material.uniforms.ph.value=last?(s-last.t)*1.7:9;
+    sim(s); let newest=-1, young=9; rides.forEach((l,i)=>{ const o=l.findLast(o=>o.t1<=s); if(o&&s-o.t1<young&&Math.hypot(o.b[0]-o.a[0],o.b[1]-o.a[1])>2){ young=s-o.t1; newest=i; } });
+    men.forEach((o,i)=>{ stand(o,lines[i],s); const {q,H,who,u}=o, lead=mid(lines[i],s+.42,ahead,['x','z','hx','hz','v']), rest=1-SM(q.v,.25,1.4), done=SM(s,RUN-.4,RUN+.8)*(1-.82*SM(s,RUN+1.9,RUN+3.2)), idle=s-RUN+i*.7, cheer=met?Math.max(0,1-Math.abs((m-.10-i*.045)/.34-.5)*2):0;
+      const show=s>RUN+CALM?SM(q.x-gx,-1.2,.2):1; o.m.visible=o.sh.visible=show>.01; u.show.value=show; tails.material.uniforms.show.value=1;
       o.m.quaternion.setFromRotationMatrix(B.makeBasis(o.X,o.Y,o.Z)); o.m.scale.setScalar(H); o.m.updateMatrix(); o.m.updateMatrixWorld(true);
       // eyes and shoulders go into the next turn before the board does; at rest he looks at the point they share
       let look=Math.asin(T.MathUtils.clamp(-(q.hx*lead.hz-q.hz*lead.hx),-1,1))*1.15*(1-rest); if(rest>0){ const dx=a.x-q.x, dz=a.z-q.z; look+=rest*T.MathUtils.clamp(-Math.atan2(q.hx*dz-q.hz*dx,q.hx*dx+q.hz*dz)+.55*o.side,-1.2,1.2); }
-      const lift=who.open+.55*Math.min(1,Math.abs(q.lean))+q.air*.55, wob=who.shy?Math.sin(s*7.3)*.22*(1-rest)+Math.sin(s*11.1)*.10*(1-rest):0, drag=who.drag?Math.min(1,Math.max(0,q.lean*o.side)*1.7):0;
+      const lift=who.open+.55*Math.min(1,Math.abs(q.lean))+q.air*.55, wob=i===1?.55*Math.exp(-Math.max(0,s-HOPS[1])*2.2)*SM(s,HOPS[0],HOPS[1])*Math.sin((s-HOPS[1])*11):who.shy?Math.sin(s*7.3)*.22*(1-rest)+Math.sin(s*11.1)*.10*(1-rest):0, drag=who.drag?Math.min(1,Math.max(0,q.lean*o.side)*1.7):0;
       let L=[lift+wob+Math.sin(s*3.1+i)*.06,lift-wob-drag*1.9+Math.cos(s*2.7+i)*.06,.25*q.lean,-.25*q.lean], low=o.low, nod=.10*(1-rest)+.05*Math.sin(s*2.2+i), hop=0;
       if(done>0){ const beat_=Math.max(0,Math.sin(idle*2.4)), n=x=>x*done; // the calm at the end, each in his own way
         if(i===0){ hop=.10*Math.abs(Math.sin(idle*5.2))*done*(Math.sin(idle*1.3)>0?1:0); low+=n(.25*Math.abs(Math.cos(idle*5.2))*(Math.sin(idle*1.3)>0?1:0)); }
         if(i===1){ L[0]+=n(1.25+.35*Math.sin(idle*8)*beat_); } if(i===2){ L[0]+=n(-.95); L[1]+=n(-.95); } if(i===3){ L[0]+=n(1.1*beat_); L[1]+=n(1.1*beat_); low+=n(.35*(1-beat_)*Math.abs(Math.sin(idle*2.4))); }
         if(i===4){ low+=n(.55+.12*Math.sin(idle*4.4)); L[0]+=n(-1.5); L[1]+=n(-1.5); nod+=n(.30); } if(i===5){ nod+=n(.16*Math.sin(idle*1.1)); L[0]+=n(-.45); L[2]+=n(1.0); } }
+      if(cheer>0){ const e=Math.sin(Math.PI*Math.min(1,cheer)*.5); hop=Math.max(hop,.42*e); L[0]+=1.0*e; L[1]+=1.0*e; low=Math.max(0,low-.25*e); } // the light passes and each of them jumps, one after another
       if(hop) { o.m.position.y+=hop*H*.4; o.m.updateMatrix(); o.m.updateMatrixWorld(true); }
       u.pose.value.set(o.edge,low,look*.45,look); u.up.value.copy(o.up); u.arms.value.fromArray(L); u.nod.value=nod; u.foot.value.set(q.x,q.y+.03,q.z); up3(q.x,q.z,.6,u.flat_.value);
       u.tip.value.set(o.tip.dot(o.X),o.tip.y*.6,o.tip.dot(o.Z));
       // the scarf's tail: a band around the chain, turned a little along its length
       for(let n=0;n<SEG;n++){ const p=o.L[n].p, e=o.L[Math.min(SEG-1,n+1)].p, d=o.L[Math.max(0,n-1)].p, at=(i*SEG+n)*6, half=.058*H*(n?1:.7)*show; v.subVectors(e,d).normalize(); W.copy(o.Y).addScaledVector(v,-o.Y.dot(v)); if(W.lengthSq()<.02) W.copy(o.Z); W.normalize().applyAxisAngle(v,.5*Math.sin(s*4+n*.5+i)); c2.crossVectors(v,W); for(const m of [0,1]){ const y=m?half:-half; sp[at+m*3]=p.x+W.x*y; sp[at+m*3+1]=p.y+W.y*y; sp[at+m*3+2]=p.z+W.z*y; sn[at+m*3]=c2.x; sn[at+m*3+1]=c2.y; sn[at+m*3+2]=c2.z; } }
-      const n=rides[i].findLastIndex(o=>o.t1<=s), age=n<0?9:s-rides[i][n].t1; env.rep.value[i]=age; if(age<2) env.seg.value[i].set(reports[i][n].x,reports[i][n].z,a.x,a.z);
-      const fl=rides[i][rides[i].length-1].b; kick.value[i]=Math.exp(-((q.x-fl[0]-1.1)**2+(q.z-fl[1]+.8)**2)/5)*Math.min(1,q.v/1.8); });
+      const n=rides[i].findLastIndex(o=>o.t1<=s), age=n<0?9:s-rides[i][n].t1; env.rep.value[i]=s>MET+.9?9:age; if(n>=0){ const o=rides[i][n], big=SM(Math.hypot(o.b[0]-o.a[0],o.b[1]-o.a[1]),1.2,7); env.bri.value[i]=big*(newest===i?1:.22)*(1-SM(s,MET,MET+.8))*(world.small?0:1); } if(age<2) env.seg.value[i].set(reports[i][n].x,reports[i][n].z,a.x,a.z);
+      const fl=rides[i][rides[i].length-1].b; kick.value[i]=Math.exp(-((q.x-fl[0]-1.1)**2+(q.z-fl[1]+.8)**2)/5)*Math.min(1,q.v/1.8)+(met?1.5*Math.exp(-Math.max(0,m-i*.05)*3.2)*Math.min(1,m*12):0); });
+    if(world.small) follow(s,since!==9);
     cloth.attributes.position.needsUpdate=cloth.attributes.normal.needsUpdate=true;
     // what the glasses see: the point comes down the slope behind the viewer's shoulder
     const down=1-Math.min(1,(-a.z-34)/66); mine.see.value.set(-.005+a.x*.0012,.006-.013*down,(.55+.45*hit)*alive,down*down*(.35+.65*hit)*alive);
-    barU.off.value=Math.min(s,RUN)*PX; barU.show.value=start*(1-SM(s,RUN+CALM+.2,LOOP-.5)); edge.material.opacity=barU.show.value; };
-  return {g,tick,lite:v=>{ env.plain.value=v?1:0; },smooth:true,pose:12.5/PACE,fit:.75,bg:0xF7A58E,cam:[[0,2.35,4.4],[0,2.22,0],42],phone:[[0,2.35,3.6],[0,2.30,0],80],pre:[[.1,2.15,3.4],[.1,2.26,0],38]};
+    barU.off.value=Math.min(s,RUN)*PX; barU.show.value=world.small?0:start*(1-SM(s,RUN+CALM+.2,LOOP-.5)); bars.visible=edge.visible=barU.show.value>.002; edge.material.opacity=barU.show.value; };
+  Object.assign(world,{g,tick,lite:v=>{ env.plain.value=v?1:0; },smooth:true,pose:12.5/PACE,fit:.75,bg:0xF7A58E,cam:[[0,2.35,4.4],[0,2.22,0],42],phone:[[0,2.35,4.9],[0,2.02,0],70],pre:[[.1,2.15,3.4],[.1,2.26,0],38]}); return world;
 }
 
 export const TEX=['peaks','me-engineer','me-engineer-z','me-researcher','me-researcher-z',...FIRST];
