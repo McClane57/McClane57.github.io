@@ -50,7 +50,7 @@ function engineer(t){
 // The mountain is the function six workers minimise together, and the riders are the workers (async.js is the real run).
 // Every rider goes to his own hollow at his own pace; each arrival moves the shared pink point at once, and that one goes down to the common minimum.
 // A report travels as a light under the snow, from the rider to the point; the point glows up from inside, and its new place goes back to him the same way.
-const RUN=19.6, CALM=4.6, GUST=2.4, LOOP=RUN+CALM+GUST, PACE=.84, FPS=60, G=9.8, RIDERS=[0xFFC21A,0x1E8FE6,0x8A3DF0,0xFF6A13,0x0FAE97,0xC8102E];
+const RUN=19.6, CALM=4.6, GUST=2.15, LOOP=RUN+CALM+GUST, PACE=.84, FPS=60, G=9.8, RIDERS=[0xFFC21A,0x1E8FE6,0x8A3DF0,0xFF6A13,0x0FAE97,0xC8102E];
 // Who they are. turn: metres per pair of turns, wide: how far they swing, low: how deep they sit, open: how wide the arms go, hop: seconds of air, spin: turns in the air
 const CREW=[{turn:7.4,wide:.95,low:.62,open:.15,hop:.40,look:{long:.82,belly:1.06,lens:0x2EC5E6}},              // in a hurry: short steps, small quick hops
   {turn:9.5,wide:1.05,low:.42,open:.55,hop:.62,spin:1,look:{left:true,braid:true}},                                // the show-off: spins
@@ -65,11 +65,11 @@ const up3=(x,z,e,out)=>out.set(ground(x-e,z)-ground(x+e,z),2*e,ground(x,z-e)-gro
 function noise(){ const N=64, Q=4, S=N*Q, d=new Uint8Array(S*S*4), h=k=>Float32Array.from({length:N*N},(_,i)=>{ const v=Math.sin(i*127.1+k*311.7+(i>>6)*74.7)*43758.5453; return v-Math.floor(v); }), A=h(1), B=h(2);
   const at=(H,x,y)=>{ const i=Math.floor(x), j=Math.floor(y), u=x-i, v=y-j, s=u*u*(3-2*u), t=v*v*(3-2*v), g=(a,b)=>H[(b&63)*N+(a&63)], a=g(i,j), b=g(i+1,j), c=g(i,j+1), e=g(i+1,j+1), p=a+(b-a)*s, q=c+(e-c)*s; return [p+(q-p)*t,((b-a)*(1-t)+(e-c)*t)*6*u*(1-u),(q-p)*6*v*(1-v)]; };
   for(let y=0;y<S;y++) for(let x=0;x<S;x++){ const [v,a,b]=at(A,(x+.5)/Q,(y+.5)/Q), k=(y*S+x)*4; d[k]=v*255; d[k+1]=(a/3+.5)*255; d[k+2]=(b/3+.5)*255; d[k+3]=at(B,(x+.5)/Q,(y+.5)/Q)[0]*255; }
-  const t=new T.DataTexture(d,S,S); t.wrapS=t.wrapT=T.RepeatWrapping; t.magFilter=T.LinearFilter; t.minFilter=T.LinearMipmapLinearFilter; t.generateMipmaps=true; t.anisotropy=4; t.needsUpdate=true; return t; }
+  const t=new T.DataTexture(d,S,S); t.wrapS=t.wrapT=T.RepeatWrapping; t.magFilter=T.LinearFilter; t.minFilter=T.LinearMipmapLinearFilter; t.generateMipmaps=true; t.anisotropy=2; t.needsUpdate=true; return t; }
 // The light of the evening: a low sun from the right, clouds that pass, and the shadow of the peaks behind us that climbs the slope. sunlit is 0 in the shade
 const LIGHT=`const vec3 SUN=vec3(.8457,.4440,.2960);uniform sampler2D nz;uniform float T,eve;
   vec4 tn(vec2 p){return texture2D(nz,p/64.);}
-  float dusk(vec2 q){float r=4.6*abs(sin(q.x*.13+1.1))+2.4*abs(sin(q.x*.31+.5))+.9*abs(sin(q.x*.83));return smoothstep(-2.2,2.2,q.y+9.+46.*eve+r);}
+  float dusk(vec2 q){float r=4.6*abs(sin(q.x*.13+1.1))+2.4*abs(sin(q.x*.31+.5))+.9*abs(sin(q.x*.83));return smoothstep(-2.2,2.2,q.y+9.+58.*eve+r);}
   float cloud(vec2 q){return smoothstep(.46,.76,tn(q*vec2(.045,.060)-vec2(T*.115,T*.012)).r*.72+tn(q*.13-vec2(T*.33,0.)).a*.28);}
   float sunlit(vec2 q){return (1.-.62*cloud(q))*(1.-.88*dusk(q));}
   vec3 haze(float a){return mix(vec3(.86,.36,.56),vec3(1.,.56,.32),smoothstep(-.45,.45,a));}
@@ -80,21 +80,21 @@ const SNOW=`uniform float gust,rep[6];uniform vec4 pt,seg[6];uniform vec3 col[6]
   float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
   float wisps(vec2 q){ float g=smoothstep(.40,.75,tn(q*vec2(.035,.05)-vec2(T*.21,0.)).a+.35*(gust-1.)); return smoothstep(.50,.92,tn(vec2(q.x*.42-T*2.9,q.y*1.9+sin(q.x*.5-T*1.3)*.35)).r*.62+tn(vec2(q.x*.95-T*7.,q.y*4.3)).a*.38)*g; }
   vec3 snow(vec3 w,vec3 n,float open,float lines){ vec2 q=w.xz; float d=length(w-cameraPosition);
-    vec2 s=(tn(q*vec2(.16,.10)).gb-.5)*vec2(.72,.45)+(tn(q*vec2(.9,.6)+7.).gb-.5)*vec2(.54,.36)+(tn(q*4.1+3.).gb-.5)*.62+(tn(q*13.).gb-.5)*.47;
-    s+=(tn(vec2(q.x*.55+q.y*.2,q.y*2.6-q.x*.3)+tn(q*.4).a*1.6).gb-.5)*vec2(.22,.95)*smoothstep(.35,.7,tn(q*.12+9.).a); // ridges left by the wind
+    vec4 A=tn(q*vec2(.16,.10)), B=tn(q*vec2(.9,.6)+7.), C=tn(q*4.1+3.); vec2 s=(A.gb-.5)*vec2(.72,.45)+(B.gb-.5)*vec2(.54,.36)+(C.gb-.5)*.62+(tn(q*13.).gb-.5)*.47;
+    s+=(tn(vec2(q.x*.55+q.y*.2,q.y*2.6-q.x*.3)+B.a*1.3).gb-.5)*vec2(.22,.95)*smoothstep(.35,.7,A.a); // ridges left by the wind
     vec3 N=normalize(n-vec3(s.x,0.,s.y)*.40); float day=sunlit(q)*open, dk=dusk(q), sun=clamp(dot(N,SUN),0.,1.), lit=smoothstep(.16,.80,sun);
     vec3 c=mix(mix(vec3(.62,.33,.57),vec3(.52,.31,.63),dk)*(.90+.20*lit),mix(vec3(.66,.36,.57),vec3(1.,.81,.66),lit),day); c+=vec3(.17,.12,.07)*smoothstep(.72,.98,sun)*day;
     float l=w.y/1.5, g=fwidth(l), wi=wisps(q)*(1.-smoothstep(60.,110.,d)); c=mix(c,vec3(.62,.07,.26),(1.-smoothstep(g*.6,g*1.5,abs(fract(l+.5)-.5)))*.42*lines*(1.-.8*wi)*smoothstep(-2.5,-7.,w.z)*smoothstep(-112.,-88.,w.z)*(1.-smoothstep(.25,.6,g)));
     // under the snow: the shared point, the ring that leaves it with every report, and the reports themselves
-    float grain=.72+.56*tn(q*3.1).r, a=length(q-pt.xz), k=pt.w*(.60*exp(-a*a*.10)+.75*exp(-a*1.5));
+    float grain=.72+.56*C.r, a=length(q-pt.xz), k=pt.w*(.60*exp(-a*a*.10)+.75*exp(-a*1.5));
     vec3 add=vec3(0.);
-    for(int i=0;i<6;i++){ float t=rep[i]; if(t>2.) continue; float back=t-.20; vec2 A=seg[i].xy, B=seg[i].zw, ab=B-A; float L=length(ab)+.001, u=clamp(dot(q-A,ab)/(L*L),0.,1.), e=length(q-A-ab*u), wd=.16+.006*d;
+    for(int i=0;i<6;i++){ float t=rep[i]; if(t>1.2) continue; float back=t-.20, end=1.-smoothstep(.9,1.2,t); vec2 o=seg[i].xy, ab=seg[i].zw-o; float L=length(ab)+.001, u=clamp(dot(q-o,ab)/(L*L),0.,1.), e=length(q-o-ab*u), wd=.16+.006*d;
       float out_=t/.20, go=smoothstep(u-.02,u+.10,out_)*exp(-max(0.,out_-u)*.9), ho=smoothstep(-.02,.12,back/.20-(1.-u))*exp(-max(0.,back/.20-(1.-u))*.8);
-      float line=exp(-e*e/(wd*wd))+.35*exp(-e*e/(wd*wd*9.)); add+=col[i]*line*go*1.5+vec3(1.,.09,.34)*line*ho*1.1;
-      if(back>0.){ float R=.6+back*6.5, z=(a-R)/(.30+back*.5); k+=exp(-z*z)*exp(-back*2.6)*.42*pt.w; } }
+      float line=exp(-e*e/(wd*wd))+.35*exp(-e*e/(wd*wd*9.)); add+=col[i]*line*go*1.5+vec3(1.,.09,.34)*line*ho*1.1*end;
+      if(back>0.){ float R=.6+back*6.5, z=(a-R)/(.30+back*.5); k+=exp(-z*z)*exp(-back*2.6)*.42*pt.w*end; } }
     k=min(1.,k*grain); c=mix(c,vec3(1.,.13,.40)*(.80+.35*lit),k*.86); c+=vec3(1.,.55,.52)*k*k*.35; float m=min(1.,max(add.r,max(add.g,add.b))); c=mix(c,add*grain,m*.85)+add*.12;
     // powder: every grain is a small mirror, and it answers one angle only
-    float px=exp2(ceil(log2(max(d*.0052,.012)))); vec3 V=normalize(cameraPosition-w); for(int i=0;i<2;i++){ vec2 id=floor(q/px)+float(i)*37., f=fract(q/px)-.5; float r=hs(id), r2=hs(id+19.7); float on=smoothstep(.965,1.,sin(r*6.283+dot(V.xz,vec2(31.,17.))*(1.+r2)+T*(.35+.5*r2))); c+=vec3(1.,.90,.78)*on*(1.-smoothstep(.10,.34,length(f-.3*(vec2(r2,r)-.5))))*(.07+.85*day*lit)*(1.-smoothstep(26.,80.,d))*.8; px*=2.; }
+    float px=exp2(ceil(log2(max(d*.0030,.008)))); vec3 V=normalize(cameraPosition-w); if(d<80.) for(int i=0;i<2;i++){ vec2 id=floor(q/px)+float(i)*37., f=fract(q/px)-.5; float r=hs(id), r2=hs(id+19.7); float on=smoothstep(.970,1.,sin(r*6.283+dot(V.xz,vec2(31.,17.))*(1.+r2)+T*(.35+.5*r2))); c+=vec3(1.,.90,.78)*on*(1.-smoothstep(.10,.34,length(f-.3*(vec2(r2,r)-.5))))*(.07+.85*day*lit)*(1.-smoothstep(26.,80.,d))*.8; px*=2.; }
     c=mix(c,mix(vec3(.80,.60,.80),vec3(1.,.93,.86),day),wi*.55);
     return far_(c,w); }
 `;
@@ -124,7 +124,7 @@ function researcher(t){
     step.forEach((p,k)=>{ const a=step[Math.max(0,k-1)], b=step[Math.min(K-1,k+1)], dx=(b[0]-a[0])*FPS/2, dz=(b[1]-a[1])*FPS/2, v=Math.hypot(dx,dz); way+=v/FPS/who.turn; const m=Math.min(1.35,v*.26)*who.wide*Math.sin(2*Math.PI*way), e=v>.05?1/v:0; pts.push({x:p[0]-dz*e*m,z:p[1]+dx*e*m,t:k/FPS}); });
     const at=k=>pts[Math.min(K-1,Math.max(0,k))], H=6, acc=pts.map((q,k)=>[0,1].map(c=>{ const n=c?'z':'x'; return (at(k+H)[n]-2*q[n]+at(k-H)[n])*(FPS/H)**2; }));
     pts.forEach((q,k)=>{ const a=at(k-1), b=at(k+1), dx=b.x-a.x, dz=b.z-a.z, v=Math.hypot(dx,dz)*FPS/2, g=Math.min(1,v/1.2)*.20; if(v>.05){ hx+=(dx/(v/FPS*2)-hx)*g; hz+=(dz/(v/FPS*2)-hz)*g; const n=Math.hypot(hx,hz)||1; hx/=n; hz/=n; }
-      let ax=0, az=0; for(let j=-4;j<=4;j++){ const e=acc[Math.min(K-1,Math.max(0,k+j))]; ax+=e[0]/9; az+=e[1]/9; } const f=Math.min(1,12/(Math.hypot(ax,az)||1)); // what he feels in the turn, in metres per second squared
+      let ax=0, az=0; for(let j=-4;j<=4;j++){ const e=acc[Math.min(K-1,Math.max(0,k+j))]; ax+=e[0]/9; az+=e[1]/9; } const f=Math.min(1,(who.shy?6:4+5.2*SM(k/FPS,.3,2.4))/(Math.hypot(ax,az)||1)); // what he feels in the turn, in metres per second squared
       Object.assign(q,{v,hx,hz,ax:ax*f,az:az*f,y:ground(q.x,q.z),air:0,low:0,spin:0}); q.lean=Math.atan2(q.az*q.hx-q.ax*q.hz,G); });
     // small jumps between two turns: he sits down, pushes off, is a stone in the air, and takes the landing with his knees
     if(who.hop) for(let k=Math.round((2.2+i*.6)*FPS), left=who.spin?1:3; k<K-3*FPS&&left;k++){ const q=pts[k], n=Math.round(who.hop*FPS); if(Math.abs(q.lean)>.12||q.v<2.6||pts[k+n].v<2) continue;
@@ -134,37 +134,37 @@ function researcher(t){
   // A track is cut into the snow: a floor in his colour, a steep wall on the side of the edge, and a lip of thrown snow on the other. It is lit like the snow around it.
   const mesh=(geo,mat,order)=>{ const m=new T.Mesh(geo,mat); m.frustumCulled=false; m.renderOrder=order; g.add(m); return m; };
   function track(pts,half,color,tint,ball){ const P=[], A=[], D=[], N=[], I=[], keep=pts.filter((q,i,a)=>i%2===0); let o=null, along=0; const l=keep.filter(q=>{ if(o&&Math.hypot(q.x-o.x,q.z-o.z)<.10) return false; o=q; return true; });
-    l.forEach((q,i)=>{ const f=l[Math.max(0,i-1)], e=l[Math.min(l.length-1,i+1)], dx=e.x-f.x, dz=e.z-f.z, m=Math.hypot(dx,dz)||1, W=half*(ball?far(q):tall(q)); along+=Math.hypot(q.x-f.x,q.z-f.z); up3(q.x,q.z,.2,v); for(const s of [-1,1]){ const x=q.x-dz/m*s*W, z=q.z+dx/m*s*W; P.push(x,ground(x,z)+.10,z); A.push(q.t,s,q.lean||0,q.air>.02?1:0); D.push(-dz/m,dx/m,along); N.push(v.x,v.y,v.z); } if(i) I.push(2*i-2,2*i-1,2*i,2*i,2*i-1,2*i+1); });
+    l.forEach((q,i)=>{ const f=l[Math.max(0,i-1)], e=l[Math.min(l.length-1,i+1)], dx=e.x-f.x, dz=e.z-f.z, m=Math.hypot(dx,dz)||1, W=half*(ball?far(q):tall(q)); along+=Math.hypot(q.x-f.x,q.z-f.z); up3(q.x,q.z,.2,v); for(const s of [-1,1]){ const x=q.x-dz/m*s*W, z=q.z+dx/m*s*W; P.push(x,ground(x,z)+.10,z); A.push(q.t,s,q.lean||0,Math.min(1,(q.air||0)*7)); D.push(-dz/m,dx/m,along); N.push(v.x,v.y,v.z); } if(i) I.push(2*i-2,2*i-1,2*i,2*i,2*i-1,2*i+1); });
     const F=(a,n)=>new T.Float32BufferAttribute(a,n), b=new T.BufferGeometry().setAttribute('position',F(P,3)).setAttribute('normal',F(N,3)).setAttribute('a',F(A,4)).setAttribute('b',F(D,3)); b.setIndex(I);
     mesh(b,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-8,uniforms:{...env,c:{value:new T.Color(color)}},vertexShader:'attribute vec4 a;attribute vec3 b;varying vec4 u;varying vec3 w,n,r;void main(){u=a;r=b;w=position;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader:frag(`${LIGHT}${SNOW}${WIPE}varying vec4 u;varying vec3 w,n,r;uniform float now;uniform vec3 c;
       const float GW=${ball?'.46':'.36'};
       float cut(float s,float l,float k){ float x=abs(s-l*.10), g=GW*(1.-.22*abs(l)), side=s>l*.10?1.:-1., e=(x-g*1.62)/.17; return ${ball?'-pow(max(0.,1.-x*x/(g*g*1.5)),.8)':'-(1.-smoothstep(g*.62,g*1.18,x))'}+exp(-e*e)*(.10+.80*max(0.,-side*l))*k; }
       void main(){ float age=now-u.x; if(age<0.) discard; float s=u.y, l=clamp(u.z*1.4,-1.,1.), fine=1.-smoothstep(.16,.62,fwidth(s)), x=abs(s-l*.10), g=GW*(1.-.22*abs(l));
-        float k=.55+.95*tn(vec2(r.z*2.6,s*3.+9.)).r, dh=(cut(s+.07,l,k)-cut(s-.07,l,k))/.14, fl=1.-smoothstep(g*.70,g*1.20,x), e=(x-g*1.62)/.26, body=max(fl,exp(-e*e)*(.25+.75*max(0.,-sign(s-l*.10)*l))*k*(1.-smoothstep(.78,1.,abs(s))));
+        float k=.25+1.5*tn(vec2(r.z*3.4,s*5.+9.)).r, dh=(cut(s+.07,l,k)-cut(s-.07,l,k))/.14, fl=1.-smoothstep(g*.70,g*1.20,x), e=(x-g*1.62)/.26, body=max(fl,exp(-e*e)*(.10+.85*max(0.,-sign(s-l*.10)*l))*k*(1.-smoothstep(.78,1.,abs(s))));
         vec3 N=normalize(n-vec3(r.x,0.,r.y)*dh*.62*fine), S=snow(w,N,1.-.35*fl*fine,0.); float day=sunlit(w.xz), old=smoothstep(0.,9.,age);
-        float side=dot(vec2(r.x,r.y),SUN.xz)>0.?1.:-1., wall=smoothstep(-.35,.55,side*(s-l*.10)/g); // the wall next to the sun throws its shadow on the floor
-        vec3 T_=c*mix(vec3(.60,.44,.74),vec3(1.16,1.05,.96),day*(1.-.95*wall*fine))*(.90+.22*tn(vec2(r.z*9.,s*2.)).r); S=mix(S,far_(T_,w),mix(1.-smoothstep(.40,.95,abs(s)),fl,fine)*mix(${tint[0].toFixed(2)},${tint[1].toFixed(2)},old));
+        float side=dot(vec2(r.x,r.y),SUN.xz)>0.?1.:-1., wall=smoothstep(.02,.22,side*(s-l*.10)/g), lee=smoothstep(.45,.95,-side*(s-l*.10)/g); // the wall next to the sun throws its shadow on the floor
+        vec3 T_=c*mix(vec3(.50,.36,.66),vec3(1.16,1.05,.96),day*(1.-wall*fine))*(.80+.42*tn(vec2(r.z*7.,s*9.)).r); T_=mix(T_,vec3(1.,.86,.76),lee*fine*(.20+.45*day)); S=mix(S,far_(T_,w),mix(1.-smoothstep(.40,.95,abs(s)),fl,fine)*mix(${tint[0].toFixed(2)},${tint[1].toFixed(2)},old));
         ${ball?'S+=vec3(1.,.20,.42)*fl*(.10+.9*exp(-age*1.6)*pt.w);':''}
         gl_FragColor=vec4(S,body*(1.-smoothstep(.02,.6,u.w))*kept(w.xz)*(1.-.25*old)); }`)}),1); }
-  lines.forEach((l,i)=>track(l,.31,RIDERS[i],[.92,.66]));
+  lines.forEach((l,i)=>track(l,.31,RIDERS[i],[.95,.80]));
   const common=soft(s=>(shared.findLast(q=>q.t<=s)||shared[0]).p,.28).map((p,k)=>({x:p[0],z:p[1],t:k/FPS,y:ground(...p)}));
   track(common.filter((q,i,a)=>!i||Math.hypot(q.x-a[i-1].x,q.z-a[i-1].z)>.004),0.86,C.pink,[.95,.88],true);
   // the shared point is a glass ball: it rolls in its groove and carries the colours of the six, since it is the mean of the six
   const roll=[new T.Quaternion()]; for(let k=1;k<K;k++){ const a=common[k-1], b=common[k], dx=b.x-a.x, dz=b.z-a.z, d=Math.hypot(dx,dz); roll.push(d<1e-6?roll[k-1]:new T.Quaternion().setFromAxisAngle(v.set(dz/d,0,-dx/d),d/(.7*far(b))).multiply(roll[k-1])); }
-  const beat=s=>Math.min(1.25,shared.reduce((m,q)=>{ const u=s-q.t; return q.i>=0&&u>0&&u<2.5?m+Math.min(1,u/.07)*Math.exp(-u*3.4):m; },0));
+  const beat=s=>Math.min(1.25,shared.reduce((m,q)=>{ const u=s-q.t; return q.i>=0&&u>0&&u<2.5?m+Math.min(1,u/.07)*Math.exp(-u*5.2):m; },0));
   const ballU={...env,show:U(1),power:U(0)}, ball=mesh(new T.SphereGeometry(1,40,28),new T.ShaderMaterial({transparent:true,uniforms:ballU,vertexShader:'varying vec3 o,w,n;void main(){o=position;n=normalize(mat3(modelMatrix)*normal);vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}',
     fragmentShader:frag(`${LIGHT}varying vec3 o,w,n;uniform vec3 col[6];uniform float show,power,rep[6];void main(){ vec3 N=normalize(n),V=normalize(cameraPosition-w); float f=max(0.,dot(N,V)), day=sunlit(w.xz);
       float a=(atan(o.z,o.x)/6.2832+.5)*6.+o.y*1.7+(tn(o.xy*3.+o.z*2.).r-.5)*1.3, id=mod(floor(a),6.), e=abs(fract(a)-.5), band=(1.-smoothstep(.07,.17,e))*(1.-smoothstep(.80,.98,abs(o.y))); vec3 q=vec3(0.); float hot=0.; for(int i=0;i<6;i++) if(abs(float(i)-id)<.5){ q=col[i]; hot=rep[i]<.2?0.:exp(-(rep[i]-.2)*2.6); }
       vec3 c=mix(vec3(.93,.05,.30),q*1.05+.03,band*(.55+.45*hot)); c*=.62+.55*(dot(N,SUN)*.5+.5)*(.5+.5*day); c+=q*hot*band*.7;
-      c=mix(c,vec3(1.,.93,.84),min(1.,smoothstep(.74,1.,f)*(.50+.34*power)+.10*power*f)); c+=vec3(1.,.62,.70)*pow(1.-f,2.6)*.85; c+=vec3(1.)*pow(max(0.,dot(reflect(-SUN,N),V)),60.)*(.4+.6*day); float sheen=smoothstep(.945,.975,dot(N,normalize(V+vec3(-.45,.62,.1)))); c=mix(min(c,vec3(1.)),vec3(1.,.97,.95),sheen*.6); gl_FragColor=vec4(c,show); }`)}),2);
+      c=mix(c,vec3(1.,.93,.84),min(1.,smoothstep(.80,1.,f)*(.34+.42*power)+.10*power*f)); c+=vec3(1.,.62,.70)*pow(1.-f,2.6)*.85; c+=vec3(1.)*pow(max(0.,dot(reflect(-SUN,N),V)),60.)*(.4+.6*day); float sheen=smoothstep(.945,.975,dot(N,normalize(V+vec3(-.62,.78,.1)))); c=mix(min(c,vec3(1.)),vec3(1.,.97,.95),sheen*.5); gl_FragColor=vec4(c,show); }`)}),2);
   const quadG=new T.PlaneGeometry(1,1,1,1); quadG.translate(0,.5,0);
   const beam=mesh(quadG,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...env,c:{value:pink},a:{value:1},ph:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:frag(`${LIGHT}varying vec2 u;uniform vec3 c;uniform float a,ph;void main(){float x=abs(u.x*2.-1.),e=(u.y-ph)/.16;gl_FragColor=vec4(mix(c,vec3(1.,.75,.78),.55*exp(-x*x*30.)),a*pow(1.-u.y,1.5)*(exp(-x*x*5.)*(1.-x))*(.62+.5*tn(vec2(u.x*3.,u.y*7.-T*.9)).r+.8*exp(-e*e)));}`)}),2);
 
   // riders with their long shadows, and the tail of each scarf
   const men=RIDERS.map((c,i)=>{ const who=CREW[i], left=!!who.look.left, geo=gnome(who.look), s=gnomeSkin(c,left,env,LIGHT,frag), m=mesh(geo,s.skin,3), sh=mesh(geo,s.shade,1.5); sh.matrixAutoUpdate=false; sh.matrix=m.matrix; sh.matrixWorldAutoUpdate=false; sh.matrixWorld=m.matrixWorld;
     return {m,sh,u:s.uniforms,who,side:left?-1:1,X:new T.Vector3(1,0,0),Y:new T.Vector3(0,1,0),Z:new T.Vector3(),up:new T.Vector3(),neck:new T.Vector3(),tip:new T.Vector3(),tv:new T.Vector3(),q:{},L:[]}; });
-  const SEG=10, sp=new Float32Array(M*SEG*2*3), sn=new Float32Array(M*SEG*2*3), sc=[], si=[]; RIDERS.forEach((c,i)=>{ const a=new T.Color(c), w=new T.Color(0xFFF3E2); for(let k=0;k<SEG;k++){ const q=k%3===2?a:w; sc.push(q.r,q.g,q.b,q.r,q.g,q.b); if(k){ const o=(i*SEG+k)*2; si.push(o-2,o-1,o,o,o-1,o+1); } } });
+  const SEG=10, sp=new Float32Array(M*SEG*2*3), sn=new Float32Array(M*SEG*2*3), sc=[], si=[]; RIDERS.forEach((c,i)=>{ const a=new T.Color(c), w=new T.Color(0xFFF3E2); for(let k=0;k<SEG;k++){ const q=k%4<2?a:w; sc.push(q.r,q.g,q.b,q.r,q.g,q.b); if(k){ const o=(i*SEG+k)*2; si.push(o-2,o-1,o,o,o-1,o+1); } } });
   const cloth=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(sp,3)).setAttribute('normal',new T.BufferAttribute(sn,3)).setAttribute('color',new T.Float32BufferAttribute(sc,3)); cloth.setIndex(si); const tails=mesh(cloth,clothSkin(env,LIGHT,frag),3);
   // where and how rider i stands at the time s
   const g0=new T.Vector3(0,1,0), W=new T.Vector3(), B=new T.Matrix4(), cx=new T.Vector3(), c2=new T.Vector3(), wind=()=>(3.6+1.3*Math.sin(env.T.value*.9)*Math.sin(env.T.value*.37+1))*env.gust.value;
@@ -173,7 +173,7 @@ function researcher(t){
     W.set(q.ax*(1-a),G,q.az*(1-a)).normalize(); o.up.set(W.dot(o.X),W.dot(o.Y),W.dot(o.Z)); o.edge=Math.atan2(o.up.z,o.up.y)*1.12*(1-a); const k=Math.min(1,Math.abs(q.lean)/.8), rest=1-SM(q.v,.3,1.6);
     o.low=T.MathUtils.clamp((o.who.low*(1-rest)+.12*rest)*(.55+.75*k)+q.low,0,1.25); o.pos=o.m.position.set(q.x,q.y+.04+q.air,q.z);
     // the neck, moved the way the shader moves it
-    const e=.115*T.MathUtils.clamp(o.edge*8,-1,1), h=.545+.07-.15*o.low, f=o.low*.55; W.set(Math.sin(.5)*f*.28,h-.02,Math.cos(.5)*o.side*(f*.28-o.low*.07)-e); cx.set(o.up.z,0,-o.up.x); c2.crossVectors(cx,W); W.addScaledVector(c2,1); c2.cross(cx).multiplyScalar(-1/(1+o.up.y)); W.add(c2); W.z+=e;
+    const e=.115*T.MathUtils.clamp(o.edge*8,-1,1), h=.545+.07-.15*o.low, f=o.low*.40; W.set(Math.sin(.5)*f*.28,h-.02,Math.cos(.5)*o.side*(f*.28-o.low*.07)-e); cx.set(o.up.z,0,-o.up.x); c2.crossVectors(cx,W); W.addScaledVector(c2,1); c2.cross(cx).multiplyScalar(-1/(1+o.up.y)); W.add(c2); W.z+=e;
     o.neck.copy(o.pos).addScaledVector(o.X,W.x*H).addScaledVector(o.Y,W.y*H).addScaledVector(o.Z,W.z*H); return o; }
   // cloth and hats: small bodies on springs, moved through time in small steps. After a jump in time the last second is played again, so any moment looks the same
   let simT=-99; const n0=new T.Vector3();
@@ -197,6 +197,8 @@ function researcher(t){
   // the gust that ends the story and covers the tracks
   const front=s=>-46+92*T.MathUtils.clamp((s-RUN-CALM)/(GUST-.5),0,1.2), when=x=>RUN+CALM+(x+46)/92*(GUST-.5);
   for(let n=0;n<430;n++){ const z=-5-92*Math.pow(dice(),1.25), x=dice(-1,1)*(4.5+.42*-z)-1, sz=(1.3+.05*-z)*dice(.7,1.5); spray([x-5,ground(x,z)+dice(.1,.9)*sz,z],[dice(9,17),dice(.2,1.4),dice(-.5,1.4)],when(x)-dice(.25,.6),dice(1.,1.7),sz,2+dice(0,.9)); }
+  lines.forEach((l,i)=>{ const q=l[K-1]; for(let n=0;n<16;n++) spray([q.x-4.5+dice(-1,1),q.y+dice(.1,1.9),q.z+dice(.2,1.6)],[dice(9,14),dice(0,1),dice(-.4,.4)],when(q.x)-dice(.30,.55),dice(.9,1.4),dice(2.2,3.6),2+dice(0,.9)); }); // it hides them before they go
+  for(let n=0;n<34;n++) spray([3+dice(-3.4,3.4),ground(3,-100)+dice(.2,2),-100+dice(-1,2.5)],[dice(-3,5),dice(.3,2),dice(0,6)],dice(-.35,.25),dice(1.1,1.9),dice(2.4,4.6),2+dice(0,.9)); // and they come out of the last of it
   const fa=(a,n)=>new T.Float32BufferAttribute(a,n), dustG=new T.BufferGeometry().setAttribute('position',fa(S.o,3)).setAttribute('v',fa(S.v,3)).setAttribute('b',fa(S.b,4)), high=U(900), dots={transparent:true,depthWrite:false};
   const sized=m=>{ m.onBeforeRender=R=>{ const r=R.getRenderTarget(); high.value=r?r.height:R.domElement.height; m.material.uniformsNeedUpdate=true; }; return m; }, points=(geo,mat,o)=>{ const m=sized(new T.Points(geo,mat)); m.frustumCulled=false; m.renderOrder=o; g.add(m); return m; };
   points(dustG,new T.ShaderMaterial({...dots,uniforms:{...env,high},vertexShader:`${LIGHT}attribute vec3 v;attribute vec4 b;uniform float now,high,gust;varying vec4 o;varying float day;
@@ -224,14 +226,14 @@ function researcher(t){
   // He: the drawing as it is, and over it the wind in his hair and jacket, the light of the evening, and what his glasses see
   const me=person(t['me-researcher'],t['me-researcher-z'],{height:1.50,neck:-.050}), gy=ground(.5,0); me.position.set(.86,gy-.02,0); g.add(shadow(1.05,.49,.38,.93,-.1,gy+.02),shadow(.33,.2,.4,.67,-.05,gy+.03),shadow(.33,.2,.4,.96,-.05,gy+.03),shadow(.24,.16,.5,1.19,-.02,gy+.03),me); // clear of the flags, so every rider is seen to the end
   const mine=me.material.uniforms={...me.material.uniforms,...env,see:U(new T.Vector4())}; me.renderOrder=5;
-  const CLOTH=`uniform float gust;vec2 blown(vec2 u){ float a=sin(T*2.1+u.y*30.)*.5+sin(T*5.3+u.x*24.+u.y*17.)*.32+sin(T*8.7-u.x*41.)*.18, g=gust, hair=smoothstep(.948,.992,u.y)*smoothstep(.26,.36,u.x);
-    float L=smoothstep(.565,.485,u.y)*smoothstep(.462,.474,u.y)*smoothstep(.02,.07,u.x)*smoothstep(.27,.17,u.x), R=smoothstep(.70,.50,u.y)*smoothstep(.462,.474,u.y)*smoothstep(.545,.60,u.x)*(1.-smoothstep(.655,.69,u.x)), hood=smoothstep(.835,.862,u.y)*smoothstep(.905,.885,u.y)*smoothstep(.17,.21,u.x)*smoothstep(.33,.27,u.x);
-    vec2 d=vec2(hair*(.010+.010*a+.0035*sin(u.x*170.+T*11.)),hair*(.0012*a-.0012)); d+=L*vec2(.010*a+.004,.0030*sin(T*6.1+u.x*30.))+R*vec2(.012*a+.006,.0035*sin(T*7.3+1.))+hood*vec2(.006*a,.003*sin(T*4.7)); return u-d*g; }`;
+  const CLOTH=`uniform float gust;vec2 blown(vec2 u){ float a=sin(T*2.1+u.y*30.)*.5+sin(T*5.3+u.x*24.+u.y*17.)*.32+sin(T*8.7-u.x*41.)*.18, g=min(gust,1.75), hair=smoothstep(.948,.992,u.y)*smoothstep(.26,.36,u.x);
+    float L=smoothstep(.565,.485,u.y)*smoothstep(.462,.474,u.y)*smoothstep(.02,.07,u.x)*smoothstep(.27,.17,u.x), R=smoothstep(.76,.52,u.y)*smoothstep(.455,.505,u.y)*smoothstep(.53,.62,u.x)*(1.-smoothstep(.655,.69,u.x)), hood=smoothstep(.835,.862,u.y)*smoothstep(.905,.885,u.y)*smoothstep(.17,.21,u.x)*smoothstep(.33,.27,u.x);
+    vec2 d=vec2(hair*(.010+.010*a+.0035*sin(u.x*170.+T*11.)),hair*(.0012*a-.0012)); d+=L*vec2(.010*a+.004,.0030*sin(T*6.1+u.x*30.))+R*vec2(.009*a+.006,.0025*sin(T*7.3+1.))+hood*vec2(.006*a,.003*sin(T*4.7)); return u-d*g; }`;
   me.material.vertexShader=LIVE+'varying vec2 u;varying vec3 w;uniform sampler2D zm;uniform float deep;void main(){u=uv;vec3 p=live(position);p.z+=texture2D(zm,uv).r*deep;w=(modelMatrix*vec4(p,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}';
   me.material.fragmentShader=frag(`${LIGHT}${CLOTH}varying vec2 u;varying vec3 w;uniform sampler2D map;uniform float gain;uniform vec4 pt,see;
     void main(){ vec2 q=blown(u); vec4 c=texture2D(map,q); if(c.a<.01) discard; float shade=1.-(1.-.62*cloud(vec2(.86,0.)))*(1.-.45*eve), coat=smoothstep(.10,.34,c.r-c.g)*smoothstep(.01,.06,c.b-c.g);
       float f=tn(vec2(q.x*9.-T*1.5*gust,q.y*15.+q.x*6.)).r*.65+tn(vec2(q.x*20.-T*3.1,q.y*30.)).a*.35; c.rgb*=1.+coat*(f-.5)*.55; // folds that run through the jacket
-      c.rgb*=mix(vec3(1.05,1.02,.98),vec3(.86,.82,.94),shade); float rim=c.a-texture2D(map,q+vec2(.016,.004)).a, cold=c.a-texture2D(map,q+vec2(-.018,.002)).a; c.rgb+=vec3(1.,.62,.36)*max(0.,rim)*.55*(1.-shade)+vec3(1.,.10,.34)*max(0.,cold)*see.w*.9;
+      c.rgb*=mix(vec3(1.05,1.02,.98),vec3(.86,.82,.94),shade); float rim=c.a-texture2D(map,q+vec2(.016,.004)).a, cold=c.a-texture2D(map,q+vec2(-.007,.001)).a; c.rgb+=vec3(1.,.62,.36)*max(0.,rim)*.55*(1.-shade)+vec3(1.,.10,.34)*max(0.,cold)*see.w*.35;
       vec2 a=(q-vec2(.449,.9315))*vec2(.4504,1.), b=(q-vec2(.532,.9285))*vec2(.4504,1.); float l=1.-smoothstep(.02,.10,max(c.r,max(c.g,c.b))), in_=l*max(1.-smoothstep(.0145,.0165,length(a*vec2(.95,1.15))),1.-smoothstep(.0135,.0155,length(b*vec2(1.05,1.15)))); // the glasses: sky, snow, and the pink point on its way down
       vec2 e=abs(a.x)<abs(b.x)?a:b; vec3 sky=mix(vec3(.55,.18,.34),vec3(1.,.50,.24),smoothstep(.002,.013,e.y)); c.rgb+=in_*(sky*(.07*smoothstep(-.003,.004,e.y)+.015)+vec3(1.,.12,.40)*see.z*1.6*exp(-dot(e-see.xy,e-see.xy)*180000.)+vec3(1.,.7,.6)*.16*exp(-pow((e.x*.8+e.y-.004+.010*sin(T*.21))*420.,2.)));
       gl_FragColor=vec4(c.rgb*gain,c.a); }`);
@@ -261,7 +263,7 @@ function researcher(t){
   const edge=mesh(new T.PlaneGeometry(.018,.87),new T.MeshBasicMaterial({color:0xFFF6EA,fog:false,transparent:true}),1); edge.position.set(2.45,5.14,-5.59);
 
   const a={}, b={}, Q=new T.Quaternion(), CK=['x','z','y'], ahead={}, reports=rides.map((l,i)=>l.map(o=>mid(lines[i],o.t1+.06,{},['x','z'])));
-  const tick=(time,since,clock)=>{ const s=Math.max(0,clock*PACE)%LOOP, blow=SM(s,RUN+CALM-.7,RUN+CALM+.5)*(1-SM(s,LOOP-.9,LOOP)), start=SM(s,0,.45); now.value=s; env.T.value=time%3600; env.eve.value=1-Math.exp(-Math.max(0,since)/42); env.gust.value=(.95+.35*Math.sin(time*.53)*Math.sin(time*.31+2)+.2*Math.sin(time*1.7))*(1+1.9*blow); const gx=wipe.value=s>RUN+CALM?front(s):-99;
+  const tick=(time,since,clock)=>{ const s=Math.max(0,clock*PACE)%LOOP, blow=SM(s,RUN+CALM-.7,RUN+CALM+.5)*(1-SM(s,LOOP-.9,LOOP)), start=SM(s,0,.45); now.value=s; env.T.value=time%3600; env.eve.value=1-Math.exp(-Math.max(0,since)/34); env.gust.value=(.95+.35*Math.sin(time*.53)*Math.sin(time*.31+2)+.2*Math.sin(time*1.7))*(1+1.9*blow); const gx=wipe.value=s>RUN+CALM?front(s):-99;
     mine.pose.value.set(.016*breath(time,4.2),.09*(breath(time,8)-.5),-.050,.04*(breath(time,9.7)-.5)+.012*blow);
     mid(common,s,a,CK); const k=far(a), hit=beat(s), alive=start*(s>RUN+CALM?SM(a.x-gx,-3,1):1), calm=.10*(1+Math.sin(time*1.5))*SM(s,RUN,RUN+1), r=.62*k*(1+.13*hit);
     ball.position.set(a.x,a.y+r*.80,a.z); const f=Math.min(K-1,s*FPS), fi_=Math.min(K-2,Math.floor(f)); ball.quaternion.copy(roll[fi_]).slerp(roll[fi_+1],f-fi_); ball.scale.setScalar(r); ballU.show.value=alive; ballU.power.value=hit+calm; ball.visible=alive>.01;
