@@ -2,13 +2,14 @@
 // API: const lens = await start(...); lens.open(k) flies in, lens.swap(k) changes world behind a veil, lens.close() flies back, lens.set(k|null) places at once.
 // The latest call wins: each one cancels whatever the previous one left unfinished. start() rejects if the scene cannot run.
 import * as T from 'three';
-import { makeWorlds, TEX, C } from './worlds.js';
+import { rooms, TEX, C } from './worlds.js';
 import { portrait, X0, WIDE, PX } from './portrait.js';
 /* global ART: a hash of the pictures, set by the build, so a browser never mixes old pictures with new code */
 
 const AREAS=['engineer','researcher','powerlifter'];
 const mixed=(a,b,u)=>a+(b-a)*u, V=(x,y,z)=>new T.Vector3(x,y,z), clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), sm=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
-const now=()=>performance.now()/1000;
+// the clock of the scene. It stands still while nothing can be seen (another tab, a stall, the picture scrolled away), so no story jumps ahead
+let seen=0, lost=0; const clock=r=>{ if(r-seen>.25) lost+=r-seen-.016; seen=Math.max(seen,r); return r-lost; }, now=()=>clock(performance.now()/1000);
 // one flight: from `a` with speed va to `b` with speed vb, no jerk at either end; a flight that is turned round keeps its speed for a moment
 const path=(a,va,b,vb,d,u)=>{ const u3=u*u*u,u4=u3*u,u5=u4*u; return a+va*d*(u-6*u3+8*u4-3*u5)+(b-a)*(10*u3-15*u4+6*u5)+vb*d*(-4*u3+7*u4-3*u5); };
 const bez=(a,b,c,d,t)=>{ const u=1-t; return a.clone().multiplyScalar(u*u*u).addScaledVector(b,3*u*u*t).addScaledVector(c,3*u*t*t).addScaledVector(d,t*t*t); };
@@ -19,6 +20,9 @@ const ONE=V(1,1,1), DIST=2.0, CUT=.60; // how far behind the destination camera 
 const px=(x,y)=>[(590+x/5-571)/256,(256-(140+y/5))/256];
 const LENS=[[[340,270],[420,253],[500,261],[566,288],[586,314],[560,365],[510,430],[455,472],[390,488],[325,478],[303,440],[306,360],[320,295]],[[650,326],[662,290],[700,256],[760,238],[810,240],[818,262],[795,330],[760,395],[715,442],[674,458],[656,420],[645,370]]];
 
+// Quality is one thing for the whole site: how many pixels at most, and what happens when the frames come late: step by step fewer pixels, from the second step on plainer shading in every room
+const DENSE=1.75, PIXELS=7e6, STEPS=[1,.82,.66,.52], PLAIN=2;
+const FREE={wide:.48,tall:.60}; // the part of the canvas a story leaves free (on a phone with a little more, for a page that bounces); the rest is not drawn
 const FRAME=900/620; // the shape of the small picture of a world
 // Between two stories bands in the page's colours run across the screen, like the ones between the scenes of the gym: [lead in %, colour]
 const BANDS=[[0,'#FFC46B'],[24,'#FFF3E6'],[7,'#FF7A33'],[13,'#F0357F'],[26,'#C42848'],[4,'#FF5C4D'],[20,'#FFC46B'],[10,'#FFF3E6'],[29,'#F0357F'],[16,'#FF7A33']], STEP=100/BANDS.length;
@@ -30,7 +34,7 @@ export async function start(o){
   try { return await build(R,job,o); }
   catch(err){ job.kill?.(); if(!R.getContext().isContextLost()) R.forceContextLoss(); throw err; } // whatever failed, release the GPU and the listeners
 }
-async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost}){
+async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost,first}){
   const ac=new AbortController(), on=(el,type,f)=>el.addEventListener(type,f,{signal:ac.signal});
   let dead=false, live=false, gen=0, settle=()=>{};
   const unveil=()=>veil.getAnimations().forEach(a=>a.cancel());
@@ -38,17 +42,18 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost}){
   on(canvas,'webglcontextlost',()=>{ kill(); if(live) onLost(); });
   const load=async n=>{ const x=await new T.TextureLoader().loadAsync(base+n+'.webp'+(n==='portrait'?'':'?v='+ART)); if(!/-[mz]$/.test(n)) x.colorSpace=T.SRGBColorSpace; x.anisotropy=8; return x; };
   const [tex,mask,relief,...pics]=await Promise.all(['portrait','portrait-m','portrait-z',...TEX].map(load));
-  if(dead) throw new Error('WebGL context lost while loading');
+  const go_on=async()=>{ await new Promise(r=>setTimeout(r,0)); if(dead) throw new Error('WebGL context lost while loading'); }; await go_on(); // the work before the first frame is cut into pieces: the page stays quick meanwhile
   const photos=Object.fromEntries(TEX.map((n,i)=>[n,pics[i]]));
   let W=1,H=1,ratio=1; const phone=()=>W<=860;
   const cam=new T.PerspectiveCamera(35,1,.01,500), pcam=new T.PerspectiveCamera(35,1,.01,500), size=new T.Vector2();
   const S2=new T.Scene(); S2.background=new T.Color(C.paper); S2.fog=new T.Fog(C.paper,8,30);
   const rt=(w,h,samples=4)=>{const r=new T.WebGLRenderTarget(w,h,{samples});r.texture.colorSpace=T.SRGBColorSpace;return r;}, PRE=rt(900,620), RT=rt(4,4,2), ROOM=Object.fromEntries(AREAS.map(k=>{ const r=rt(4,4), x=r.texture; x.generateMipmaps=true; x.minFilter=T.LinearMipmapLinearFilter; return [k,r]; })); // PRE and RT belong to a flight, RT has its real size only then; ROOM: the three rooms as they are seen, tiny, from outside
-  const worlds=makeWorlds(photos); for(const k of AREAS) S2.add(worlds[k].g);
+  const worlds={}; for(const [k,make] of rooms(photos)){ worlds[k]=make(); S2.add(worlds[k].g); await go_on(); }
+  for(const x of [tex,mask,...pics]){ R.initTexture(x); await go_on(); }
 
   /* the portrait (portrait.js), and a portal surface in each lens */
   const shapes=LENS.map(l=>new T.SplineCurve([...l,l[0]].map(a=>new T.Vector2(...px(...a)))).getPoints(60)), me=portrait({tex,mask,relief:relief.image,shapes,paper:C.paper}), S1=me.S; me.bake(R);
-  // A and B are two rooms seen from outside, `mixv` changes one for the other strip by strip. `pre` is the room of the flight, framed and readable from afar; `thru` fades it into the view seen through the hole. Both are drawn at one place and size while they change (a, b and m below), so there is one figure and no seam.
+  // A and B are two rooms seen from outside, `mixv` changes one for the other strip by strip. `pre` is the room of the flight, framed and readable from afar; `thru` changes it, strip by strip too, for the view seen through the hole. Both are drawn at one place and size while they change (a, b and m below), so there is one figure and no seam.
   // r: the way out to the rim and how near it is. The rim bends what is behind it, colours apart; the side wall of the glass shows where one looks at it aslant
   const glass=me.glass.map(({geo,box:[x0,x1,y0,y1]},i)=>{ const w=x1-x0,h=y1-y0;
     const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,uniforms:{...me.u,A:{value:null},B:{value:null},mixv:{value:0},on:{value:0},gain:{value:0},side:{value:i?.42:0},shift:{value:new T.Vector2()},flown:{value:0},map:{value:RT.texture},pre:{value:PRE.texture},go:{value:0},bb:{value:new T.Vector4(x0-w*.02,y0-h*.02,w*1.04,h*1.04)},res:{value:new T.Vector2(1,1)},thru:{value:0},a:{value:new T.Vector4()},b:{value:new T.Vector4()},f:{value:new T.Vector4(1,1,1,1)}},
@@ -57,10 +62,10 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost}){
       float h(float n){return fract(sin(n*91.7+13.1)*4375.5);}
       vec3 seen(vec2 q){ vec2 d=q-b.xy, uv=clamp((q-bb.xy)/bb.zw+shift,.004,.996); float row=h(floor(p.y*52.)), e=smoothstep(0.,.35,mixv*1.35-row), g=smoothstep(0.,.35,go*1.35-row); vec3 c=vec3(0.);
         if(g<1.){ if(e<1.) c+=texture2D(A,uv).rgb*(1.-e); if(e>0.) c+=texture2D(B,uv).rgb*e; }
-        if(g>0.){ vec3 z=vec3(0.); if(thru<1.) z+=texture2D(pre,(a.xy+d*f.xy-bb.xy)/bb.zw+shift*(1.-thru)).rgb*(1.-thru); if(thru>0.) z+=texture2D(map,(gl_FragCoord.xy+(a.zw+d*f.zw-p)*b.zw)/res).rgb*thru; c=mix(c,z,g); } return c; }
+        if(g>0.){ float s=smoothstep(0.,.14,thru*1.14-row); vec3 z=vec3(0.); if(s<1.) z+=texture2D(pre,(a.xy+d*f.xy-bb.xy)/bb.zw+shift*(1.-thru)).rgb*(1.-s); if(s>0.) z+=texture2D(map,(gl_FragCoord.xy+(a.zw+d*f.zw-p)*b.zw)/res).rgb*s; c=mix(c,z,g); } return c; }
       void main(){ vec2 n=r.xy; float q=r.z; vec3 glass=texture2D(t,vec2((p.x-(${X0.toFixed(5)}))/${WIDE.toFixed(3)},p.y/2.+.5)).rgb, V=normalize(cameraPosition-w);
         vec2 lean=V.xy/max(.25,V.z); float wall=smoothstep(.985,1.015,q-dot(n,lean)*.17); vec2 bend=-n*bb.zw*(.055*pow(q,8.)+wall*.20);
-        vec3 room=vec3(seen(p+bend*.86).r,seen(p+bend).g,seen(p+bend*1.14).b);
+        float split=.14*(1.-wall*.85); vec3 room=vec3(seen(p+bend*(1.-split)).r,seen(p+bend).g,seen(p+bend*(1.+split)).b);
         vec3 dim=glass*.75+room*vec3(.66,.42,.50), awake=room*1.06+glass*.10, c=mix(glass,mix(dim,awake,on),gain);
         c*=1.-gain*.60*smoothstep(.74,1.,q)*clamp(n.y*.75+.42,0.,1.)*(1.-.5*flown); // the frame's shadow on the glass
         // what the glass mirrors: the low sun as a streak, a soft sky; the surface is a little domed
@@ -76,8 +81,8 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost}){
   const HOLE=V(...px(440,372),0);
 
   /* state */
-  let area=null, shown='engineer', over=null, foc=null, target=0, p=0, from=0, speed=0, v0=0, vEnd=0, t0=0, dur=1, wt0=now(), visits=0, land=null, dirty=4, lastMove=now(), resting=false, life=0, born=null, pace=1, lean=0, leanV=0, go=0, pointed=null, turn=0;
-  const eyes=[{cur:'engineer',next:null,k:0,on:0,till:7},{cur:'researcher',next:null,k:0,on:0,till:3.6}], clk={engineer:0,researcher:0,powerlifter:0}; let gymReady=false, idle=0;
+  let area=null, shown='engineer', over=null, foc=null, target=0, p=0, from=0, speed=0, v0=0, vEnd=0, t0=0, dur=1, wt0=now(), visits=0, land=null, landed=-9, dirty=4, lastMove=now(), resting=false, life=0, born=null, begun=null, pace=1, lean=0, leanV=0, go=0, pointed=null, turn=0;
+  const eyes=[{cur:'engineer',next:null,k:0,on:0,till:7},{cur:'researcher',next:null,k:0,on:0,till:3.6}], clk={engineer:0,researcher:11,powerlifter:0}; let gymReady=false, idle=0;
   const land_={in:0,inV:0,back:0,backV:0}; // what is left of the speed when the camera arrives, on a spring: in the room, and in front of the portrait
   const mouse={x:0,y:0,sx:0,sy:0};
   const wcam=k=>{ const c=phone()?worlds[k].phone:worlds[k].cam, pos=V(...c[0]), at=V(...c[1]), room=W*.47/H, need=worlds[k].fit;
@@ -88,12 +93,12 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost}){
   settle=()=>{ const l=land; land=null; l?.(); };
   const want=()=>over||foc; // the card under the pointer, else the one with visible keyboard focus
   const portal=()=>{ const k=p!==target?Math.min(1,Math.sqrt(2.1e6/(size.x*size.y))):0; RT.setSize(Math.max(4,Math.round(size.x*k)),Math.max(4,Math.round(size.y*k))); };
-  function finish(){ p=target; const v=speed; speed=0; if(!still){ if(p){ land_.inV+=v*DIST*.5/(1-CUT); } else { land_.backV-=v*9; me.wave(.75); me.nudge(-.10); } }
+  function finish(){ p=target; landed=now(); const v=speed; speed=0; if(!still){ if(p){ land_.inV+=v*DIST*.5/(1-CUT); } else { land_.backV-=v*9; me.wave(.75); me.nudge(-.10); } }
     if(!p&&area){ clk[area]=Math.max(0,now()-wt0); eyes.forEach((q,i)=>{ q.cur=area; q.next=null; q.k=0; q.till=idle+(i?1.4:5); }); shown=area; area=null; } portal(); dress(); settle(); }
-  function place(k){ area=k; if(k) shown=k; target=k?1:0; speed=0; go=k?1:0; land_.in=land_.inV=land_.back=land_.backV=0; wt0=now(); p=target; if(!p) area=null; portal(); dress(); settle(); }
+  function place(k){ area=k; if(k) shown=k; target=k?1:0; speed=0; go=k?1:0; land_.in=land_.inV=land_.back=land_.backV=0; wt0=landed=now(); p=target; if(!p) area=null; portal(); dress(); settle(); }
   function fly(to,d){ settle(); target=to; from=p; v0=to&&!p?.16:speed; vEnd=to?.34:-.42; t0=now(); dur=d; if(still||p===to){ finish(); return Promise.resolve(); } if(to) me.wave(-.55); portal(); wake(); return new Promise(r=>{land=r;}); }
   const api={
-    open(k){ gen++; unveil(); if(area!==k){ wt0=now(); go=0; } area=shown=k; dress(); return fly(1,visits++?1.45:2.0); },
+    async open(k){ const id=++gen; unveil(); if(!warm){ await Promise.race([warming,new Promise(r=>setTimeout(r,1200))]); if(id!==gen||dead) return; } if(area!==k){ wt0=now(); go=0; } area=shown=k; dress(); return fly(1,visits++?1.45:2.0); },
     close(){ gen++; unveil(); return area?fly(0,1.25):Promise.resolve(); },
     set(k){ gen++; unveil(); place(k); },
     async swap(k,mid){ const id=++gen; unveil(); if(still){ place(k); mid(); return; } veil.style.background=PAINT;
@@ -103,7 +108,7 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost}){
     still(v){ still=v; if(v){ mouse.x=mouse.y=mouse.sx=mouse.sy=0; me.rest(); life=0; lean=leanV=0; land_.in=land_.inV=land_.back=land_.backV=0; if(p!==target) place(target?area:null); } wake(); },
     rest(v){ if(resting&&!v) wake(); resting=v; }, // the picture is scrolled out of sight: draw nothing
     flying:()=>p!==target, skip(){ if(p!==target) t0=-99; },
-    state:()=>({area,shown,p,target,ratio,world:area||(want()===shown?shown:null),eyes:eyes.map(q=>q.next||q.cur),life,portal:[RT.width,RT.height]}), freeze(x){ p=target=from=x; go=1; wake(); }, // freeze: for screenshots of the flight
+    state:()=>({area,shown,p,target,ratio,q,warm,cover,world:area||(want()===shown?shown:null),eyes:eyes.map(q=>q.next||q.cur),life,portal:[RT.width,RT.height]}), freeze(x){ p=target=from=x; go=1; wake(); }, // freeze: for screenshots of the flight
   };
 
   /* camera: hub framing, then past his cheek and into the near lens, then the same camera inside the world */
@@ -141,18 +146,19 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost}){
       const on=area||hover||pointed===i?1:0; q.on+=(on-q.on)*(still?1:1-Math.exp(-dt*(on?9:4))); });
   }
 
-  let last=0, slow=0, n=0, count=0, heavy=1;
+  let last=0, slow=0, n=0, fine_=0, tries=0, count=0, q=0, cover=0;
+  const quality=v=>{ q=clamp(v,0,STEPS.length-1); AREAS.forEach(k=>worlds[k].lite(q>=PLAIN)); resize(); };
   function frame(ts){
     if(dead) return; requestAnimationFrame(frame);
     if(document.hidden||!canvas.clientWidth) return; // hidden on Research and CV
     if(canvas.clientWidth!==W||canvas.clientHeight!==H) resize();
-    const t=ts?ts/1000:now(), flying=p!==target; if(resting&&!flying||still&&dirty<=0) return; // ts: the display's own clock, so steps are even
+    const flying=p!==target; if(resting&&!flying||still&&dirty<=0) return; const t=ts?clock(ts/1000):now(); begun??=t; // ts: the display's own clock, so steps are even
     const hover=want(), quiet=!flying&&t-lastMove>2.5&&!me.busy();
     if(!area&&pace<=0&&quiet&&dirty<=0) return; // nobody has touched anything for a while: the scene has come to rest
     const calm=area?quiet&&t-wt0>4&&!worlds[area].smooth:quiet&&!hover; if(t-last<(calm?.030:.007)) return;
     const real=t-last, dt=Math.min(.05,real); last=t; dirty--; count++;
-    // drop resolution rather than frames on a slow GPU
-    if(!calm&&real<.12&&t-(born??t)>2){ slow+=real; if(++n===(flying?24:60)){ if(slow/n>(flying?.026:.022)){ heavy=2; if(ratio>.8){ ratio=Math.max(.75,ratio*.75); resize(); } } slow=n=0; } } else slow=n=0;
+    // drop resolution rather than frames on a slow GPU, on Home, in flight and in the rooms alike; ten good seconds earn one step back, twice at most
+    if(!calm&&real<.12&&t-begun>2){ slow+=real; if(++n===(flying?24:60)){ const mean=slow/n; slow=n=0; if(mean>(flying?.026:.022)){ fine_=0; if(q<STEPS.length-1) quality(q+1); } else if(q&&!flying&&mean<.0175&&++fine_>=10&&tries<2){ tries++; fine_=0; quality(q-1); } } } else slow=n=0;
     if(flying){ const u=dur?clamp((t-t0)/dur):1, was=p; p=path(from,v0,target,vEnd,dur,u); if(real>0) speed=(p-was)/real; if(u>=1){ speed=vEnd; finish(); } else if(target&&u>.84) settle(); } // the story comes in while the camera slows down
     pace=clamp(pace+(t-lastMove>60&&!area?-dt/3:dt*2)); const step=dt*pace; idle+=step;
     if(!still&&!area){ born??=t; const was=life; life=sm(.25,2.2,t-born); if(!was&&life) me.wave(.55); }
@@ -166,9 +172,9 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost}){
     const z=(e-CUT)/.05, lit=area&&!still&&flying?Math.exp(-z*z):0, rim=area&&!still&&inside?1-sm(0,.16,e-CUT):0; flash.material.uniforms.k.value=lit*.62; flash.material.uniforms.rim.value=inside?rim:1; flash.material.uniforms.asp.value=W/H;
     const shine=()=>{ if(lit<.004&&rim<.004) return; R.autoClear=false; R.render(S3,cam); R.autoClear=true; };
     me.M.near+=((still||!me.M.on?0:t-lastMove<1.6?1:.35)-me.M.near)*(1-Math.exp(-dt*2.6)); if(!inside) me.tick(step,{calm:1-sm(0,.25,e),flight:area?sm(.05,.9,e/CUT):0,life:still?0:life});
-    if(inside){ R.render(S2,cam); shine(); return; }
+    if(inside){ cover=flying?0:still?1:sm(.45,1.05,t-landed); if(cover){ const f=phone(); R.setScissor(0,0,f?W:W*mixed(1,FREE.wide,cover),H); if(f){ const h=H*mixed(1,FREE.tall,cover); R.setScissor(0,H-h,W,h); } } R.setScissorTest(cover>0); R.render(S2,cam); R.setScissorTest(false); shine(); return; }
     const all=[...new Set(eyes.flatMap(q=>[q.cur,q.next]))].filter(Boolean); let far=null, mark=null;
-    if(go<1){ all.forEach((k,i)=>{ if(!still) clk[k]+=step; if(still||dirty>0||flying||(count+i)%(Math.max(all.length,2)*heavy)===0) room(k,t); }); }
+    if(go<1){ all.forEach((k,i)=>{ if(!still) clk[k]+=step; if(still||dirty>0||flying||(count+i)%(Math.max(all.length,2)*(q?2:1))===0) room(k,t); }); }
     if(area){ only(k); air(w); if(go<1&&k!=='powerlifter') w.tick(still?6:t,still?9:wt-(w.arrive||0),still?w.pose:wt); peep(w,1-sm(.05,.3,e)); if(e<.52) into(PRE,pcam); mark=[0,.4].map(y=>V(...w.pre[1]).add(V(0,y,0))); far=mark.map(v=>v.clone().project(pcam)); } // the middle of the picture and a point above it: where both views show them
     const thru=area?sm(.35,.52,e):0; // from .52 on the framed picture is not seen, nor drawn
    
@@ -182,9 +188,9 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost}){
     const near=sm(.24,.56,e); me.u.smear.value.set((HOLE.x-X0)/WIDE,HOLE.y/2+.5,flying?Math.min(.16,Math.abs(speed)*near*.13):0);
     me.dust(size.y/2/Math.tan(cam.fov*Math.PI/360)); R.render(S1,cam); shine();
   }
-  function resize(){ W=canvas.clientWidth||innerWidth; H=canvas.clientHeight||innerHeight; R.setPixelRatio(ratio); R.setSize(W,H,false); R.getDrawingBufferSize(size); portal(); const u=(phone()?Math.min(W/1.22,H*.3447):H*.3984)*ratio, w=Math.round(clamp(u*.24*2.2,160,600)); for(const k of AREAS) ROOM[k].setSize(w,Math.round(w/FRAME)); // two pixels of a room for one of the glass
+  function resize(){ W=canvas.clientWidth||innerWidth; H=canvas.clientHeight||innerHeight; const best=Math.min(devicePixelRatio,DENSE,Math.sqrt(PIXELS/(W*H))); ratio=Math.max(Math.min(best,.75),best*STEPS[q]); R.setPixelRatio(ratio); R.setSize(W,H,false); R.getDrawingBufferSize(size); portal(); const u=(phone()?Math.min(W/1.22,H*.3447):H*.3984)*ratio, w=Math.round(clamp(u*.24*2.2,160,600)); for(const k of AREAS) ROOM[k].setSize(w,Math.round(w/FRAME)); // two pixels of a room for one of the glass
     glass.forEach(g=>g.uniforms.res.value.copy(size)); wake(); }
-  ratio=Math.min(devicePixelRatio,1.75); resize();
+  resize();
   // the pointer over the picture: where it is there, how fast it goes, and which lens lies under it
   const spot=e=>{ const h=Math.tan(35*Math.PI/360)*rest.z, r=canvas.getBoundingClientRect(); return new T.Vector2(rest.x+((e.clientX-r.left)/W*2-1)*h*W/H,rest.y-((e.clientY-r.top)/H*2-1)*h); };
   const hit=q=>{ const i=shapes.findIndex(s=>{ let c=false; for(let a=0,b=s.length-1;a<s.length;b=a++) if((s[a].y>q.y)!==(s[b].y>q.y)&&q.x<(s[b].x-s[a].x)*(q.y-s[a].y)/(s[b].y-s[a].y)+s[a].x) c=!c; return c; }); return i<0?null:i; }, shows=i=>eyes[i].next||eyes[i].cur;
@@ -196,9 +202,14 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost}){
   if(fine){ let was=null; on(window,'pointermove',e=>{ if(area||p!==target){ was=null; point(null); } else { const q=spot(e), M=me.M; point(e.target.closest?.('a')?null:hit(q)); if(was&&!still){ M.vx=clamp(M.vx+(q.x-was.x)*5,-1.4,1.4); M.vy=clamp(M.vy+(q.y-was.y)*-5,-1.4,1.4); } was=q; M.on=true; M.x=(q.x-X0)*PX; M.y=(1-q.y)*PX; }
       if(still) return; mouse.x=e.clientX/innerWidth*2-1;mouse.y=e.clientY/innerHeight*2-1;lastMove=now(); });
     on(document.documentElement,'pointerleave',()=>{ was=null; mouse.x=mouse.y=0; me.M.on=false; point(null); }); }
-  R.compile(S2,cam); dress(); frame(); live=true;
+  // The browser compiles beside the page, not in its way. First what the first picture needs, then the rest; a room drawn into a lens and a room on the screen are two programs
+  const ready=async(to,...s)=>{ R.setRenderTarget(to); const jobs=s.map(x=>R.compileAsync(x,cam)); R.setRenderTarget(null); await Promise.all(jobs); if(dead) throw new Error('WebGL context lost while compiling'); };
+  const face=()=>ready(null,S1,S3), lens=()=>ready(ROOM.engineer,S2), hall=()=>ready(null,S2); let warm=false;
+  if(first) await hall(); else { await face(); await lens(); }
+  const warming=(async()=>{ if(first){ await face(); await lens(); } else await hall(); warm=true; })().catch(()=>{});
+  dress(); frame(); live=true;
   // the frames of the gym story come after the scene is up; one picture per pause goes to the GPU, never during a flight
   const pause=()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r)), w=worlds.powerlifter;
-  (async()=>{ await pause(); const got={}; await Promise.all(w.later.map(async n=>{ got[n]=await load(n); })); for(const n in got){ do await pause(); while(p!==target&&!dead); if(dead) return; R.initTexture(got[n]); } w.arrived(got); gymReady=true; clk.powerlifter=0; R.compile(S2,cam); wake(); })().catch(err=>console.warn('The gym story is off:',err?.message||'a picture did not load'));
+  (async()=>{ await pause(); const got={}; await Promise.all(w.later.map(async n=>{ got[n]=await load(n); })); for(const n in got){ do await pause(); while(p!==target&&!dead); if(dead) return; R.initTexture(got[n]); } w.arrived(got); await lens(); await hall(); gymReady=true; clk.powerlifter=0; wake(); })().catch(err=>console.warn('The gym story is off:',err?.message||'a picture did not load'));
   return api;
 }

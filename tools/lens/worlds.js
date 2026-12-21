@@ -4,6 +4,7 @@ import { run, height, M } from './async.js';
 import { gnome, gnomeSkin, clothSkin, DARKER } from './gnome.js';
 import { city, worker, FLOOR, LOOP as ROUND, SKY, POSE } from './city.js';
 import { gym, FIRST } from './gym.js';
+import { KEY_ } from './light.js';
 export const C={cyan:0x2EA6E6,pink:0xF0357F,navy:0x14233B,paper:0xFFF3E6,card:0xFFFCF8,brass:0xC6902C,iron:0x15120D,ink:0x1B1712};
 const rnd=(()=>{let s=11;return(a=0,b=1)=>{s=(s*16807)%2147483647;return a+(b-a)*(s/2147483647);};})();
 const frag=s=>s.replace(/}\s*$/,'\n#include <colorspace_fragment>\n}');
@@ -39,7 +40,7 @@ const quad=(a,b,c,d,mat,n=24)=>{ const g=new T.PlaneGeometry(1,1,n,n),p=g.attrib
 
 // The board city (city.js) lies below; he stands on the top of a big chip at its edge, with a shovel: the road to N+1 is his.
 function engineer(t){
-  const {g,tick}=city(shadow), top=new T.Mesh(new T.BoxGeometry(16,-FLOOR,6.2),new T.ShaderMaterial({vertexShader:'varying vec3 w,n;void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
+  const {g,tick,lite}=city(shadow), top=new T.Mesh(new T.BoxGeometry(16,-FLOOR,6.2),new T.ShaderMaterial({vertexShader:'varying vec3 w,n;void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
     fragmentShader:frag(`varying vec3 w,n;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){ float e=w.z+.85; vec3 c=mix(vec3(.055,.018,.07),vec3(.12,.042,.095),smoothstep(-2.5,3.,w.x)); c*=1.+(h(floor(w.xz*70.))-.5)*.20+(ns(w.xz*5.)-.5)*.16;
       c+=vec3(1.,.42,.20)*(.085*exp(-max(e,0.)*2.2)+.018)*(.75+.5*ns(vec2(w.x*2.,w.z*24.))); // the low sun runs over the moulded top
@@ -48,10 +49,10 @@ function engineer(t){
       float d=length(w.xz-vec2(-1.12,-.10)); c*=1.-.45*(1.-smoothstep(.0,.13,d)); c=mix(c,vec3(1.,.86,.70),(1.-smoothstep(.010,.022,abs(d-.13)))*.85); if(n.y<.5) c*=.6; gl_FragColor=vec4(c,1.); }`)})); top.position.set(0,FLOOR/2,2.25); top.renderOrder=-1; top.frustumCulled=false; g.add(top);
   const me=worker(t['me-engineer'],t['me-engineer-z']); me.g.position.set(.80,0,0); g.add(shadow(1.1,.34,.55,.80,-.05),shadow(.40,.13,1.5,.67,-.070),shadow(.28,.12,1.5,1.07,-.010),shadow(.26,.10,1.4,.42,-.080),me.g);
   const cam=[[0,2.7,4.55],[0,1.72,0],42], phone=[[0,2.7,4.5],[0,1.82,0],62];
-  const act=(s,since,clock)=>{ const still=clock===POSE&&since===9, r=Math.max(0,clock)%ROUND; top.visible=me.g.visible=tick(clock,still,still||since!==9); me.tick(still?0:Math.max(0,clock),r);
+  const act=(s,since,clock)=>{ const still=clock===POSE&&since===9, r=Math.max(0,clock)%ROUND; tick(clock,still); me.tick(still?0:Math.max(0,clock),r);
     // the camera breathes a little sideways, so the miniature has depth without the pointer
     const x=still?0:.11*Math.sin(2*Math.PI*r/ROUND); for(const c of [cam,phone]){ c[0][0]=x; c[1][0]=x*.10; } };
-  return {g,tick:act,smooth:true,pose:POSE,fit:.75,bg:SKY,cam,phone,pre:[[.1,2.5,4.2],[.2,1.6,0],44]};
+  return {g,tick:act,lite,smooth:true,pose:POSE,fit:.75,bg:SKY,cam,phone,pre:[[.1,2.5,4.2],[.2,1.6,0],44]};
 }
 
 // The mountain is the function six workers minimise together, and the riders are the workers (async.js is the real run).
@@ -83,14 +84,14 @@ const LIGHT=`const vec3 SUN=vec3(.8457,.4440,.2960);uniform sampler2D nz;uniform
   vec3 far_(vec3 c,vec3 w){return mix(c,haze(w.x/max(12.,-w.z)),smoothstep(45.,190.,length(w-cameraPosition))*.62);}
   vec3 dark(vec3 w){return far_(mix(vec3(.60,.32,.58),vec3(.50,.29,.60),dusk(w.xz))*(.94+.12*tn(w.xz*2.1).r),w);}
 `;
-const SNOW=`uniform float gust,rep[6];uniform vec4 pt,seg[6];uniform vec3 col[6];
+const SNOW=`uniform float gust,plain,rep[6];uniform vec4 pt,seg[6];uniform vec3 col[6];
   float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
   float wisps(vec2 q){ float g=smoothstep(.40,.75,tn(q*vec2(.035,.05)-vec2(T*.21,0.)).a+.35*(gust-1.)); return smoothstep(.50,.92,tn(vec2(q.x*.42-T*2.9,q.y*1.9+sin(q.x*.5-T*1.3)*.35)).r*.62+tn(vec2(q.x*.95-T*7.,q.y*4.3)).a*.38)*g; }
   vec3 snow(vec3 w,vec3 n,float open,float lines){ vec2 q=w.xz; float d=length(w-cameraPosition);
-    vec4 A=tn(q*vec2(.16,.10)), B=tn(q*vec2(.9,.6)+7.), C=tn(q*4.1+3.); vec2 s=(A.gb-.5)*vec2(.72,.45)+(B.gb-.5)*vec2(.54,.36)+(C.gb-.5)*.62+(tn(q*13.).gb-.5)*.47;
+    vec4 A=tn(q*vec2(.16,.10)), B=tn(q*vec2(.9,.6)+7.), C=tn(q*4.1+3.); vec2 s=(A.gb-.5)*vec2(.72,.45)+(B.gb-.5)*vec2(.54,.36)+(C.gb-.5)*.62; if(plain<.5) s+=(tn(q*13.).gb-.5)*.47;
     s+=(tn(vec2(q.x*.55+q.y*.2,q.y*2.6-q.x*.3)+B.a*1.3).gb-.5)*vec2(.22,.95)*smoothstep(.35,.7,A.a); // ridges left by the wind
     vec3 N=normalize(n-vec3(s.x,0.,s.y)*.40); float day=sunlit(q)*open, dk=dusk(q), sun=clamp(dot(N,SUN),0.,1.), lit=smoothstep(.16,.80,sun);
-    vec3 c=mix(mix(vec3(.62,.33,.57),vec3(.52,.31,.63),dk)*(.90+.20*lit),mix(vec3(.66,.36,.57),vec3(1.,.81,.66),lit),day); c+=vec3(.17,.12,.07)*smoothstep(.72,.98,sun)*day;
+    vec3 c=mix(mix(vec3(.62,.33,.57),vec3(.52,.31,.63),dk)*(.90+.20*lit),mix(vec3(.66,.36,.57),${KEY_},lit),day); c+=vec3(.17,.12,.07)*smoothstep(.72,.98,sun)*day;
     float l=w.y/1.5, g=fwidth(l), wi=wisps(q)*(1.-smoothstep(60.,110.,d)); c=mix(c,vec3(.62,.07,.26),(1.-smoothstep(g*.6,g*1.5,abs(fract(l+.5)-.5)))*.42*lines*(1.-.8*wi)*smoothstep(-2.5,-7.,w.z)*smoothstep(-112.,-88.,w.z)*(1.-smoothstep(.25,.6,g)));
     // under the snow: the shared point, the ring that leaves it with every report, and the reports themselves
     float grain=.72+.56*C.r, a=length(q-pt.xz), k=pt.w*(.60*exp(-a*a*.10)+.75*exp(-a*1.5));
@@ -101,14 +102,14 @@ const SNOW=`uniform float gust,rep[6];uniform vec4 pt,seg[6];uniform vec3 col[6]
       if(back>0.){ float R=.6+back*6.5, z=(a-R)/(.30+back*.5); k+=exp(-z*z)*exp(-back*2.6)*.42*pt.w*end; } }
     k=min(1.,k*grain); c=mix(c,vec3(1.,.13,.40)*(.80+.35*lit),k*.86); c+=vec3(1.,.55,.52)*k*k*.35; float m=min(1.,max(add.r,max(add.g,add.b))); c=mix(c,add*grain,m*.85)+add*.12;
     // powder: every grain is a small mirror, and it answers one angle only
-    float px=exp2(ceil(log2(max(d*.0030,.008)))); vec3 V=normalize(cameraPosition-w); if(d<80.) for(int i=0;i<2;i++){ vec2 id=floor(q/px)+float(i)*37., f=fract(q/px)-.5; float r=hs(id), r2=hs(id+19.7); float on=smoothstep(.970,1.,sin(r*6.283+dot(V.xz,vec2(31.,17.))*(1.+r2)+T*(.35+.5*r2))); c+=vec3(1.,.90,.78)*on*(1.-smoothstep(.10,.34,length(f-.3*(vec2(r2,r)-.5))))*(.07+.85*day*lit)*(1.-smoothstep(26.,80.,d))*.8; px*=2.; }
+    float px=exp2(ceil(log2(max(d*.0030,.008)))); vec3 V=normalize(cameraPosition-w); if(d<80.&&plain<.5) for(int i=0;i<2;i++){ vec2 id=floor(q/px)+float(i)*37., f=fract(q/px)-.5; float r=hs(id), r2=hs(id+19.7); float on=smoothstep(.970,1.,sin(r*6.283+dot(V.xz,vec2(31.,17.))*(1.+r2)+T*(.35+.5*r2))); c+=vec3(1.,.90,.78)*on*(1.-smoothstep(.10,.34,length(f-.3*(vec2(r2,r)-.5))))*(.07+.85*day*lit)*(1.-smoothstep(26.,80.,d))*.8; px*=2.; }
     c=mix(c,mix(vec3(.80,.60,.80),vec3(1.,.93,.86),day),wi*.55);
     return far_(c,w); }
 `;
 function researcher(t){
   const g=new T.Group(), v=new T.Vector3(), pink=new T.Color(C.pink), lin=c=>{ const q=new T.Color(c); return new T.Vector3(q.r,q.g,q.b); }, dice=(()=>{ let s=7; return (a=0,b=1)=>{ s=(s*16807)%2147483647; return a+(b-a)*(s/2147483647); }; })();
   for(let i=0;i<288;i++) rnd(); // the other rooms draw from the same row of numbers after this one, so it takes as many as it always did
-  const U=(...a)=>({value:a.length?a[0]:0}), now=U(), wipe=U(-99), env={nz:U(noise()),T:U(),eve:U(),gust:U(1),pt:U(new T.Vector4()),seg:U(RIDERS.map(()=>new T.Vector4())),col:U(RIDERS.map(lin)),rep:U(RIDERS.map(()=>9)),now,wipe};
+  const U=(...a)=>({value:a.length?a[0]:0}), now=U(), wipe=U(-99), env={plain:U(0),nz:U(noise()),T:U(),eve:U(),gust:U(1),pt:U(new T.Vector4()),seg:U(RIDERS.map(()=>new T.Vector4())),col:U(RIDERS.map(lin)),rep:U(RIDERS.map(()=>9)),now,wipe};
   const WIPE='uniform float wipe;float kept(vec2 q){return smoothstep(-1.6,1.6,q.x-wipe+(tn(q*.5).r-.5)*7.);}'; // what the gust at the end has not covered yet
   // snow: low sun from the right, lilac shade, and the level lines of the function
   const geo=new T.PlaneGeometry(1,1,170,230), p=geo.attributes.position, nrm=[]; for(let i=0;i<p.count;i++){ const a=p.getX(i)*2, b=p.getY(i)+.5, x=Math.sign(a)*Math.pow(Math.abs(a),1.5)*95-2, z=7-Math.pow(b,1.35)*133; p.setXYZ(i,x,ground(x,z),z); up3(x,z,.15,v); nrm.push(v.x,v.y,v.z); }
@@ -299,8 +300,9 @@ function researcher(t){
     // what the glasses see: the point comes down the slope behind the viewer's shoulder
     const down=1-Math.min(1,(-a.z-34)/66); mine.see.value.set(-.005+a.x*.0012,.006-.013*down,(.55+.45*hit)*alive,down*down*(.35+.65*hit)*alive);
     barU.off.value=Math.min(s,RUN)*PX; barU.show.value=start*(1-SM(s,RUN+CALM+.2,LOOP-.5)); edge.material.opacity=barU.show.value; };
-  return {g,tick,smooth:true,pose:12.5/PACE,fit:.75,bg:0xF7A58E,cam:[[0,2.35,4.4],[0,2.22,0],42],phone:[[0,2.35,3.6],[0,2.30,0],80],pre:[[.1,2.1,3.4],[.1,2.0,0],44]};
+  return {g,tick,lite:v=>{ env.plain.value=v?1:0; },smooth:true,pose:12.5/PACE,fit:.75,bg:0xF7A58E,cam:[[0,2.35,4.4],[0,2.22,0],42],phone:[[0,2.35,3.6],[0,2.30,0],80],pre:[[.1,2.15,3.4],[.1,2.26,0],38]};
 }
 
 export const TEX=['peaks','me-engineer','me-engineer-z','me-researcher','me-researcher-z',...FIRST];
-export const makeWorlds=t=>({engineer:engineer(t),researcher:researcher(t),powerlifter:gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath})});
+// to be made in this order, one at a time. Every room has g, tick(time, since arrival, clock of the story), the cameras cam, phone and pre (from outside), and lite(on) for a slow GPU
+export const rooms=t=>[['engineer',()=>engineer(t)],['researcher',()=>researcher(t)],['powerlifter',()=>gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath})]];

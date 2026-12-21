@@ -21,7 +21,7 @@ const METAL=-1, GLOSS=-2, PANE=-3, WHEEL=-4, HEAD=64, STOP=65, LEFT=66, RIGHT=67
 // The disc hangs low; the light comes from the same side a little higher, so the shadows run to the viewer and stay in the picture.
 const SUN=V3(-.17,.45,-1).normalize(), REG=[-31,-64,60]; // the square of the board (x, z, side) that has baked shadows
 const f4=v=>v.toArray().map(q=>q.toFixed(4)).join();
-const AIR=`uniform float time,cut;uniform sampler2D nz;const vec3 S=vec3(${f4(SUN)});
+const AIR=`uniform float time,plain;uniform sampler2D nz;const vec3 S=vec3(${f4(SUN)});
   float hash(float n){return fract(sin(n*91.7)*4375.5);} float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
   float ns(vec2 p){vec2 i=floor(p),f=p-i;return texture2D(nz,(i+f*f*(3.-2.*f)+.5)/128.).r;}
   vec3 rim(float a){return mix(vec3(1.,.20,.42),vec3(1.,.50,.22),smoothstep(-.35,.35,a));}
@@ -30,10 +30,10 @@ const AIR=`uniform float time,cut;uniform sampler2D nz;const vec3 S=vec3(${f4(SU
   vec3 sky(vec3 d,float sun){ float s=max(0.,dot(d,S)); vec3 c=mix(rim(d.x/(.35+abs(d.z))),vec3(.80,.30,.52),smoothstep(0.,.75,d.y)); if(d.y<0.) c=mix(c,vec3(.55,.05,.20),smoothstep(0.,-.25,d.y));
     float p=d.z<0.?d.x/-d.z+.10:9.; c=mix(c,vec3(dot(c,vec3(.4,.4,.2)))*vec3(1.05,.95,1.),.30); return c+sun*(vec3(1.,.72,.36)*(pow(s,420.)*7.+pow(s,30.)*.75)+vec3(1.,.62,.30)*exp(-p*p*70.)*exp(-max(d.y,0.)*4.)*.7); }`;
 const LIGHT=`${AIR} uniform highp sampler2DShadow s0,s1; uniform mat4 m0,m1; uniform sampler2D lm; uniform float lk;
-  float look(highp sampler2DShadow m,vec3 u,float r){ if(any(lessThan(u,vec3(.002)))||any(greaterThan(u,vec3(.998)))) return 1.; if(gl_FragCoord.x>cut) return texture(m,u); return (texture(m,u)+texture(m,u+vec3(r,.35*r,0.))+texture(m,u+vec3(-.8*r,.7*r,0.))+texture(m,u+vec3(-.2*r,-r,0.)))*.25; }
+  float look(highp sampler2DShadow m,vec3 u,float r){ if(any(lessThan(u,vec3(.002)))||any(greaterThan(u,vec3(.998)))) return 1.; if(plain>.5) return texture(m,u); return (texture(m,u)+texture(m,u+vec3(r,.35*r,0.))+texture(m,u+vec3(-.8*r,.7*r,0.))+texture(m,u+vec3(-.2*r,-r,0.)))*.25; }
   float fixed_(vec3 w){ return look(s0,(m0*vec4(w,1.)).xyz*.5+.5-vec3(0,0,.0012),.0009); }
   float moving(vec3 w){ return look(s1,(m1*vec4(w,1.)).xyz*.5+.5-vec3(0,0,.002),.0016); }
-  float cloud(vec2 p){ if(gl_FragCoord.x>cut) return .85; return mix(.66,1.,smoothstep(.30,.62,ns(p*.055+vec2(time*.035,-time*.012))*.75+ns(p*.13+vec2(time*.05,3.))*.25)); }
+  float cloud(vec2 p){ if(plain>.5) return .85; return mix(.66,1.,smoothstep(.30,.62,ns(p*.055+vec2(time*.035,-time*.012))*.75+ns(p*.13+vec2(time*.05,3.))*.25)); }
   vec2 baked(vec2 p){ vec2 u=(p-vec2(${REG[0]}.,${REG[1]}.))/${REG[2]}.; vec2 e=smoothstep(vec2(0.),vec2(.04),u)*smoothstep(vec2(0.),vec2(.04),1.-u); return texture2D(lm,u).rg*lk*e.x*e.y; } // how much of the sun and of the sky is hidden
   vec3 lit(vec3 k,vec3 N,float sun,float ao){ vec3 a=mix(vec3(.46,.12,.26),vec3(.40,.34,.56),N.y*.5+.5)+vec3(.46,.44,.44)*max(0.,N.z); return k*(a*ao+vec3(2.75,1.62,.86)*max(0.,dot(N,S))*sun); }
   // everything that lies flat on the board
@@ -46,7 +46,7 @@ const seen=c=>new T.Matrix4().multiplyMatrices(c.projectionMatrix,c.matrixWorldI
 
 /* ---------- materials ---------- */
 const noise=new T.DataTexture(Uint8Array.from({length:128*128},()=>rnd(0,256)),128,128,T.RedFormat); noise.wrapS=noise.wrapT=T.RepeatWrapping; noise.magFilter=noise.minFilter=T.LinearFilter; noise.needsUpdate=true;
-const U={time:{value:0},nz:{value:noise},cut:{value:1e9},s0:{value:null},s1:{value:null},m0:{value:new T.Matrix4()},m1:{value:new T.Matrix4()},lm:{value:null},lk:{value:0}}; // shared by the whole room; right of `cut` (in pixels) the story covers the picture and the shading is plain
+const U={time:{value:0},nz:{value:noise},plain:{value:0},s0:{value:null},s1:{value:null},m0:{value:new T.Matrix4()},m1:{value:new T.Matrix4()},lm:{value:null},lk:{value:0}}; // shared by the whole room; plain: a slow GPU gets one sample of a shadow, no clouds and no fine grain
 // the parts and the buildings; `cab` is the version for the taxis: many at once, with a body that dips and wheels that roll and steer
 const toy=(more={},cab=false)=>new T.ShaderMaterial({uniforms:{...U,pw:{value:99},fl:{value:new T.Vector3(.66,.64,7)},warn:{value:0},dim:{value:0},idle:{value:0},...more},defines:cab?{CAB:1}:{},
   vertexShader:`attribute vec3 color;attribute float tint;varying vec3 k,n,w,o;varying float l;varying vec4 lamp;
@@ -90,7 +90,7 @@ const lies=(kind,{c=0xFFFFFF,shine=.6,metal=0,map,...more}={})=>new T.ShaderMate
   vertexShader:`attribute vec2 a;attribute float e;varying vec3 w,n;varying vec2 v,u;varying float q;uniform float head;uniform int kind;
     void main(){ v=uv;u=a;q=e;n=normal; vec3 p=position; if(kind>2) p.y*=smoothstep(head+.02,head-.7,a.x); w=(modelMatrix*vec4(p,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
   fragmentShader:frag(`${LIGHT} varying vec3 w,n;varying vec2 v,u;varying float q;uniform int kind;uniform vec3 c;uniform float shine,metal,head,from,hot;uniform vec2 skip;uniform sampler2D map;
-    void main(){ vec3 N=vec3(0.,1.,0.), k=c, add=vec3(0.); float a=1., sh=shine, me=metal, d=length(w-cameraPosition), near=gl_FragCoord.x<cut?1.-smoothstep(12.,34.,d):0., e=fwidth(u.y);
+    void main(){ vec3 N=vec3(0.,1.,0.), k=c, add=vec3(0.); float a=1., sh=shine, me=metal, d=length(w-cameraPosition), near=plain<.5?1.-smoothstep(12.,34.,d):0., e=fwidth(u.y);
       if(kind==0){ a=texture2D(map,v).a; if(a<.02) discard; }
       else if(kind==1){ k=mix(vec3(.50,.022,.19),vec3(.66,.060,.17),smoothstep(-16.,12.,w.x)); vec2 g=w.xz/1.5, f=abs(fract(g)-.5), s=fwidth(g); float l=max(1.-smoothstep(0.,s.x*1.2,.5-f.x),1.-smoothstep(0.,s.y*1.2,.5-f.y)); k*=1.+.14*l*(1.-smoothstep(.15,.5,max(s.x,s.y))); k*=1.+(ns(w.xz*.7)-.5)*.10;
         float weave=sin(w.x*56.5)*sin(w.z*56.5)*.012; N=normalize(vec3(((ns(w.xz*2.1)-.5)*.035+weave)*near,1.,((ns(w.xz*2.1+9.)-.5)*.035+weave)*near)); } // the glass cloth under the varnish
@@ -185,9 +185,9 @@ const STROKE=2.6, LAY=.3, DONE=LAY+3*STROKE, HEAP=[-5.0,-17.2], STAND=[[-4.4,-20
 export function city(shadow){
   const g=new T.Group(), all_=new T.Group(), Y=FLOOR, still=new T.Scene(), cars=new T.Scene(), dark=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide});
   g.add(all_); const add=(geo,mat,x=0,z=0,y=Y)=>{ const m=new T.Mesh(geo,mat); m.position.set(x,y,z); m.frustumCulled=false; all_.add(m); return m; }, cast=(geo,x=0,z=0,y=Y)=>{ const m=new T.Mesh(geo,dark); m.position.set(x,y,z); m.frustumCulled=false; still.add(m); };
-  const heavens=add(new T.PlaneGeometry(900,320),new T.ShaderMaterial({depthWrite:false,uniforms:{time:U.time,cut:U.cut,nz:U.nz},vertexShader:WORLD,fragmentShader:frag(`${AIR}varying vec3 w;void main(){ vec2 a=(w.xy-cameraPosition.xy)/(cameraPosition.z-w.z); vec3 c=mix(rim(a.x),mix(vec3(1.,.13,.45),vec3(1.,.62,.30),smoothstep(-.4,.4,a.x)),smoothstep(0.,.25,a.y));
+  const heavens=add(new T.PlaneGeometry(900,320),new T.ShaderMaterial({depthWrite:false,uniforms:{time:U.time,plain:U.plain,nz:U.nz},vertexShader:WORLD,fragmentShader:frag(`${AIR}varying vec3 w;void main(){ vec2 a=(w.xy-cameraPosition.xy)/(cameraPosition.z-w.z); vec3 c=mix(rim(a.x),mix(vec3(1.,.13,.45),vec3(1.,.62,.30),smoothstep(-.4,.4,a.x)),smoothstep(0.,.25,a.y));
     float r=length(a-vec2(-.10,.05)), e=fwidth(r); vec3 disc=mix(vec3(1.,.62,.26),vec3(1.,.88,.58),smoothstep(-.03,.11,a.y)); c+=vec3(.42,.24,.06)*exp(-r*7.)+vec3(.5,.25,.05)*exp(-max(0.,r-.084)*42.)*.55; c=mix(c,disc,1.-smoothstep(.0845-e,.0845+e,r));
-    if(gl_FragCoord.x<cut&&a.y>.01&&a.y<.31){ vec2 q=vec2(a.x*3.2-time*.0035,a.y*19.); float f=ns(q)*.55+ns(q*vec2(2.3,2.1)+7.)*.28+ns(q*vec2(5.1,4.3)+time*.01)*.17, k=smoothstep(.50,.78,f)*smoothstep(.015,.06,a.y)*(1.-smoothstep(.17,.30,a.y)), up=smoothstep(.50,.78,ns(q+vec2(0.,-.30))*.55+ns(q*vec2(2.3,2.1)+vec2(7.,6.4))*.28+.085); // thin clouds, burning on the side of the sun
+    if(plain<.5&&a.y>.01&&a.y<.31){ vec2 q=vec2(a.x*3.2-time*.0035,a.y*19.); float f=ns(q)*.55+ns(q*vec2(2.3,2.1)+7.)*.28+ns(q*vec2(5.1,4.3)+time*.01)*.17, k=smoothstep(.50,.78,f)*smoothstep(.015,.06,a.y)*(1.-smoothstep(.17,.30,a.y)), up=smoothstep(.50,.78,ns(q+vec2(0.,-.30))*.55+ns(q*vec2(2.3,2.1)+vec2(7.,6.4))*.28+.085); // thin clouds, burning on the side of the sun
     vec3 cl=mix(vec3(1.,.70,.40),vec3(.93,.25,.44),clamp(up+r*.9,0.,1.)); c=mix(c,cl,k*(r<.0845?.62:.55)); } gl_FragColor=vec4(c,1.); }`)}),0,-240,40); heavens.renderOrder=.6; // drawn after what stands in front of it, so no pixel is shaded twice
   const first=add(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(new Float32Array(9),3)),new T.MeshBasicMaterial({colorWrite:false,depthWrite:false})); first.renderOrder=-9; g.add(first); // nothing to see: it is the place to draw the shadows before the picture
   add(new T.PlaneGeometry(320,240).rotateX(-Math.PI/2),lies(1,{shine:.62}),0,-100).renderOrder=.5;
@@ -271,9 +271,7 @@ export function city(shadow){
     if(!base){ const small=innerWidth<=860; base=one('still',small?1024:2048); const c=sunCam(SUN,MID,34,24); render(R_,still,c,base); U.s0.value=base.depthTexture; U.m0.value.copy(seen(c)); move=one('moving',small?768:1280,small?640:1024); moveCam=sunCam(SUN,V3(-1,FLOOR,-28),13,10.5); U.s1.value=move.depthTexture; U.m1.value.copy(seen(moveCam)); brush=one('brush',small?1024:1536); lm=new T.WebGLRenderTarget(small?1024:2048,small?1024:2048,{depthBuffer:false}); R_.setRenderTarget(lm); R_.clear(); U.lm.value=lm.texture; }
     for(let n=rays;n>0&&ray<RAYS.length;n--,ray++){ const [d,x,y]=RAYS[ray], c=sunCam(d,MID,x?34:44,x?24:44); render(R_,still,c,brush); addUp.uniforms.m.value=brush.depthTexture; addUp.uniforms.M.value.copy(seen(c)); addUp.uniforms.ch.value.set(x,y); render(R_,sheet,flatCam,lm,false); U.lk.value=255/4/Math.ceil((ray+1)/2); if(ray===RAYS.length-1){ brush.dispose(); brush.depthTexture.dispose(); } }
     if(fresh_){ render(R_,cars,moveCam,move); fresh_=false; } R_.setRenderTarget(was); R_.autoClear=auto; R_.setClearColor(col,al); };
-  // behind the dark glasses the room waits until the browser has compiled it, then the shadows are drawn a few rays at a time: the page does not freeze for a room nobody has opened
-  let ready=false, asked=false; const ahead=R_=>{ if(R_.getContext().isContextLost()||ray>=RAYS.length) return; shade(R_,4); setTimeout(ahead,40,R_); };
-  first.onBeforeRender=(R_,_,cam)=>{ if(!asked){ asked=true; R_.compileAsync(g,cam,g.parent).then(()=>{ ready=true; ahead(R_); }); } if(!all_.visible) return; const v=cam.view; U.cut.value=v?.enabled&&v.offsetX>v.fullWidth*.2545?R_.domElement.width*.485:1e9; shade(R_,all?RAYS.length:8); };
+  first.onBeforeRender=R_=>shade(R_,all?RAYS.length:8); // the board's own shadows come a few rays with each picture
 
   /* power as a function of the time in a round, and the angle of the fans that follow it with their own weight */
   const p2=s=>7.4*(1-clamp((s-OUT)/DARK,0,1.08)+clamp((s-BACK)/1.9,0,1.08)), pn=s=>6.6*(clamp((s-WAKE)/1.7,0,1)-clamp((s-SLEEP)/2.6,0,1)), spin=f=>{ const n=LOOP*30, out=new Float32Array(n+1); let v=0,a=0; for(let i=0;i<n*2;i++){ v+=(f((i%n)/30)-v)/30/1.3; if(i>=n) out[i-n]=a; if(i>=n) a+=v*7/30; } const k=Math.round(a/(Math.PI/4))*(Math.PI/4)/(a||1); out[n]=a; return s=>{ const q=s*30, i=Math.min(n-1,Math.floor(q)); return mixed(out[i],out[i+1],q-i)*k; }; };
@@ -288,7 +286,7 @@ export function city(shadow){
     reach(mixed(r,2.35,rest),mixed(h,.40,rest)+idle,mixed(curl,.35,rest)); load.visible=work&&u>.12&&u<.58; load.scale.setScalar(sm(u,.10,.18)*(1-sm(u,.50,.58))+.001);
     const f=work&&u>.47&&u<.70; pour.visible=f; if(f){ const [cx,cz]=[stand[0]+Math.cos(toEnd)*(far+.30),stand[1]-Math.sin(toEnd)*(far+.30)]; jit.forEach((j,n)=>{ const q=(u-.47-j[1]*.09)*STROKE, y=1.0-4.9*q*q*1.2, b=Math.max(0,q-.37); dp[n*3]=cx+j[0]*(.16+b*1.6); dp[n*3+1]=q<0||q>.62?-99:Y+.15+(q<.37?Math.max(0,y):Math.max(0,b*1.6-b*b*7)); dp[n*3+2]=cz+j[2]*(.16+b*1.6); }); dg.attributes.position.needsUpdate=true; } }
 
-  const tick=(clock,still_,here)=>{ all_.visible=ready||here; clock=Math.max(0,clock); const s=clock%LOOP, ss=clock%7200; all=!!still_; fresh_=true; U.time.value=ss;
+  const tick=(clock,still_)=>{ clock=Math.max(0,clock); const s=clock%LOOP, ss=clock%7200; all=!!still_; fresh_=true; U.time.value=ss;
     dig(clock);
     // power: 2 dies from the roof down and comes back from the ground up; N+1 is awake while it is needed
     const two=p2(s), nn=pn(s), off=1-clamp(two/7.4,0,1); dc[1].u.pw.value=two; dc[1].u.dim.value=sm(off,.1,1); dc[1].u.warn.value=(s>OUT+.5&&s<BACK+.8)?Math.pow(.5+.5*Math.sin((s-OUT-.5)*3.6-1.57),3):0; fresh.u.pw.value=nn; fresh.u.idle.value=1-sm(nn,0,2);
@@ -298,8 +296,8 @@ export function city(shadow){
       const i=Math.floor(q), f=q-i, d=c.d, v=j=>mixed(d[i*REC+j],d[(i+1)*REC+j],f), jolt=Math.sin(v(7)*2.1)*.006;
       E.set(0,v(2),0); P.set(v(0),.116+jolt,v(1)); M4.compose(P,Q.setFromEuler(E),ONE); fleet.setMatrixAt(n,M4); const spd=(d[(i+1)*REC+7]-d[i*REC+7])*30; ia.setXYZW(n,v(3),v(4)*blink,v(5)*blink,0); ib.setXYZW(n,v(7)%(TAU*.18*5),spd>.05?v(8)/spd:0,v(6),v(8)*-.055); n++; }
     fleet.count=glow.count=fleetShade.count=n; fleet.instanceMatrix.needsUpdate=ia.needsUpdate=ib.needsUpdate=true;
-    mj.forEach((m,i)=>{ mp[i*3]=m[0]+Math.sin(ss*.16+m[3])*1.1; mp[i*3+1]=Y+(m[1]+ss*.10+m[3])%6.6; mp[i*3+2]=m[2]+Math.cos(ss*.12+m[3]*2.)*.9; }); mg.attributes.position.needsUpdate=true; return all_.visible; };
-  return {g,tick};
+    mj.forEach((m,i)=>{ mp[i*3]=m[0]+Math.sin(ss*.16+m[3])*1.1; mp[i*3+1]=Y+(m[1]+ss*.10+m[3])%6.6; mp[i*3+2]=m[2]+Math.cos(ss*.12+m[3]*2.)*.9; }); mg.attributes.position.needsUpdate=true; };
+  return {g,tick,lite:v=>{ U.plain.value=v?1:0; }};
 }
 
 /* ---------- the man ---------- */

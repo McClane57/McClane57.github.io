@@ -180,6 +180,7 @@
     import('./assets/lens/lens.js').then(m => m.start({
       canvas: document.getElementById('gl'), veil: document.getElementById('veil'), hub: views.home,
       nodes: [...document.querySelectorAll('.node')], base: 'assets/lens/', still: still(), fine: matchMedia('(pointer:fine)').matches, onLost: lost,
+      first: STORIES.includes(current),   // a story is open already: its room comes before the portrait
     })).then(l => {
       lens = window.__lens = l; l.still(still()); l.set(STORIES.includes(current) ? current : null); follow();
       requestAnimationFrame(() => requestAnimationFrame(() => { if (lens === l) root.classList.add('gl'); }));

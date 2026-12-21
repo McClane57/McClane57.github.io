@@ -1,6 +1,7 @@
 // The gym tells a story in three scenes, the same three as on the page: he trains (bench press), he coaches (an athlete pulls sumo), he writes the app.
 // The bench press is made of rigid pieces on joints, the deadlift of a few drawings led by one skeleton (both in rig.js).
 import * as T from 'three';
+import { HAZE_, KEY_, NIGHT, SHADE } from './light.js';
 import { CHEST, LIFTS, TOP, curve, dip, press as bench, puppet, ride, swing } from './rig.js';
 const FRAMES={'bench-body':[275,70,876,837],'bench-legs':[332,449,819,641],'bench-chest':[465,304,687,437], // left, top, right, bottom on the 1152x864 sheet
   'bench-bar':[21,705,1130,957],'bench-fist':[543.7,809.4,614.9,874.1],'bench-fore':[540.1,737.6,604.1,859.2],'bench-upper':[530.3,811.2,623.1,990.4], // these move: each lies with its joint at x 576, y 834
@@ -33,7 +34,7 @@ const ENTER=5.32, APP=5.5, TURN=6.05;
 // heat: effort, where the passing light is, redness; lamp: a second light (place, strength, how much of it lies on the edges), shut off in the first two scenes
 const SKIN=`uniform vec4 heat,lamp;uniform vec3 amb,lampc;float rnd2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
 vec3 alive(vec3 c,vec3 near,vec2 w){ float l=dot(c,vec3(.3,.6,.1)), s=smoothstep(.08,.24,c.r-c.b)*smoothstep(.08,.20,c.b/max(c.r,.01))*smoothstep(.12,.32,c.r), b=exp(-pow((w.x*.5+w.y-heat.y)/.15,2.));
-  c=max(vec3(0.),c+(c-near)*s*(heat.x*1.9-.5)); c.gb*=1.-heat.z*vec2(.15,.18)*s; c+=vec3(1.,.88,.74)*(s*smoothstep(.30,.62,l)*heat.x*(.06+.50*b)+(1.-s)*l*b*.35);
+  c=max(vec3(0.),c+(c-near)*s*(heat.x*1.9-.5)); c.gb*=1.-heat.z*vec2(.15,.18)*s; c+=${KEY_}*(s*smoothstep(.30,.62,l)*heat.x*(.06+.50*b)+(1.-s)*l*b*.35);
   float f=lamp.z/(1.+pow(distance(w,lamp.xy)/.55,2.)); return c*amb+(c*1.7+.012)*lampc*f; }`;
 
 // The bar bends like a real one: an even curve between the hands, less and less from the hands to the plates; the sleeves with the plates stay straight and tip. a, b, c: hands, collar and middle of the plates, from the middle of the bar; drop: how far the plates hang below the hands; plates sit loose, each with its own small shift.
@@ -44,13 +45,13 @@ const PLATES={'bench-bar':{n:3,arc:[135,108.6,82],rx:33,cy:126,ry:123,hub:[190,2
 export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
   const VIEW=[{fit:1.08,y:[1.04,.82],x:[0,0],z:4.75,pz:5.6,flip:1,off:0},{fit:1.06,y:[1.06,.90],x:[-.22,.02],z:4.75,pz:5.5,flip:-1,off:-.28},{fit:.78,y:[1.14,.86],x:[.30,.04],z:4.70,pz:4.25,flip:1,off:1.35}]; // one camera for each scene
   const g=new T.Group(), mat=projector(t.gym,{src:[0,.9,4],f:1.0164,hy:.4814,far:0xF7A27E,back:-3.4,rim:1}), w=14, b=-3.4;
-  // the room is lit for the lift: out of focus behind him, darker as it gets hard, a pool of light where he works, a gloss that runs along the boards. page: under the story the room stays bright, so its paper keeps its colour (width in pixels, share that is free); lite: a weak GPU gets one soft sample instead of eight
-  const room=mat.uniforms; Object.assign(room,{blur:{value:.5},dim:{value:new T.Vector3(1,1,1)},pool:{value:new T.Vector4(0,1.2,1.5,0)},gloss:{value:new T.Vector2(0,0)},lite:{value:0},page:{value:new T.Vector2(1,1)}});
-  mat.fragmentShader='uniform float blur,lite;uniform vec3 dim;uniform vec4 pool;uniform vec2 gloss,page;\n'+mat.fragmentShader.replace('vec3 c=texture2D(map,uv).rgb;',`vec3 c=texture2D(map,uv).rgb; float soft=blur*(al>.5?smoothstep(.2,3.,-w.z)+.4*smoothstep(1.6,3.4,w.z):1.); vec2 ux=dFdx(uv)*2048., uy=dFdy(uv)*2048.;
+  // the room is lit for the lift: out of focus behind him, darker as it gets hard, a pool of light where he works, a gloss that runs along the boards. lite: a weak GPU gets one soft sample instead of eight
+  const room=mat.uniforms; Object.assign(room,{blur:{value:.5},dim:{value:new T.Vector3(1,1,1)},pool:{value:new T.Vector4(0,1.2,1.5,0)},gloss:{value:new T.Vector2(0,0)},lite:{value:0}});
+  mat.fragmentShader='uniform float blur,lite;uniform vec3 dim;uniform vec4 pool;uniform vec2 gloss;\n'+mat.fragmentShader.replace('vec3 c=texture2D(map,uv).rgb;',`vec3 c=texture2D(map,uv).rgb; float soft=blur*(al>.5?smoothstep(.2,3.,-w.z)+.4*smoothstep(1.6,3.4,w.z):1.); vec2 ux=dFdx(uv)*2048., uy=dFdy(uv)*2048.;
       if(soft>.02){ float lod=max(0.,.5*log2(max(dot(ux,ux),dot(uy,uy)))); vec3 wide=vec3(0.); if(lite>.5) wide=textureLod(map,uv,lod+soft*2.8).rgb; else for(int i=0;i<8;i++){ float n=float(i), q=sqrt((n+.5)*.125); wide+=textureLod(map,uv+vec2(cos(n*2.4),sin(n*2.4))*q*soft*.0062,lod+soft*1.8).rgb*.125; } c=mix(c,wide,min(1.,soft*5.)); } float wood=al>.5?smoothstep(.16,.34,c.r-c.b):0.;`)
-    .replace('gl_FragColor=vec4(c*gain,1.);',`c+=wood*gloss.y*exp(-pow((w.x-gloss.x-w.z*.16)/.26,2.))*smoothstep(.02,.34,c.g)*vec3(1.,.84,.58); vec2 o2=vec2(w.x-pool.x,al>.5?(w.z<0.?w.z*pool.y/-3.4:w.z*.6):w.y-pool.y)*.8; float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,1.+(1.-dim.g)*(.9-wood)); c*=mix(mix(dim,vec3(1.07,1.03,.98),pool.w*exp(-dot(o2,o2)/(pool.z*pool.z))),vec3(1.),smoothstep(page.y-.004,page.y+.004,gl_FragCoord.x/page.x)); gl_FragColor=vec4(c*gain,1.);`);
+    .replace('gl_FragColor=vec4(c*gain,1.);',`c+=wood*gloss.y*exp(-pow((w.x-gloss.x-w.z*.16)/.26,2.))*smoothstep(.02,.34,c.g)*vec3(1.,.84,.58); vec2 o2=vec2(w.x-pool.x,al>.5?(w.z<0.?w.z*pool.y/-3.4:w.z*.6):w.y-pool.y)*.8; float l=dot(c,vec3(.3,.6,.1)); c=mix(vec3(l),c,1.+(1.-dim.g)*(.9-wood)); c*=mix(dim,vec3(1.10,1.02,.90),pool.w*exp(-dot(o2,o2)/(pool.z*pool.z))); gl_FragColor=vec4(c*gain,1.);`);
   const walls=[quad([-w,0,b],[w,0,b],[w,0,6],[-w,0,6],mat,48),quad([-w,0,b],[w,0,b],[w,8,b],[-w,8,b],mat,48)]; g.add(...walls);
-  let side=0; for(const m of walls) m.onBeforeRender=(R,_,c)=>{ const v=c.view, q=R.getRenderTarget(); side=v?.enabled?Math.min(1,v.offsetX/v.fullWidth/.255+v.offsetY/v.fullHeight/.27):0; room.page.value.set(q?q.width:R.domElement.width,side>0&&world.span<1?world.span:1.1); }; // side: how far the camera has made room for the story, 1 when it has landed
+  let side=0; for(const m of walls) m.onBeforeRender=(R,_,c)=>{ const v=c.view; side=v?.enabled?Math.min(1,v.offsetX/v.fullWidth/.255+v.offsetY/v.fullHeight/.27):0; }; // side: how far the camera has made room for the story, 1 when it has landed
   const sets=[0,1,2].map(i=>{ const s=new T.Group(); s.visible=!i; g.add(s); return s; }), art={};
 
   // a drawing standing on the floor: U metres per pixel of the sheet, CX the column of the sheet that stands at x=0, F the row of the floor line
@@ -88,7 +89,7 @@ export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
   // haze that hangs in the shafts, slowly turning; one sheet behind him, a thin one in front
   const air={value:1}, sec={value:0}, veils=[[-1.1,1,1.2],[.55,.24,3.2]].map(([z,a,order])=>{ const m=new T.Mesh(new T.PlaneGeometry(7,3.9).translate(0,1.95,0),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{beam,back,air,sec,a:{value:a}},vertexShader:'varying vec2 w;void main(){w=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:frag(RAY+`varying vec2 w;uniform float air,sec,a;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-    void main(){ if(ray(w,beam)+ray(w,back)<.004)discard; vec2 q=w*vec2(1.5,.9)+vec2(sec*.05,-sec*.035); float n=ns(q+ns(q*1.7+sec*.04)*1.1)*.65+ns(q*2.9-sec*.06)*.35, f=smoothstep(0.,.5,w.y)*(1.-.45*smoothstep(1.2,3.4,w.y)), r=ray(w,beam), p=ray(w,back)*.55; float k=a*air*f*(.45+.75*n)*(r+p); if(k<.003)discard; gl_FragColor=vec4(mix(vec3(1.,.55,.62),vec3(1.,.90,.74),r/(r+p+.001)),min(.85,k)); }`)})); m.position.z=z; m.renderOrder=order; m.frustumCulled=false; g.add(m); return m; });
+    void main(){ if(ray(w,beam)+ray(w,back)<.004)discard; vec2 q=w*vec2(1.5,.9)+vec2(sec*.05,-sec*.035); float n=ns(q+ns(q*1.7+sec*.04)*1.1)*.65+ns(q*2.9-sec*.06)*.35, f=smoothstep(0.,.5,w.y)*(1.-.45*smoothstep(1.2,3.4,w.y)), r=ray(w,beam), p=ray(w,back)*.55; float k=a*air*f*(.45+.75*n)*(r+p); if(k<.003)discard; gl_FragColor=vec4(mix(vec3(1.,.50,.60),${HAZE_},r/(r+p+.001)),min(.85,k)); }`)})); m.position.z=z; m.renderOrder=order; m.frustumCulled=false; g.add(m); return m; });
   // dust: seen where the light is, pushed away when something heavy lands
   const N=170, motes=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(Array.from({length:N},()=>[rnd(-1.7,1.7),rnd(0,2.9),rnd(-1.,1.2)]).flat(),3)).setAttribute('v',new T.Float32BufferAttribute(Array.from({length:N},()=>[rnd(.015,.06),rnd(0,6.3),rnd(.007,.019)]).flat(),3)), kick={value:new T.Vector3()};
   const dust=view(new T.Points(motes,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{beam,back,sec,air,kick,H:{value:1}},vertexShader:RAY+'attribute vec3 v;uniform float sec,H,air;uniform vec3 kick;varying float o;void main(){ vec3 p=position; p.y=mod(p.y+v.x*sec,2.9); p.x+=.05*sin(sec*.37+v.y)+.02*sin(sec*1.1+v.y*3.); vec2 d=p.xy-kick.xy; p.xy+=normalize(d+.001)*kick.z*exp(-dot(d,d)*1.2); o=(.10+.95*air*max(ray(p.xy,beam),.6*ray(p.xy,back)))*(.55+.45*sin(sec*1.7*(.5+v.x*9.)+v.y))*smoothstep(0.,.2,p.y)*(1.-smoothstep(2.5,2.9,p.y)); vec4 q=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*q; gl_PointSize=max(1.6,v.z*projectionMatrix[1][1]*H/-q.z); }',
@@ -134,7 +135,7 @@ export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
     fragmentShader:frag(`varying vec2 u;uniform float k,span;float h(float n){return fract(sin(n*91.7)*4375.5);}
     void main(){ float n=floor(u.y*11.+.15*u.x), d=h(n)*.30, a=clamp((k*1.9-d)/.62,0.,1.), b=clamp((k*1.9-.98-d)/.62,0.,1.), x=u.x/span; a=mix(a,a*a*(3.-2.*a),.5); b=mix(b,b*b*(3.-2.*b),.5); if(x>a||x<b) discard; float c=mod(n*2.+floor(n/3.),6.)+.5; vec3 v=c<1.?vec3(.96,.21,.50):c<2.?vec3(1.,.48,.20):c<3.?vec3(1.,.77,.42):c<4.?vec3(.77,.16,.28):c<5.?vec3(1.,.95,.90):vec3(1.,.36,.30); gl_FragColor=vec4(pow(v,vec3(2.2)),1.); }`)})); wipe.renderOrder=20; wipe.frustumCulled=false; wipe.visible=false; g.add(wipe);
 
-  let ready=false, base=null, seen=-1, lt=0;
+  let ready=false, base=null, seen=-1;
   const world={g,smooth:true,arrive:1.1,pose:0,glimpse:0,fit:.96,wide:62,bg:0xF7A27E,cam:[[.30,1.02,4.75],[0,.94,0],31],phone:[[.25,1.1,5.0],[0,.96,0],49],pre:[[.15,1.1,4.0],[0,1.05,0],27]};
   const span=(name,k)=>mix(LIFTS[name].keys[0][0],LIFTS[name].keys.at(-1)[0],k);
   function press(y,sink=0){ const U=SHEET[0][0], p=bench(y,sink); art['bench-bar'].position.y=(F-y)*U; for(const n in p) for(const m of [art[n],twin[n]]){ m.position.set(p[n][0]*U,(F-p[n][1])*U,0); m.rotation.z=-p[n][2]; m.scale.y=p[n][3]||1; } }
@@ -143,7 +144,7 @@ export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
     for(const [n,dx,at0] of [['sarm',0,526.4],['sl',-19,734.8],['sr',27,734.8]]) art[n].position.set((SHIFT+dx)*U,(at0-h)*U,0); art.sbar.position.y=(F-h)*U; }
   // light(set, effort, where the light passes, redness, how dark the room is, tint): the room goes down with the effort, the figures much less
   let here=0; // the lights go down after he has arrived; in the lenses, on the flight and in a still picture the room is as bright as it was
-  function light(i,e,sweep,dark,tint=[1,.80,.94],keep=.30){ dark*=here; const L=lit[i]; L.heat.value.set(e,sweep,e*.9,0); calm.value.set(.22,sweep-.5,0,0); room.dim.value.set(...tint.map(c=>mix(1,c,Math.min(1,dark*2))*(1-dark))); L.amb.value.set(...tint.map(c=>1-dark*keep*(2-c))); room.pool.value.w=Math.min(1,dark*2.2); room.blur.value=.45+.75*Math.min(1,dark*1.6); air.value=.35+1.15*dark; }
+  function light(i,e,sweep,dark,tint=SHADE,keep=.30){ dark*=here; const L=lit[i]; L.heat.value.set(e,sweep,e*.9,0); calm.value.set(.22,sweep-.5,0,0); room.dim.value.set(...tint.map(c=>mix(1,c,Math.min(1,dark*2))*(1-dark))); L.amb.value.set(...tint.map(c=>1-dark*keep*(2-c))); room.pool.value.w=Math.min(1,dark*2.2); room.blur.value=.45+.75*Math.min(1,dark*1.6); air.value=.35+1.15*dark; }
   // a breath in, down under control, a still bar on the chest that gives a little under it, up through the hard place, locked out, held, breathed out
   function train(s){ const y=hands1(s), e=strain1(s), drop=bar1.drop(s), load=clamp((y-TOP)/(CHEST-TOP)), push=s>GO?sm(GO,GO+.15,s)*(1-sm(LOCK-.5,LOCK+.2,s)):0, sink=2.2+1.6*(drop/7.8-1)+1.8*push; press(y,sink); give.value.set(sink*SHEET[0][0],(1.2+3.4*push)*SHEET[0][0]);
     const bar=art['bench-bar'].material.uniforms; bar.drop.value=drop; loose(art['bench-bar'],d=>1.5*ring(s-GO-.10-d,.12,.13)+2.6*ring(s-LOCK+.12-d,.13,.2)); over.material.opacity=.35+.65*load;
@@ -168,12 +169,12 @@ export function gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath}){
     art.desk.material.uniforms.pen.value.set(.035,.835,.001*typing(s+2),-.006*typing(s)+.016*enter);
     art['turn'+i].material.uniforms.pose.value.set(.010*breathe,i?-yes-.02*breath(q,3.1):-.035*breath(s,2.9)-.05*sm(5.65,5.95,s),.55,0);
     const checks=sm(4.2,4.6,s)*(1-sm(5.3,5.5,s)), app=sm(APP+.05,APP+.35,s), warm=sm(APP+.1,APP+1.5,s), flash=app*Math.exp(-Math.max(0,s-APP-.35)/.8), dusk=mix(.74,.10,warm), L=lit[2];
-    light(2,0,-9,dusk,[.72,.74,1.34],.62); room.blur.value=1.05-.35*warm; room.pool.value.set(-.25,1.24,.35+2.4*warm,warm); air.value=.22+.35*warm; room.gloss.value.set(-1.4,.1+.35*warm); beam.value.set(1.6,3.5,.55,.6); back.value.set(-1.7,3.3,-.9,.5); kick.value.set(-.25,1.24,.25*flash);
+    light(2,0,-9,dusk,NIGHT,.62); room.blur.value=1.05-.35*warm; room.pool.value.set(-.25,1.24,.35+2.4*warm,warm); air.value=.22+.35*warm; room.gloss.value.set(-1.4,.1+.35*warm); beam.value.set(1.6,3.5,.55,.6); back.value.set(-1.7,3.3,-.9,.5); kick.value.set(-.25,1.24,.25*flash);
     L.lampc.value.setRGB(mix(mix(.60,.26,checks),1,app),mix(mix(.62,.92,checks),.50,app),mix(mix(1.05,.58,checks),.26,app)); const f=(.80+.06*typing(s*.7)+.05*checks)*(1-.5*warm)+1.0*flash; L.lamp.value.set(-.25,1.24,f*.9,1.1*f); const [a,b,c]=see.value; if(i){ a.set(146,100,5.5,6); b.set(184,97,7,5.5); } else { a.set(146,100,3.6,8); b.set(-99,0,1,1); } c.set(Math.floor(s*6.4)*2.6,app,(.9+.8*flash)*(1-.45*warm),0); halo.material.uniforms.k.value=Math.min(.8,.95*f); return [0,0,.03*sm(0,5,s)+.03*sm(APP,APP+.5,s)]; }
 
-  let late=0;
-  world.tick=(s,since,clock)=>{ const dt=s-lt; lt=s; sec.value=s; if(clock>0&&dt>0&&dt<.2){ late=dt>.024?late+1:Math.max(0,late-.5); if(late>45){ room.lite.value=1; veils[1].visible=false; } } // a slow GPU gets the cheap blur and one sheet of haze for good
-    here=clock>0?sm(0,1.6,since)*sm(.1,1,side):0; const u=T.MathUtils.smoothstep(since,0,.9); mat.uniforms.gain.value=1.5-.5*u; // a flash of light that settles on arrival
+  world.lite=v=>{ room.lite.value=v?1:0; veils[1].visible=!v; }; // a slow GPU gets the cheap blur and one sheet of haze
+  world.tick=(s,since,clock)=>{ sec.value=s;
+    here=clock>0?sm(0,1.6,since)*sm(.1,1,side):0; 
     if(ready&&(base===null||clock<seen-.5)) base=Math.max(WAIT,clock); seen=clock; const at=ready?Math.max(0,clock-base)%LOOP:0; // until the other drawings are here he holds the bar over his chest, and the story starts from there
     const i=at<A1?0:at<A1+A2?1:2, r=at-[0,A1,A1+A2][i], len=[A1,A2,A3][i], v=VIEW[i]; sets.forEach((x,j)=>x.visible=j===i);
     clouds[i].value=ready?r:-1; const [jx,jy,closer]=[train,coach,build][i](r), near=1-.03*r/len-closer, d=Math.min(r,len-r), k=r<len/2?.5+r/CUT/2:.5-(len-r)/CUT/2, first=clock-base<len/2; wipe.visible=ready&&d<CUT&&!first; wipe.material.uniforms.span.value=world.span||1; wipe.material.uniforms.k.value=clamp(k);
