@@ -10,7 +10,7 @@ const V3=(x,y,z)=>new T.Vector3(x,y,z), ONE=V3(1,1,1), TAU=Math.PI*2;
 const frag=s=>s.replace(/}\s*$/,'\n#include <colorspace_fragment>\n}');
 // a value that follows [time, value, time, value, ...] with soft ends
 const keys=(s,k)=>{ if(s<=k[0]) return k[1]; for(let i=2;i<k.length;i+=2) if(s<k[i]) return mixed(k[i-1],k[i+1],sm(s,k[i-2],k[i])); return k.at(-1); };
-export const FLOOR=-4, LOOP=36, SKY=0xFF9E86, POSE=16.0;
+export const FLOOR=-4, LOOP=36, SKY=0xFF9E86, POSE=14.2;
 const INK=0x2B1833, CREAM=0xFFF3E2, GOLD=0xF2A93C, PINK=0xF0357F, GLASS=0x1B2340, TEAL=0x12B5A0, SILVER=0xD9CFD6;
 // when things happen in a round
 const OUT=7.5, DARK=2.0, WAKE=OUT+2.75, GO=WAKE+1.0, BACK=21, SLEEP=30;

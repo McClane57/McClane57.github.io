@@ -40,7 +40,7 @@ const quad=(a,b,c,d,mat,n=24)=>{ const g=new T.PlaneGeometry(1,1,n,n),p=g.attrib
 
 // The board city (city.js) lies below; he stands on the top of a big chip at its edge, with a shovel: the road to N+1 is his.
 function engineer(t){
-  const {g,tick,hail,lite}=city(shadow), X=.75, ME=1.59, // he stands clear of the fork, so the taxis that stop there are seen; the camera is a step to the side too
+  const {g,tick,hail,lite}=city(shadow), X=.75, ME=1.54, // he stands clear of the fork, so the taxis that stop there are seen; the camera is a step to the side too
      top=new T.Mesh(new T.BoxGeometry(20,-FLOOR,6.2),new T.ShaderMaterial({vertexShader:'varying vec3 w,n;void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
     fragmentShader:frag(`varying vec3 w,n;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){ float e=w.z+.85; vec3 c=mix(vec3(.055,.018,.07),vec3(.12,.042,.095),smoothstep(-2.5,3.,w.x)); c*=1.+(h(floor(w.xz*70.))-.5)*.20+(ns(w.xz*5.)-.5)*.16;
