@@ -3,18 +3,21 @@
 // The latest call wins: each one cancels whatever the previous one left unfinished. start() rejects if the scene cannot run.
 import * as T from 'three';
 import { makeWorlds, TEX, C } from './worlds.js';
+import { portrait, X0, WIDE, PX } from './portrait.js';
 /* global ART: a hash of the pictures, set by the build, so a browser never mixes old pictures with new code */
 
 const AREAS=['engineer','researcher','powerlifter'];
 const mixed=(a,b,u)=>a+(b-a)*u, V=(x,y,z)=>new T.Vector3(x,y,z), clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)), sm=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
-const POW=2.3, ease=t=>t<.5?Math.pow(2*t,POW)/2:1-Math.pow(2-2*t,POW)/2, now=()=>performance.now()/1000;
+const now=()=>performance.now()/1000;
+// one flight: from `a` with speed va to `b` with speed vb, no jerk at either end; a flight that is turned round keeps its speed for a moment
+const path=(a,va,b,vb,d,u)=>{ const u3=u*u*u,u4=u3*u,u5=u4*u; return a+va*d*(u-6*u3+8*u4-3*u5)+(b-a)*(10*u3-15*u4+6*u5)+vb*d*(-4*u3+7*u4-3*u5); };
+const bez=(a,b,c,d,t)=>{ const u=1-t; return a.clone().multiplyScalar(u*u*u).addScaledVector(b,3*u*u*t).addScaledVector(c,3*u*t*t).addScaledVector(d,t*t*t); };
 const lookQ=(pos,at)=>new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(pos,at,V(0,1,0)));
-const ONE=V(1,1,1), DIST=2.0; // how far behind the destination camera the world side of the portal sits
+const ONE=V(1,1,1), DIST=2.0, CUT=.60; // how far behind the destination camera the world side of the portal sits; the part of the flight on this side of the glass
 
 // Lens outlines, traced on the portrait (a 5x crop starting at 590,140 of the 1142x512 source; 256 px = 1 unit).
 const px=(x,y)=>[(590+x/5-571)/256,(256-(140+y/5))/256];
 const LENS=[[[340,270],[420,253],[500,261],[566,288],[586,314],[560,365],[510,430],[455,472],[390,488],[325,478],[303,440],[306,360],[320,295]],[[650,326],[662,290],[700,256],[760,238],[810,240],[818,262],[795,330],[760,395],[715,442],[674,458],[656,420],[645,370]]];
-const X0=(228-571)/256, X1=(1028-571)/256; // the part of the source that assets/lens/portrait.webp covers
 
 const FRAME=900/620; // the shape of the small picture of a world
 // Between two stories bands in the page's colours run across the screen, like the ones between the scenes of the gym: [lead in %, colour]
@@ -23,133 +26,178 @@ const PAINT='linear-gradient('+BANDS.map(([,c],i)=>`${c} ${i*STEP}% ${(i+1)*STEP
 const edge=(x,far)=>({opacity:1,clipPath:`polygon(${BANDS.flatMap(([d],i)=>[`${x+d}% ${i*STEP}%`,`${x+d}% ${(i+1)*STEP+.1}%`]).join()},${far}% 100%,${far}% 0%)`});
 
 export async function start(o){
-  const R=new T.WebGLRenderer({canvas:o.canvas,antialias:true,powerPreference:'high-performance'}), life={};
-  try { return await build(R,life,o); }
-  catch(err){ life.kill?.(); if(!R.getContext().isContextLost()) R.forceContextLoss(); throw err; } // whatever failed, release the GPU and the listeners
+  const R=new T.WebGLRenderer({canvas:o.canvas,antialias:true,powerPreference:'high-performance'}), job={};
+  try { return await build(R,job,o); }
+  catch(err){ job.kill?.(); if(!R.getContext().isContextLost()) R.forceContextLoss(); throw err; } // whatever failed, release the GPU and the listeners
 }
-async function build(R,life,{canvas,veil,hub,nodes,base,still,fine,onLost}){
+async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost}){
   const ac=new AbortController(), on=(el,type,f)=>el.addEventListener(type,f,{signal:ac.signal});
   let dead=false, live=false, gen=0, settle=()=>{};
   const unveil=()=>veil.getAnimations().forEach(a=>a.cancel());
-  const kill=life.kill=()=>{ if(dead) return; dead=true; gen++; ac.abort(); unveil(); settle(); R.dispose(); };
+  const kill=job.kill=()=>{ if(dead) return; dead=true; gen++; ac.abort(); unveil(); settle(); R.dispose(); };
   on(canvas,'webglcontextlost',()=>{ kill(); if(live) onLost(); });
-  const load=async n=>{ const x=await new T.TextureLoader().loadAsync(base+n+'.webp'+(n==='portrait'?'':'?v='+ART)); if(!n.endsWith('-z')) x.colorSpace=T.SRGBColorSpace; x.anisotropy=8; return x; };
-  const [tex,...rest]=await Promise.all(['portrait',...TEX].map(load));
+  const load=async n=>{ const x=await new T.TextureLoader().loadAsync(base+n+'.webp'+(n==='portrait'?'':'?v='+ART)); if(!/-[mz]$/.test(n)) x.colorSpace=T.SRGBColorSpace; x.anisotropy=8; return x; };
+  const [tex,mask,relief,...pics]=await Promise.all(['portrait','portrait-m','portrait-z',...TEX].map(load));
   if(dead) throw new Error('WebGL context lost while loading');
-  const photos=Object.fromEntries(TEX.map((n,i)=>[n,rest[i]]));
+  const photos=Object.fromEntries(TEX.map((n,i)=>[n,pics[i]]));
   let W=1,H=1,ratio=1; const phone=()=>W<=860;
   const cam=new T.PerspectiveCamera(35,1,.01,500), pcam=new T.PerspectiveCamera(35,1,.01,500), size=new T.Vector2();
-  const S1=new T.Scene(), S2=new T.Scene(); S1.background=new T.Color(C.paper); S2.background=new T.Color(C.paper); S2.fog=new T.Fog(C.paper,8,30);
-  const rt=(w,h,samples=4)=>{const r=new T.WebGLRenderTarget(w,h,{samples});r.texture.colorSpace=T.SRGBColorSpace;return r;}, PRE=rt(900,620), RT=rt(4,4,2); // RT has its real size only during a flight
+  const S2=new T.Scene(); S2.background=new T.Color(C.paper); S2.fog=new T.Fog(C.paper,8,30);
+  const rt=(w,h,samples=4)=>{const r=new T.WebGLRenderTarget(w,h,{samples});r.texture.colorSpace=T.SRGBColorSpace;return r;}, PRE=rt(900,620), RT=rt(4,4,2), ROOM=Object.fromEntries(AREAS.map(k=>{ const r=rt(4,4), x=r.texture; x.generateMipmaps=true; x.minFilter=T.LinearMipmapLinearFilter; return [k,r]; })); // PRE and RT belong to a flight, RT has its real size only then; ROOM: the three rooms as they are seen, tiny, from outside
   const worlds=makeWorlds(photos); for(const k of AREAS) S2.add(worlds[k].g);
 
-  /* the portrait with two holes, and a portal surface in each */
-  const shapes=LENS.map(l=>new T.SplineCurve([...l,l[0]].map(a=>new T.Vector2(...px(...a)))).getPoints(60));
-  const face=new T.ShaderMaterial({uniforms:{t:{value:tex},paper:{value:new T.Color(C.paper)},off:{value:0},seed:{value:0}},
-    vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`varying vec2 p;uniform sampler2D t;uniform vec3 paper;uniform float off,seed;
-    float h(float n){return fract(sin(n*91.7+seed*13.1)*4375.5);}
-    void main(){ float row=floor(p.y*26.), sh=(h(row)-.5)*off*step(.45,h(row+7.))*smoothstep(.16,.62,distance(p,vec2(${px(440,372).map(v=>v.toFixed(4))}))); vec2 uv=vec2((p.x+sh-(${X0.toFixed(5)}))/${(X1-X0).toFixed(5)},p.y/2.+.5);
-      vec2 u=clamp(uv,0.,1.); float in_=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
-      vec3 c=vec3(texture2D(t,u+vec2(off*.02,0)).r,texture2D(t,u).g,texture2D(t,u-vec2(off*.02,0)).b);
-      gl_FragColor=vec4(mix(paper,c,in_),1.);\n#include <colorspace_fragment>\n}`});
-  const sheet=new T.Shape([[-14,-9],[14,-9],[14,9],[-14,9]].map(a=>new T.Vector2(...a))); shapes.forEach(p=>sheet.holes.push(new T.Path(p))); S1.add(new T.Mesh(new T.ShapeGeometry(sheet),face));
-  // `pre` is a framed picture of the world, readable from afar; `thru` fades it into the view seen through the hole. Both are drawn at one place and size while they change (a, b and m below), so there is one figure and no seam
-  const glass=shapes.map(p=>{ const x=p.map(q=>q.x),y=p.map(q=>q.y),a=Math.min(...x),b=Math.min(...y),w=Math.max(...x)-a,h=Math.max(...y)-b;
-    const mat=new T.ShaderMaterial({uniforms:{map:{value:RT.texture},pre:{value:PRE.texture},bb:{value:new T.Vector4(a-w*.02,b-h*.02,w*1.04,h*1.04)},res:{value:new T.Vector2(1,1)},t:{value:tex},k:{value:1},thru:{value:0},a:{value:new T.Vector4()},b:{value:new T.Vector4()},m:{value:new T.Vector4(1,1,1,1)}},
-      vertexShader:'varying vec2 p;void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:`varying vec2 p;uniform sampler2D map,pre;uniform vec4 bb;uniform vec2 res;uniform sampler2D t;uniform float k,thru;uniform vec4 a,b,m;void main(){vec3 glass=texture2D(t,vec2((p.x-(${X0.toFixed(5)}))/${(X1-X0).toFixed(5)},p.y/2.+.5)).rgb;vec2 d=p-b.xy;vec4 c=texture2D(map,(gl_FragCoord.xy+(a.zw+d*m.zw-p)*b.zw)/res),e=texture2D(pre,(a.xy+d*m.xy-bb.xy)/bb.zw);gl_FragColor=vec4(mix(mix(e.rgb,c.rgb,thru),glass,k),1.);\n#include <colorspace_fragment>\n}`});
-    const o=new T.Mesh(new T.ShapeGeometry(new T.Shape(p)),mat); o.position.z=-.002; S1.add(o); return mat; });
+  /* the portrait (portrait.js), and a portal surface in each lens */
+  const shapes=LENS.map(l=>new T.SplineCurve([...l,l[0]].map(a=>new T.Vector2(...px(...a)))).getPoints(60)), me=portrait({tex,mask,relief:relief.image,shapes,paper:C.paper}), S1=me.S; me.bake(R);
+  // A and B are two rooms seen from outside, `mixv` changes one for the other strip by strip. `pre` is the room of the flight, framed and readable from afar; `thru` fades it into the view seen through the hole. Both are drawn at one place and size while they change (a, b and m below), so there is one figure and no seam.
+  // r: the way out to the rim and how near it is. The rim bends what is behind it, colours apart; the side wall of the glass shows where one looks at it aslant
+  const glass=me.glass.map(({geo,box:[x0,x1,y0,y1]},i)=>{ const w=x1-x0,h=y1-y0;
+    const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,uniforms:{...me.u,A:{value:null},B:{value:null},mixv:{value:0},on:{value:0},gain:{value:0},side:{value:i?.42:0},shift:{value:new T.Vector2()},flown:{value:0},map:{value:RT.texture},pre:{value:PRE.texture},go:{value:0},bb:{value:new T.Vector4(x0-w*.02,y0-h*.02,w*1.04,h*1.04)},res:{value:new T.Vector2(1,1)},thru:{value:0},a:{value:new T.Vector4()},b:{value:new T.Vector4()},f:{value:new T.Vector4(1,1,1,1)}},
+      vertexShader:me.GLASS,
+      fragmentShader:`varying vec2 p;varying vec3 r,w;uniform sampler2D A,B,map,pre,t;uniform vec4 bb,a,b,f;uniform vec2 res,shift;uniform vec3 sun;uniform float mixv,on,gain,side,flown,go,thru,life;
+      float h(float n){return fract(sin(n*91.7+13.1)*4375.5);}
+      vec3 seen(vec2 q){ vec2 d=q-b.xy, uv=clamp((q-bb.xy)/bb.zw+shift,.004,.996); float row=h(floor(p.y*52.)), e=smoothstep(0.,.35,mixv*1.35-row), g=smoothstep(0.,.35,go*1.35-row); vec3 c=vec3(0.);
+        if(g<1.){ if(e<1.) c+=texture2D(A,uv).rgb*(1.-e); if(e>0.) c+=texture2D(B,uv).rgb*e; }
+        if(g>0.){ vec3 z=vec3(0.); if(thru<1.) z+=texture2D(pre,(a.xy+d*f.xy-bb.xy)/bb.zw+shift*(1.-thru)).rgb*(1.-thru); if(thru>0.) z+=texture2D(map,(gl_FragCoord.xy+(a.zw+d*f.zw-p)*b.zw)/res).rgb*thru; c=mix(c,z,g); } return c; }
+      void main(){ vec2 n=r.xy; float q=r.z; vec3 glass=texture2D(t,vec2((p.x-(${X0.toFixed(5)}))/${WIDE.toFixed(3)},p.y/2.+.5)).rgb, V=normalize(cameraPosition-w);
+        vec2 lean=V.xy/max(.25,V.z); float wall=smoothstep(.985,1.015,q-dot(n,lean)*.17); vec2 bend=-n*bb.zw*(.13*pow(q,7.)+wall*.24);
+        vec3 room=vec3(seen(p+bend*.80).r,seen(p+bend).g,seen(p+bend*1.22).b);
+        vec3 dim=glass*.75+room*vec3(.66,.42,.50), awake=room*1.06+glass*.10, c=mix(glass,mix(dim,awake,on),gain);
+        c*=1.-gain*.60*smoothstep(.74,1.,q)*clamp(n.y*.75+.42,0.,1.)*(1.-.5*flown); // the frame's shadow on the glass
+        // what the glass mirrors: the low sun as a streak, a soft sky; the surface is a little domed
+        vec3 N=normalize(vec3(n*q*q*.30+vec2(side*.55,.02),1.)), L=normalize(sun), O=reflect(-V,N); float s=max(0.,dot(O,normalize(L+vec3(-.25,.05,.55)))), fr=pow(1.-max(0.,dot(N,V)),3.);
+        c+=life*(vec3(1.,.86,.70)*(pow(s,420.)*1.3+pow(s,60.)*.16)+vec3(1.,.45,.62)*(fr*.35+smoothstep(.10,.55,O.y)*.05)*(1.-.4*on));
+        c=mix(c,c*vec3(1.,.74,.76)+vec3(.20,.07,.08),wall*.7*gain); // the side wall
+        float line=smoothstep(.945,.972,q)*(1.-smoothstep(.985,1.,q)); c+=gain*line*vec3(1.,.72,.62)*(.10+.75*pow(max(0.,dot(n,normalize(L.xy))),3.))*(.45+.55*on);
+        gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}`});
+    const o=new T.Mesh(geo,mat); o.frustumCulled=false; o.renderOrder=2; S1.add(o); return mat; });
+  // light over everything for the moment in which the camera goes through the glass
+  const S3=new T.Scene(), flash=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{k:{value:0},rim:{value:0},asp:{value:1}},vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:'varying vec2 v;uniform float k,rim,asp;void main(){ vec2 p=vec2(v.x*asp,v.y); float d=length(v*vec2(.86,1.)), s=(v.x*.8+v.y*.6-(1.-rim)*2.6+1.1)/.42, streak=exp(-s*s), a=k*(.35+.65*streak)+rim*smoothstep(.80,1.35,d)*.8; gl_FragColor=vec4(mix(vec3(1.,.62,.50),vec3(1.,.95,.86),streak),clamp(a,0.,1.));\n#include <colorspace_fragment>\n}'})); flash.frustumCulled=false; S3.add(flash);
   const HOLE=V(...px(440,372),0);
 
   /* state */
-  let area=null, shown='engineer', over=null, foc=null, target=0, p=0, from=0, t0=0, dur=1, wt0=now(), visits=0, dark=1, land=null, dirty=4, lastMove=0, resting=false;
+  let area=null, shown='engineer', over=null, foc=null, target=0, p=0, from=0, speed=0, v0=0, vEnd=0, t0=0, dur=1, wt0=now(), visits=0, land=null, dirty=4, lastMove=now(), resting=false, life=0, born=null, pace=1, lean=0, leanV=0, go=0, pointed=null, turn=0;
+  const eyes=[{cur:'engineer',next:null,k:0,on:0,till:7},{cur:'researcher',next:null,k:0,on:0,till:3.6}], clk={engineer:0,researcher:0,powerlifter:0}; let gymReady=false, idle=0;
+  const land_={in:0,inV:0,back:0,backV:0}; // what is left of the speed when the camera arrives, on a spring: in the room, and in front of the portrait
   const mouse={x:0,y:0,sx:0,sy:0};
   const wcam=k=>{ const c=phone()?worlds[k].phone:worlds[k].cam, pos=V(...c[0]), at=V(...c[1]), room=W*.47/H, need=worlds[k].fit;
     const fov=!phone()&&need>room?Math.min(worlds[k].wide||90,360/Math.PI*Math.atan(Math.tan(c[2]*Math.PI/360)*need/room)):c[2]; // a narrow window sees further up and down, so nothing slips under the story
     return {pos,q:lookQ(pos,at),fov}; };
-  const wake=()=>{dirty=4;lastMove=now();};
-  function dress(){ const k=area||shown; for(const a of AREAS) worlds[a].g.visible=a===k; wake(); }
+  const wake=()=>{dirty=4;lastMove=now();}, only=k=>{ for(const a of AREAS) worlds[a].g.visible=a===k; };
+  function dress(){ only(area||shown); wake(); }
   settle=()=>{ const l=land; land=null; l?.(); };
   const want=()=>over||foc; // the card under the pointer, else the one with visible keyboard focus
   const portal=()=>{ const k=p!==target?Math.min(1,Math.sqrt(2.1e6/(size.x*size.y))):0; RT.setSize(Math.max(4,Math.round(size.x*k)),Math.max(4,Math.round(size.y*k))); };
-  function finish(){ p=target; if(!p) area=null; portal(); dress(); settle(); }
-  function place(k){ area=k; if(k) shown=k; target=k?1:0; wt0=now(); finish(); }
-  function fly(to,d){ settle(); target=to; from=p; t0=now(); dur=d; if(still||p===to){ finish(); return Promise.resolve(); } portal(); wake(); return new Promise(r=>{land=r;}); }
+  function finish(){ p=target; const v=speed; speed=0; if(!still){ if(p){ land_.inV+=v*DIST*.5/(1-CUT); } else { land_.backV-=v*9; me.wave(1.5); me.nudge(-.10); } }
+    if(!p&&area){ clk[area]=Math.max(0,now()-wt0); eyes.forEach((q,i)=>{ q.cur=area; q.next=null; q.k=0; q.till=idle+(i?1.4:5); }); shown=area; area=null; } portal(); dress(); settle(); }
+  function place(k){ area=k; if(k) shown=k; target=k?1:0; speed=0; go=k?1:0; land_.in=land_.inV=land_.back=land_.backV=0; wt0=now(); p=target; if(!p) area=null; portal(); dress(); settle(); }
+  function fly(to,d){ settle(); target=to; from=p; v0=speed; vEnd=to?.34:-.42; t0=now(); dur=d; if(still||p===to){ finish(); return Promise.resolve(); } if(to) me.wave(-.55); portal(); wake(); return new Promise(r=>{land=r;}); }
   const api={
-    open(k){ gen++; unveil(); area=shown=k; wt0=now(); dress(); return fly(1,visits++?1.15:1.75); },
-    close(){ gen++; unveil(); return area?fly(0,.95):Promise.resolve(); },
+    open(k){ gen++; unveil(); if(area!==k){ wt0=now(); go=0; } area=shown=k; dress(); return fly(1,visits++?1.45:2.0); },
+    close(){ gen++; unveil(); return area?fly(0,1.25):Promise.resolve(); },
     set(k){ gen++; unveil(); place(k); },
     async swap(k,mid){ const id=++gen; unveil(); if(still){ place(k); mid(); return; } veil.style.background=PAINT;
       try { await veil.animate([edge(-30,-40),edge(100,-40)],{duration:230,easing:'cubic-bezier(.45,0,.7,1)',fill:'forwards'}).finished; } catch { return; } // cancelled by a newer call
       if(id!==gen||dead) return; unveil(); place(k); mid(); veil.animate([edge(-30,140),edge(100,140)],{duration:300,easing:'cubic-bezier(.3,0,.5,1)'}); },
     cancel(){ gen++; unveil(); }, // a swap called off before the next world was placed: the scene stays as it is
-    still(v){ still=v; if(v){ mouse.x=mouse.y=mouse.sx=mouse.sy=0; if(p!==target) finish(); } wake(); },
+    still(v){ still=v; if(v){ mouse.x=mouse.y=mouse.sx=mouse.sy=0; me.rest(); life=0; lean=leanV=0; land_.in=land_.inV=land_.back=land_.backV=0; if(p!==target) place(target?area:null); } wake(); },
     rest(v){ if(resting&&!v) wake(); resting=v; }, // the picture is scrolled out of sight: draw nothing
     flying:()=>p!==target, skip(){ if(p!==target) t0=-99; },
-    state:()=>({area,shown,p,target,ratio,world:area||(want()===shown?shown:null),portal:[RT.width,RT.height]}), freeze(x){ p=target=from=x; wake(); }, // freeze: for screenshots of the flight
+    state:()=>({area,shown,p,target,ratio,world:area||(want()===shown?shown:null),eyes:eyes.map(q=>q.next||q.cur),life,portal:[RT.width,RT.height]}), freeze(x){ p=target=from=x; go=1; wake(); }, // freeze: for screenshots of the flight
   };
 
-  /* camera: hub framing, then a curve into the lens, then the same camera inside the world */
-  function camera(){
-    const asp=W/H, at=phone()?V(.16,.13,0):V(.06,.28,0), hp=at.clone();
+  /* camera: hub framing, then past his cheek and into the near lens, then the same camera inside the world */
+  const rest=V(0,0,4), hp=V(0,0,4);
+  function camera(dt){
+    const asp=W/H, at=phone()?V(.16,.13,0):V(.06,.28,0); rest.copy(at);
     // pixels per unit on a phone: the same formula as --u in the page's CSS
-    const u=Math.min(W/1.22,H*.3447,H>520?(H*.5-172)/.81:1e9); hp.z=phone()?H/2/Math.tan(35*Math.PI/360)/u:3.98;
-    mouse.sx+=(mouse.x-mouse.sx)*.06; mouse.sy+=(mouse.y-mouse.sy)*.06; const calm=1-sm(0,.3,p); hp.x+=mouse.sx*.10*calm; hp.y-=mouse.sy*.05*calm;
-    const hq=lookQ(hp,at), e=ease(p); let pos=hp,q=hq,f=35,inside=false,side=0;
-    if(area&&e>0){ const w=wcam(area), cut=.62;
-      if(e<cut){ const t=e/cut,u=1-t,B=HOLE.clone().setZ(Math.min(1.1,hp.distanceTo(HOLE)*.3)),D=HOLE.clone().setZ(.012); pos=hp.clone().multiplyScalar(u*u).addScaledVector(B,2*u*t).addScaledVector(D,t*t); q=hq.clone().slerp(new T.Quaternion(),sm(0,.8,t)); f=35+(w.fov-35)*t; }
-      else { const t=(e-cut)/(1-cut); pos=w.pos.clone().add(V(0,0,DIST*(1-t)).applyQuaternion(w.q)); q=w.q; f=w.fov+Math.sin(Math.PI*t)*10; inside=true; side=sm(.25,1,t); }
-      if(e>.98&&fine&&!still) pos=pos.clone().add(V(mouse.sx*.22,-mouse.sy*.10,0).applyQuaternion(q)); }
-    cam.position.copy(pos); cam.quaternion.copy(q); cam.fov=f; cam.aspect=asp; cam.near=inside?.15:.01; // only the flight through the lens needs to see that close
+    const u=Math.min(W/1.22,H*.3447,H>520?(H*.5-172)/.81:1e9); rest.z=phone()?H/2/Math.tan(35*Math.PI/360)/u:3.98; me.u.eye.value.copy(rest); hp.copy(rest);
+    const m=1-Math.exp(-dt*4); mouse.sx+=(mouse.x-mouse.sx)*m; mouse.sy+=(mouse.y-mouse.sy)*m;
+    const spring=(x,v,goal,w,d)=>{ for(let i=0,k=Math.max(1,Math.ceil(dt/.01)),h=dt/k;i<k;i++){ v+=((goal-x)*w*w-2*d*w*v)*h; x+=v*h; } return [x,v]; };
+    [lean,leanV]=spring(lean,leanV,!area&&!still&&(want()||pointed!==null)?1:0,5.2,.72); [land_.in,land_.inV]=spring(land_.in,land_.inV,0,7.5,.52); [land_.back,land_.backV]=spring(land_.back,land_.backV,0,6.8,.50);
+    const calm=1-sm(0,.3,p); hp.x+=(mouse.sx*.20+life*.030*Math.sin(idle*.27))*calm; hp.y-=(mouse.sy*.10+life*.016*Math.sin(idle*.21+1))*calm; hp.lerp(HOLE,lean*.05); hp.z+=land_.back;
+    const e=clamp(p), hq=lookQ(hp,at.clone().lerp(HOLE,lean*.05)); let pos=hp,q=hq,f=35,inside=false,side=0;
+    if(area&&e>0){ const w=wcam(area);
+      if(e<CUT){ const t=e/CUT; pos=bez(hp,V(mixed(hp.x,HOLE.x,.55)-.55,HOLE.y-.36,mixed(hp.z,0,.52)),HOLE.clone().add(V(-.03,-.01,.62)),HOLE.clone().setZ(.012),t); // low past his jaw, then straight through the glass
+        const aim=lookQ(pos,HOLE.clone().setZ(Math.min(-.02,pos.z-.6)).lerp(HOLE,1-sm(.55,.95,t))); q=hq.clone().slerp(aim,sm(0,.55,t)).slerp(new T.Quaternion(),sm(.62,1,t)); q.multiply(new T.Quaternion().setFromAxisAngle(V(0,0,1),-.075*Math.sin(Math.PI*sm(.05,1,t)))); f=mixed(35,w.fov,sm(.15,1,t)); }
+      else { const t=(e-CUT)/(1-CUT), a=.80, b=.50, g=t*(a+t*(3-2*a-b+t*(a+b-2))); pos=w.pos.clone().add(V(0,-.35*land_.in,DIST*(1-g)-land_.in).applyQuaternion(w.q)); q=w.q.clone().multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-.05*land_.in)); f=w.fov+Math.sin(Math.PI*t)*9; inside=true; side=sm(.2,1,t); }
+      if(fine&&!still&&inside) pos=pos.clone().add(V(mouse.sx*.22,-mouse.sy*.10,0).multiplyScalar(sm(.9,1,e)).applyQuaternion(q)); }
+    cam.position.copy(pos); cam.quaternion.copy(q); cam.fov=f; cam.aspect=asp; cam.near=inside?.15:.004; // only the flight through the lens needs to see that close
     if(side>0){ if(phone()) cam.setViewOffset(W,H,0,H*.27*side,W,H); else cam.setViewOffset(W,H,W*.255*side,0,W,H); } else cam.clearViewOffset(); // make room for the story
     cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); return {e,inside};
   }
   const air=w=>{ S2.background.set(w.bg); S2.fog.color.set(w.bg); [S2.fog.near,S2.fog.far]=w.fog||[50,90]; };
   const into=(target_,c)=>{ R.setRenderTarget(target_); R.render(S2,c); R.setRenderTarget(null); };
 
-  let last=0, slow=0, n=0;
+  // The rooms from outside: the same framing whatever the lens, and the eye really moves in front of it, so what is far in the room follows the viewer
+  function peep(w,k=1){ const s=1.7*k, dx=clamp((cam.position.x-rest.x)*s,-.7,.7), dy=clamp((cam.position.y-rest.y)*s,-.35,.35); pcam.clearViewOffset(); pcam.position.set(...w.pre[0]); pcam.position.x+=dx; pcam.position.y+=dy; pcam.quaternion.copy(lookQ(pcam.position,V(...w.pre[1]))); pcam.fov=w.pre[2]; pcam.aspect=FRAME; pcam.near=.15; pcam.updateProjectionMatrix(); pcam.updateMatrixWorld(true); }
+  function room(k,t){ const w=worlds[k]; only(k); w.span=1; w.tick(still?6:t,9,still?w.pose:k==='powerlifter'&&!gymReady?0:clk[k]); air(w); peep(w); into(ROOM[k],pcam); }
+  // Two lenses, three rooms: they take turns, strip by strip. A card brings its room into both, the lens under the pointer keeps the one it shows
+  function look(dt,hover){
+    eyes.forEach((q,i)=>{ const other=eyes[1-i];
+      if(q.next){ q.k+=dt/(hover?.38:.95); if(q.k>=1){ q.cur=q.next; q.next=null; q.k=0; q.till=idle+7; } }
+      else if(!area){ let go_=null; if(hover) go_=hover; else if(!still&&pointed!==i&&idle>q.till&&!other.next){ go_=AREAS.find(k=>k!==q.cur&&k!==other.cur); } else if(i&&!still&&q.cur===other.cur&&pointed===null&&idle>q.till) go_=AREAS.find(k=>k!==other.cur);
+        if(go_&&go_!==q.cur){ if(still) q.cur=go_; else { q.next=go_; q.k=0; } } }
+      const on=area||hover||pointed===i?1:0; q.on+=(on-q.on)*(still?1:1-Math.exp(-dt*(on?9:4))); });
+  }
+
+  let last=0, slow=0, n=0, count=0, heavy=1;
   function frame(ts){
     if(dead) return; requestAnimationFrame(frame);
     if(document.hidden||!canvas.clientWidth) return; // hidden on Research and CV
     if(canvas.clientWidth!==W||canvas.clientHeight!==H) resize();
     const t=ts?ts/1000:now(), flying=p!==target; if(resting&&!flying||still&&dirty<=0) return; // ts: the display's own clock, so steps are even
-    const calm=!flying&&t-lastMove>1.5&&t-wt0>4&&!(area&&worlds[area].smooth); if(t-last<(calm?.030:.012)) return;
-    const dt=t-last; last=t; dirty--;
+    const hover=want(), quiet=!flying&&t-lastMove>2.5&&!me.busy();
+    if(!area&&pace<=0&&quiet&&dirty<=0) return; // nobody has touched anything for a while: the scene has come to rest
+    const calm=area?quiet&&t-wt0>4&&!worlds[area].smooth:quiet&&!hover; if(t-last<(calm?.030:.007)) return;
+    const real=t-last, dt=Math.min(.05,real); last=t; dirty--; count++;
     // drop resolution rather than frames on a slow GPU
-    if(flying&&dt<.25){ slow+=dt; if(++n===24){ if(slow/n>.026&&ratio>.8){ ratio=Math.max(.75,ratio*.75); resize(); } slow=n=0; } }
-    if(flying){ const u=dur?clamp((t-t0)/dur):1; p=from+(target-from)*u; if(u>=1) finish(); else if(target&&u>.84) settle(); } // the story comes in while the camera slows down
-    const hover=want();
-    if(!area){ if(hover&&shown!==hover&&(dark>.6||still)){ shown=hover; wt0=t; dress(); }
-      if(!hover&&dark>.995&&t-lastMove>1.5&&dirty<=0) return; } // nothing moves at rest
+    if(!calm&&real<.12&&t-(born??t)>2){ slow+=real; if(++n===(flying?24:60)){ if(slow/n>(flying?.026:.022)){ heavy=2; if(ratio>.8){ ratio=Math.max(.75,ratio*.75); resize(); } } slow=n=0; } } else slow=n=0;
+    if(flying){ const u=dur?clamp((t-t0)/dur):1, was=p; p=path(from,v0,target,vEnd,dur,u); if(real>0) speed=(p-was)/real; if(u>=1){ speed=vEnd; finish(); } else if(target&&u>.84) settle(); } // the story comes in while the camera slows down
+    pace=clamp(pace+(t-lastMove>60&&!area?-dt/3:dt*2)); const step=dt*pace; idle+=step;
+    if(!still&&!area){ born??=t; const was=life; life=sm(.25,2.2,t-born); if(!was&&life) me.wave(.55); }
+    look(dt,hover); go=clamp(go+dt/.42*(area?1:-1)); if(still) go=area?1:0;
     const k=area||shown, w=worlds[k], wt=still?6:Math.max(0,t-wt0);
-    w.tick(still?6:t,still?9:area?wt-(w.arrive||0):9,still?w.pose:area?wt:w.glimpse??t); // time, time since arrival, time of a run that starts with the visit
-    const {e,inside}=camera(); // after tick: a world may move its own camera
-    face.uniforms.off.value=area?e*.35:0; face.uniforms.seed.value=Math.floor(t*6);
-    air(w); w.span=phone()?1:.47; // the part of the canvas that the story leaves free
-    hub.style.opacity=area?1-sm(0,.16,e):'';
-    if(inside){ R.render(S2,cam); return; }
-    pcam.clearViewOffset(); pcam.position.set(...w.pre[0]); pcam.quaternion.copy(lookQ(V(...w.pre[0]),V(...w.pre[1]))); pcam.fov=w.pre[2]; pcam.aspect=FRAME; pcam.near=.15; pcam.updateProjectionMatrix(); pcam.updateMatrixWorld(true); into(PRE,pcam); const mark=[0,.4].map(y=>V(...w.pre[1]).add(V(0,y,0))), far=mark.map(v=>v.clone().project(pcam)); // the middle of the picture and a point above it: where both views show them
-    const thru=area?sm(.36,.56,e):0;
+    if(area){ only(k); w.span=phone()?1:.47; // the part of the canvas that the story leaves free
+      w.tick(still?6:t,still?9:wt-(w.arrive||0),still?w.pose:wt); } // time, time since arrival, time of a run that starts with the visit
+    const {e,inside}=camera(dt); // after tick: a world may move its own camera
+    if(area) air(w);
+    if(area||hub.style.opacity){ hub.style.opacity=area?1-sm(.02,.17,e):''; hub.style.setProperty('--go',area?sm(0,.22,e).toFixed(3):0); }
+    const z=(e-CUT)/.05, lit=area&&!still&&flying?Math.exp(-z*z):0, rim=area&&!still&&inside?1-sm(0,.16,e-CUT):0; flash.material.uniforms.k.value=lit*.62; flash.material.uniforms.rim.value=inside?rim:1; flash.material.uniforms.asp.value=W/H;
+    const shine=()=>{ if(lit<.004&&rim<.004) return; R.autoClear=false; R.render(S3,cam); R.autoClear=true; };
+    me.M.near+=((still||!me.M.on?0:t-lastMove<1.6?1:.35)-me.M.near)*(1-Math.exp(-dt*2.6)); if(!inside) me.tick(step,{calm:1-sm(0,.25,e),flight:area?sm(.05,.9,e/CUT):0,life:still?0:life});
+    if(inside){ R.render(S2,cam); shine(); return; }
+    const all=[...new Set(eyes.flatMap(q=>[q.cur,q.next]))].filter(Boolean); let far=null, mark=null;
+    if(go<1){ all.forEach((k,i)=>{ if(!still) clk[k]+=step; if(still||dirty>0||flying||(count+i)%(Math.max(all.length,2)*heavy)===0) room(k,t); }); }
+    if(area){ only(k); air(w); if(go<1&&k!=='powerlifter') w.tick(still?6:t,still?9:wt-(w.arrive||0),still?w.pose:wt); peep(w,1-sm(.05,.3,e)); into(PRE,pcam); mark=[0,.4].map(y=>V(...w.pre[1]).add(V(0,y,0))); far=mark.map(v=>v.clone().project(pcam)); } // the middle of the picture and a point above it: where both views show them
+    const thru=area?sm(.35,.52,e):0;
     if(thru>0){ const c=wcam(area), M=new T.Matrix4().compose(c.pos.clone().add(V(0,0,DIST).applyQuaternion(c.q)),c.q,ONE).multiply(new T.Matrix4().makeTranslation(-HOLE.x,-HOLE.y,-HOLE.z)).multiply(cam.matrixWorld);
       M.decompose(pcam.position,pcam.quaternion,pcam.scale); pcam.projectionMatrix.copy(cam.projectionMatrix); pcam.projectionMatrixInverse.copy(cam.projectionMatrixInverse); pcam.updateMatrixWorld(true); into(RT,pcam);
       const o=HOLE.clone().project(cam), sx=HOLE.clone().add(V(.01,0,0)).project(cam).sub(o).x*100, sy=HOLE.clone().add(V(0,.01,0)).project(cam).sub(o).y*100, [n0,n1]=mark.map(v=>{ const q=v.clone().project(pcam); return [HOLE.x+(q.x-o.x)/sx,HOLE.y+(q.y-o.y)/sy]; });
       glass.forEach(({uniforms:g})=>{ const q=g.bb.value, [x,y,top]=[q.x+(far[0].x+1)/2*q.z,q.y+(far[0].y+1)/2*q.w,q.y+(far[1].y+1)/2*q.w], h0=top-y, h1=n1[1]-n0[1], h=h0**(1-thru)*h1**thru, wide=q.z/q.w/FRAME;
-        g.a.value.set(x,y,...n0); g.b.value.set(mixed(x,n0[0],thru),mixed(y,n0[1],thru),sx*size.x/2,sy*size.y/2); g.m.value.set(h0/h*wide**thru,h0/h,h1/h*wide**(thru-1),h1/h); }); }
-    else glass.forEach(({uniforms:g})=>{ g.a.value.set(0,0,0,0); g.b.value.set(0,0,0,0); g.m.value.set(1,1,1,1); });
-    const goal=area||hover===shown?0:1; dark+=(goal-dark)*(still?1:.16);
-    glass.forEach(g=>{ g.uniforms.k.value=dark; g.uniforms.thru.value=thru; });
-    R.render(S1,cam);
+        g.a.value.set(x,y,...n0); g.b.value.set(mixed(x,n0[0],thru),mixed(y,n0[1],thru),sx*size.x/2,sy*size.y/2); g.f.value.set(h0/h*wide**thru,h0/h,h1/h*wide**(thru-1),h1/h); }); }
+    else glass.forEach(({uniforms:g})=>{ g.a.value.set(0,0,0,0); g.b.value.set(0,0,0,0); g.f.value.set(1,1,1,1); });
+    glass.forEach(({uniforms:g},i)=>{ const q=eyes[i]; g.A.value=ROOM[q.cur].texture; g.B.value=ROOM[q.next||q.cur].texture; g.mixv.value=q.k; g.on.value=q.on; g.gain.value=still?1:sm(.15,.8,area?1:life); g.go.value=go; g.thru.value=thru; g.flown.value=sm(.1,.5,e); g.shift.value.x=(i?-.03:.03)*(1-sm(.05,.3,e)); });
+    const near=sm(.24,.56,e); me.u.smear.value.set((HOLE.x-X0)/WIDE,HOLE.y/2+.5,flying?Math.min(.16,Math.abs(speed)*near*.13):0);
+    me.dust(size.y/2/Math.tan(cam.fov*Math.PI/360)); R.render(S1,cam); shine();
   }
-  function resize(){ W=canvas.clientWidth||innerWidth; H=canvas.clientHeight||innerHeight; R.setPixelRatio(ratio); R.setSize(W,H,false); R.getDrawingBufferSize(size); portal(); glass.forEach(g=>g.uniforms.res.value.copy(size)); wake(); }
+  function resize(){ W=canvas.clientWidth||innerWidth; H=canvas.clientHeight||innerHeight; R.setPixelRatio(ratio); R.setSize(W,H,false); R.getDrawingBufferSize(size); portal(); const u=(phone()?Math.min(W/1.22,H*.3447):H*.3984)*ratio, w=Math.round(clamp(u*.24*2.2,160,600)); for(const k of AREAS) ROOM[k].setSize(w,Math.round(w/FRAME)); // two pixels of a room for one of the glass
+    glass.forEach(g=>g.uniforms.res.value.copy(size)); wake(); }
   ratio=Math.min(devicePixelRatio,innerWidth<=860?1.75:2); resize();
+  // the pointer over the picture: where it is there, how fast it goes, and which lens lies under it
+  const spot=e=>{ const h=Math.tan(35*Math.PI/360)*rest.z, r=canvas.getBoundingClientRect(); return new T.Vector2(rest.x+((e.clientX-r.left)/W*2-1)*h*W/H,rest.y-((e.clientY-r.top)/H*2-1)*h); };
+  const hit=q=>{ const i=shapes.findIndex(s=>{ let c=false; for(let a=0,b=s.length-1;a<s.length;b=a++) if((s[a].y>q.y)!==(s[b].y>q.y)&&q.x<(s[b].x-s[a].x)*(q.y-s[a].y)/(s[b].y-s[a].y)+s[a].x) c=!c; return c; }); return i<0?null:i; }, shows=i=>eyes[i].next||eyes[i].cur;
+  const point=i=>{ if(i===pointed) return; pointed=i; hub.style.cursor=i===null?'':'pointer'; const k=i===null?null:shows(i); nodes.forEach(n=>{ const on=n.dataset.area===k; if(on!==n.classList.contains('wake')){ n.classList.toggle('wake',on); n.dispatchEvent(new CustomEvent('lens',{detail:on})); } }); wake(); };
+  on(hub,'click',e=>{ if(area||p!==target||e.target.closest('a')) return; const q=spot(e), i=hit(q); if(i!==null){ const k=shows(i); point(null); location.hash=k; } else if(!still){ me.wave(.8,[(q.x-X0)*PX,(1-q.y)*PX]); wake(); } });
   nodes.forEach(n=>{ const k=n.dataset.area, seen=()=>{ if(n.matches(':focus-visible')) foc=k; wake(); };
     on(n,'pointerenter',()=>{ over=k; wake(); }); on(n,'pointerleave',()=>{ if(over===k) over=null; wake(); });
     on(n,'focus',seen); on(n,'blur',()=>{ if(foc===k) foc=null; wake(); }); if(fine&&n.matches(':hover')) over=k; if(n===document.activeElement) seen(); });
-  if(fine) on(window,'pointermove',e=>{ if(still) return; mouse.x=e.clientX/innerWidth*2-1;mouse.y=e.clientY/innerHeight*2-1;lastMove=now(); });
+  if(fine){ let was=null; on(window,'pointermove',e=>{ if(area||p!==target){ was=null; point(null); } else { const q=spot(e), M=me.M; point(e.target.closest?.('a')?null:hit(q)); if(was&&!still){ M.vx=clamp(M.vx+(q.x-was.x)*5,-1.4,1.4); M.vy=clamp(M.vy+(q.y-was.y)*-5,-1.4,1.4); } was=q; M.on=true; M.x=(q.x-X0)*PX; M.y=(1-q.y)*PX; }
+      if(still) return; mouse.x=e.clientX/innerWidth*2-1;mouse.y=e.clientY/innerHeight*2-1;lastMove=now(); });
+    on(document.documentElement,'pointerleave',()=>{ was=null; mouse.x=mouse.y=0; me.M.on=false; point(null); }); }
   R.compile(S2,cam); dress(); frame(); live=true;
   // the frames of the gym story come after the scene is up; one picture per pause goes to the GPU, never during a flight
   const pause=()=>new Promise(r=>(window.requestIdleCallback||(f=>setTimeout(f,60)))(r)), w=worlds.powerlifter;
-  (async()=>{ await pause(); const got={}; await Promise.all(w.later.map(async n=>{ got[n]=await load(n); })); for(const n in got){ do await pause(); while(p!==target&&!dead); if(dead) return; R.initTexture(got[n]); } w.arrived(got); R.compile(S2,cam); wake(); })().catch(err=>console.warn('The gym story is off:',err?.message||'a picture did not load'));
+  (async()=>{ await pause(); const got={}; await Promise.all(w.later.map(async n=>{ got[n]=await load(n); })); for(const n in got){ do await pause(); while(p!==target&&!dead); if(dead) return; R.initTexture(got[n]); } w.arrived(got); gymReady=true; clk.powerlifter=0; R.compile(S2,cam); wake(); })().catch(err=>console.warn('The gym story is off:',err?.message||'a picture did not load'));
   return api;
 }
