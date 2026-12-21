@@ -26,8 +26,8 @@ function projector(tex,{src,f,hy,far,back,rim=0}){ tex.wrapS=tex.wrapT=T.Mirrore
       z=max(.35,z); vec2 uv=vec2(.5+d.x/z*f/asp,hy+d.y/z*f); vec3 c=texture2D(map,uv).rgb;
       vec2 o=max(vec2(0.),abs(uv-.5)-.5); if(al>.5) o.x=max(0.,abs(d.x/(src.z-back)*f/asp)-.5)*(1.-smoothstep(0.,4.,w.z-back)); // the haze of the wall runs out over the floor
       c=mix(c,far,.7*smoothstep(0.,.42,max(o.x,o.y)));
-      // rim: light floods in where the picture ends, so its mirrored copies never show
-      float m=al>.5?(abs(d.x)-1.1-.345*max(0.,-d.z))*.14:max(abs(uv.x-.5)-.5,(uv.y-1.)*2.); c=mix(c,vec3(1.,.90,.80)/gain,rim*smoothstep(-.12,.20,m)); vec2 g=floor(gl_FragCoord.xy*.75); c*=1.+(fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5)-.5)*.10; gl_FragColor=vec4(c*gain,1.); }`)}); }
+      // rim: evening light floods in where the picture ends and deepens outwards, so its mirrored copies never show
+      float m=al>.5?(abs(d.x)-1.1-.345*max(0.,-d.z))*.14:max(abs(uv.x-.5)-.5,(uv.y-1.)*2.); c=mix(c,mix(vec3(1.,.84,.70),vec3(.80,.43,.40),smoothstep(.05,.75,m))/gain,rim*smoothstep(-.12,.20,m)); vec2 g=floor(gl_FragCoord.xy*.75); c*=1.+(fract(sin(dot(g,vec2(12.9898,78.233)))*43758.5)-.5)*.10; gl_FragColor=vec4(c*gain,1.); }`)}); }
 
 // The cut-out with a little relief: it catches parallax like a low bas-relief, the face and folds stay photographic.
 function person(tex,ztex,{height=1.85,y=0,turn=0,fade=0,deep=.16,neck=0}){ const asp=tex.image.width/tex.image.height, geo=new T.PlaneGeometry(height*asp,height,Math.round(90*Math.max(1,asp)),130); geo.translate(0,height/2,0);

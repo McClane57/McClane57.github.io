@@ -23,7 +23,7 @@ const LOOSE=[[262,51,382,64,.34],[186,295,284,308,.52],[205,224,300,237,.20],[23
 
 export function portrait({tex,mask,relief,shapes,paper}){
   const S=new T.Scene(), pap=new T.Color(paper); S.background=pap;
-  const u={eye:{value:new T.Vector3(0,0,4)},turn:{value:new T.Vector3()},air:{value:new T.Vector2()},life:{value:0},time:{value:0},sun:{value:new T.Vector3(.6,.4,.7)},sunAt:{value:new T.Vector3(X(905),Y(300),.19)},smear:{value:new T.Vector3()},wind:{value:new T.Vector2()},t:{value:tex},m:{value:mask},paper:{value:pap}};
+  const u={eye:{value:new T.Vector3(0,0,4)},turn:{value:new T.Vector3()},air:{value:new T.Vector2()},life:{value:0},time:{value:0},sun:{value:new T.Vector3(.6,.4,.7)},sunAt:{value:new T.Vector3(X(905),Y(300),.19)},smear:{value:new T.Vector3()},tear:{value:new T.Vector3(0,1,1)},wind:{value:new T.Vector2()},t:{value:tex},m:{value:mask},paper:{value:pap}};
 
   /* the strips without him: every row runs on behind the head as its own mirror image. Drawn once */
   const plate=new T.WebGLRenderTarget(1200,768,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,depthBuffer:false}); plate.texture.colorSpace=T.SRGBColorSpace; plate.texture.anisotropy=4;
@@ -37,6 +37,7 @@ export function portrait({tex,mask,relief,shapes,paper}){
   ROWS.forEach((r,side)=>{ for(let i=0;i<r.length-1;i++) list.push({x0:side?560:0,x1:side?1200:640,y0:r[i],y1:r[i+1],z:-seeded(.14,.70),side:side*2-1}); });
   list.sort((a,b)=>a.z-b.z); LOOSE.forEach(([x0,y0,x1,y1,z])=>list.push({x0,x1,y0,y1,z,loose:1,side:x0>560?1:-1}));
   for(const s of list) Object.assign(s,{x:0,v:0,l:0,lift:0,w:seeded(6.5,12),d:seeded(.26,.42),f:[seeded(.17,.5),seeded(.6,1.1),seeded(0,9),seeded(0,9)],g:seeded(.6,1.4)});
+  for(const s of list) if(s.side>0&&s.y1>236&&s.y0<350) s.g*=.22; // beside the glasses a long strip would read as a spike on the frame
   const N=list.length, pos=new Float32Array(N*12), uvs=new Float32Array(N*8), box=new Float32Array(N*16), lit=new Float32Array(N*8), idx=[];
   list.forEach((s,i)=>{ for(let k=0;k<4;k++){ const r=k&1, b=k>>1, o=s.still?0:s.loose?0:.8, y=(b?s.y1+o:s.y0-o); uvs.set([(r?s.x1:s.x0)/1200,1-y/768],i*8+k*2); box.set([b,s.y1-s.y0,s.loose?1:0,r],i*16+k*4); } idx.push(i*4,i*4+2,i*4+1,i*4+1,i*4+2,i*4+3); });
   const geo=new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage)).setAttribute('uv',new T.BufferAttribute(uvs,2)).setAttribute('box',new T.BufferAttribute(box,4)).setAttribute('lit',new T.BufferAttribute(lit,2).setUsage(T.DynamicDrawUsage)); geo.setIndex(idx);
@@ -64,10 +65,10 @@ export function portrait({tex,mask,relief,shapes,paper}){
     bp.setZ(i,z); const py=(1-y)*PX, px=(x-X0)*PX; ex.set([1-sm(395,585,py+(px-480)*.10),at(1,a,b),at(2,a,b),0],i*4); }
   body.setAttribute('normal',new T.BufferAttribute(nn,3)); body.setAttribute('ex',new T.BufferAttribute(ex,4));
   const him=new T.Mesh(body,new T.ShaderMaterial({transparent:true,uniforms:u,
-    vertexShader:POSE+'attribute vec4 ex;varying vec2 v;varying vec3 N,w;varying vec4 e;void main(){v=uv;e=ex;N=normal;vec3 p=posed(position,ex.x);w=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
-    fragmentShader:out(`varying vec2 v;varying vec3 N,w;varying vec4 e;uniform sampler2D t,m;uniform vec3 sun,smear;uniform float life,time;
+    vertexShader:POSE+'attribute vec4 ex;varying vec2 v_;varying vec3 N,w;varying vec4 e;void main(){v_=uv;e=ex;N=normal;vec3 p=posed(position,ex.x);w=p;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+    fragmentShader:out(`varying vec2 v_;varying vec3 N,w;varying vec4 e;uniform sampler2D t,m;uniform vec3 sun,smear,tear;uniform float life,time;
     float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
-    void main(){ vec2 d=(v-smear.xy)*smear.z; float j=h(gl_FragCoord.xy)-.5; vec4 q=vec4(0.); if(smear.z>.001){ for(float i=-3.;i<4.;i++){ vec2 p=v-d*(i+j)/6.; float a=texture2D(m,p).r; q+=vec4(texture2D(t,p).rgb*a,a); } q/=7.; q.rgb/=max(.001,q.a); } else q=vec4(texture2D(t,v).rgb,texture2D(m,v).r); // what rushes past the camera is smeared
+    void main(){ vec2 v=v_; if(tear.x>0.){ vec2 s=gl_FragCoord.xy/tear.yz*2.-1.; float r=floor(s.y*21.); v.x+=(h(vec2(r,floor(tear.x*4.)))-.5)*.05*tear.x*smoothstep(.40,1.,abs(s.x)); } vec2 d=(v-smear.xy)*smear.z; float j=h(gl_FragCoord.xy)-.5; vec4 q=vec4(0.); if(smear.z>.001){ for(float i=-3.;i<4.;i++){ vec2 p=v-d*(i+j)/6.; float a=texture2D(m,p).r; q+=vec4(texture2D(t,p).rgb*a,a); } q/=7.; q.rgb/=max(.001,q.a); } else q=vec4(texture2D(t,v).rgb,texture2D(m,v).r); // what rushes past the camera is smeared
       if(q.a<.004) discard; vec3 c=q.rgb, soft=textureLod(t,v,3.2).rgb; float fine=dot(c-soft,vec3(.4,.45,.15)), y=dot(c,vec3(.3,.55,.15));
       vec3 n=normalize(N), L=normalize(sun), L0=normalize(vec3(.62,.42,.66)); float g=dot(n,L)-dot(n,L0); c*=1.+life*clamp(g*1.15,-.24,.34)*vec3(1.,.90,.80);
       // a slow light runs through the hair and the beard: only strands that already shine take it
@@ -75,12 +76,12 @@ export function portrait({tex,mask,relief,shapes,paper}){
       float skin=(1.-e.y)*(1.-e.z)*smoothstep(.02,.10,c.r-c.b)*e.x; vec3 V=normalize(cameraPosition-w); c+=life*skin*vec3(1.,.66,.48)*pow(max(0.,dot(reflect(-L,n),V)),9.)*.13;
       gl_FragColor=vec4(c,q.a); }`)})); him.frustumCulled=false; him.renderOrder=1; S.add(him);
 
-  /* dust in the light: white over dark cloth, warm over the paper */
+  /* dust in the light behind him */
   const D=130, dp=new Float32Array(D*3), ds=new Float32Array(D*4); for(let i=0;i<D;i++){ const z=i%3?seeded(-.55,.35):seeded(.35,1.9), k=(4-z)/4; dp.set([(.06+seeded(-1.7,1.7))*k,seeded(-1.05,.95)*k,z],i*3); ds.set([seeded(),seeded(),seeded(),seeded()],i*4); }
   const dust=new T.Points(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(dp,3)).setAttribute('s',new T.BufferAttribute(ds,4)),new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...u,scale:{value:900}},
     vertexShader:`attribute vec4 s;uniform float time,scale;uniform vec2 wind;varying float o;varying vec3 c;varying float k;void main(){ float life=fract(time*(.018+.02*s.x)+s.y); vec3 p=position; p+=vec3(.16*sin(time*(.11+.13*s.z)+s.w*40.)+.07*sin(time*(.31+.2*s.x)+s.y*30.),-.10+.34*life+.05*sin(time*(.23+.2*s.w)+s.z*20.),.05*sin(time*.2+s.x*30.)); p.xy+=wind*(.35+p.z*.5);
       vec4 q=viewMatrix*vec4(p,1.); gl_Position=projectionMatrix*q; float blur=abs(p.z)*.006; gl_PointSize=scale*(.0045+.006*s.w*s.w+blur)/max(.05,-q.z)*2.; k=.0045/(.0045+blur*1.6); float tw=.55+.45*sin(time*(.5+s.x)+s.z*50.); o=sin(3.1416*life)*tw*smoothstep(.1,.6,-q.z); c=s.x>.62?vec3(1.,.42,.10):s.x>.5?vec3(.90,.10,.32):vec3(1.,.93,.82); }`,
-    fragmentShader:out('uniform float life;varying float o,k;varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;gl_FragColor=vec4(c,life*o*k*.85*(1.-smoothstep(1.-k*.2-.55,1.,d)));}')})); dust.frustumCulled=false; dust.renderOrder=4; S.add(dust);
+    fragmentShader:out('uniform float life;varying float o,k;varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;gl_FragColor=vec4(c,life*o*k*.85*(1.-smoothstep(1.-k*.2-.55,1.,d)));}')})); dust.frustumCulled=false; dust.renderOrder=.5; // behind him: a speck over a face is dirt S.add(dust);
 
   /* the two glasses: a mesh in rings, so the shader knows how far a point is from the rim */
   const RINGS=[0,.35,.6,.78,.88,.94,.975,1], glass=shapes.map((p,l)=>{ const q=p.slice(0,-1), m=q.length, turn=Math.sign(q.reduce((s,a,i)=>{ const b=q[(i+1)%m]; return s+a.x*b.y-b.x*a.y; },0)), c=q.reduce((a,b)=>[a[0]+b.x/m,a[1]+b.y/m],[0,0]), g=new T.BufferGeometry(), a=[], e=[], ii=[];

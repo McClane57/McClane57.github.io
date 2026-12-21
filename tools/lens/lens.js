@@ -56,33 +56,37 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost,first})
   // A and B are two rooms seen from outside, `mixv` changes one for the other strip by strip. `pre` is the room of the flight, framed and readable from afar; `thru` changes it, strip by strip too, for the view seen through the hole. Both are drawn at one place and size while they change (a, b and m below), so there is one figure and no seam.
   // r: the way out to the rim and how near it is. The rim bends what is behind it, colours apart; the side wall of the glass shows where one looks at it aslant
   const glass=me.glass.map(({geo,box:[x0,x1,y0,y1]},i)=>{ const w=x1-x0,h=y1-y0;
-    const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,uniforms:{...me.u,A:{value:null},B:{value:null},mixv:{value:0},on:{value:0},gain:{value:0},side:{value:i?.42:0},shift:{value:new T.Vector2()},flown:{value:0},map:{value:RT.texture},pre:{value:PRE.texture},go:{value:0},bb:{value:new T.Vector4(x0-w*.02,y0-h*.02,w*1.04,h*1.04)},res:{value:new T.Vector2(1,1)},thru:{value:0},a:{value:new T.Vector4()},b:{value:new T.Vector4()},f:{value:new T.Vector4(1,1,1,1)}},
+    const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,uniforms:{...me.u,A:{value:null},B:{value:null},mixv:{value:0},on:{value:0},gleam:{value:-9},ex:{value:new T.Vector2(1,1)},gain:{value:0},side:{value:i?.42:0},shift:{value:new T.Vector2()},flown:{value:0},map:{value:RT.texture},pre:{value:PRE.texture},go:{value:0},bb:{value:new T.Vector4(x0-w*.02,y0-h*.02,w*1.04,h*1.04)},res:{value:new T.Vector2(1,1)},thru:{value:0},a:{value:new T.Vector4()},b:{value:new T.Vector4()},f:{value:new T.Vector4(1,1,1,1)}},
       vertexShader:me.GLASS,
-      fragmentShader:`varying vec2 p;varying vec3 r,w;uniform sampler2D A,B,map,pre,t;uniform vec4 bb,a,b,f;uniform vec2 res,shift;uniform vec3 sun;uniform float mixv,on,gain,side,flown,go,thru,life;
+      fragmentShader:`varying vec2 p;varying vec3 r,w;uniform sampler2D A,B,map,pre,t;uniform vec4 bb,a,b,f;uniform vec2 res,shift,ex;uniform vec3 sun;uniform float mixv,on,gain,side,flown,go,thru,life,gleam;
+      // a room behind dark glass is never brighter than the sunlit skin beside it; on the flight it comes up to its own light
+      vec3 tone(vec3 c,float e){ c*=mix(e,1.,flown); float l=dot(c,vec3(.3,.6,.1)); return mix(mix(vec3(l),c,1.25)/(1.+max(0.,l-.34)*1.3),c,flown); }
       float h(float n){return fract(sin(n*91.7+13.1)*4375.5);}
       vec3 seen(vec2 q){ vec2 d=q-b.xy, uv=clamp((q-bb.xy)/bb.zw+shift,.004,.996); float row=h(floor(p.y*52.)), e=smoothstep(0.,.35,mixv*1.35-row), g=smoothstep(0.,.35,go*1.35-row); vec3 c=vec3(0.);
-        if(g<1.){ if(e<1.) c+=texture2D(A,uv).rgb*(1.-e); if(e>0.) c+=texture2D(B,uv).rgb*e; }
-        if(g>0.){ float s=smoothstep(0.,.14,thru*1.14-row); vec3 z=vec3(0.); if(s<1.) z+=texture2D(pre,(a.xy+d*f.xy-bb.xy)/bb.zw+shift*(1.-thru)).rgb*(1.-s); if(s>0.) z+=texture2D(map,(gl_FragCoord.xy+(a.zw+d*f.zw-p)*b.zw)/res).rgb*s; c=mix(c,z,g); } return c; }
+        if(g<1.){ if(e<1.) c+=tone(texture2D(A,uv).rgb,ex.x)*(1.-e); if(e>0.) c+=tone(texture2D(B,uv).rgb,ex.y)*e; }
+        if(g>0.){ float s=smoothstep(0.,.14,thru*1.14-row); vec3 z=vec3(0.); if(s<1.) z+=texture2D(pre,(a.xy+d*f.xy-bb.xy)/bb.zw+shift*(1.-thru)).rgb*(1.-s); z=tone(z,ex.y); if(s>0.) z+=texture2D(map,(gl_FragCoord.xy+(a.zw+d*f.zw-p)*b.zw)/res).rgb*s; c=mix(c,z,g); } return c; }
       void main(){ vec2 n=r.xy; float q=r.z; vec3 glass=texture2D(t,vec2((p.x-(${X0.toFixed(5)}))/${WIDE.toFixed(3)},p.y/2.+.5)).rgb, V=normalize(cameraPosition-w);
         vec2 lean=V.xy/max(.25,V.z); float wall=smoothstep(.985,1.015,q-dot(n,lean)*.17); vec2 bend=-n*bb.zw*(.055*pow(q,8.)+wall*.20);
         float split=.14*(1.-wall*.85); vec3 room=vec3(seen(p+bend*(1.-split)).r,seen(p+bend).g,seen(p+bend*(1.+split)).b);
-        vec3 dim=glass*.75+room*vec3(.66,.42,.50), awake=room*1.06+glass*.10, c=mix(glass,mix(dim,awake,on),gain);
-        c*=1.-gain*.60*smoothstep(.74,1.,q)*clamp(n.y*.75+.42,0.,1.)*(1.-.5*flown); // the frame's shadow on the glass
+        float x=clamp((p.x-bb.x)/bb.z*.72+(bb.y+bb.w-p.y)/bb.w*.28,0.,1.), open=smoothstep(0.,.32,on*1.32-x), front=(on*1.32-x-.10)/.13; // the sun slides across the black glass and the room wakes behind it
+        vec3 dim=glass*.85+room*vec3(.062,.036,.052), awake=room*1.04+glass*.10, c=mix(glass,mix(dim,awake,open),gain);
+        c*=1.-gain*open*.60*smoothstep(.74,1.,q)*clamp(n.y*.75+.42,0.,1.)*(1.-.5*flown); // the frame's shadow on the glass
         // what the glass mirrors: the low sun as a streak, a soft sky; the surface is a little domed
         vec3 N=normalize(vec3(n*q*q*.30+vec2(side*.55,.02),1.)), L=normalize(sun), O=reflect(-V,N); float s=max(0.,dot(O,normalize(L+vec3(-.25,.05,.55)))), fr=pow(1.-max(0.,dot(N,V)),3.);
-        c+=life*(vec3(1.,.86,.70)*(pow(s,420.)*1.3+pow(s,60.)*.16)+vec3(1.,.45,.62)*(fr*.35+smoothstep(.10,.55,O.y)*.05)*(1.-.4*on));
+        c+=life*(vec3(1.,.86,.70)*(pow(s,420.)*1.3+pow(s,60.)*(.035+.11*open))+vec3(1.,.45,.62)*(fr*.35+smoothstep(.10,.55,O.y)*.05)*(.12+.40*open));
+        float st=exp(-pow((x-gleam)/.085,2.))+.35*exp(-pow((x-gleam+.20)/.03,2.))+1.1*exp(-front*front)*on*(1.-on)*4.*(1.-flown); c+=life*mix(vec3(1.,.42,.16),vec3(1.,.86,.62),min(1.,st))*st*.72*(.55+.45*(1.-q*q));
         c=mix(c,c*vec3(1.,.74,.76)+vec3(.20,.07,.08),wall*.7*gain); // the side wall
-        float line=smoothstep(.945,.972,q)*(1.-smoothstep(.985,1.,q)); c+=gain*line*vec3(1.,.72,.62)*(.10+.75*pow(max(0.,dot(n,normalize(L.xy))),3.))*(.45+.55*on);
+        float line=smoothstep(.945,.972,q)*(1.-smoothstep(.985,1.,q)); c+=gain*line*vec3(1.,.72,.62)*(.10+.75*pow(max(0.,dot(n,normalize(L.xy))),3.))*(.30+.70*open);
         gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}`});
     const o=new T.Mesh(geo,mat); o.frustumCulled=false; o.renderOrder=2; S1.add(o); return mat; });
   // light over everything for the moment in which the camera goes through the glass
-  const S3=new T.Scene(), flash=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{k:{value:0},rim:{value:0},asp:{value:1}},vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:'varying vec2 v;uniform float k,rim,asp;void main(){ vec2 p=vec2(v.x*asp,v.y); float d=length(v*vec2(.86,1.)), s=(v.x*.8+v.y*.6-(1.-rim)*2.6+1.1)/.42, streak=exp(-s*s), a=k*(.35+.65*streak)+rim*smoothstep(.80,1.35,d)*.8; gl_FragColor=vec4(mix(vec3(1.,.62,.50),vec3(1.,.95,.86),streak),clamp(a,0.,1.));\n#include <colorspace_fragment>\n}'})); flash.frustumCulled=false; S3.add(flash);
+  const S3=new T.Scene(), flash=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{k:{value:0},rim:{value:0},tear:{value:0},asp:{value:1}},vertexShader:'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:'varying vec2 v;uniform float k,rim,asp,tear;float h(float n){return fract(sin(n*91.7+3.1)*4375.5);}void main(){ float row=floor(v.y*17.+3.*h(floor(v.y*5.))), g=h(row+floor(tear*3.)*7.); if(tear>0.&&g>.45&&abs(v.x)>1.-tear*.42*(g-.45)/.55-.05*tear*sign(v.x)*h(row+9.)){ float c=h(row*1.7)*4.; vec3 b=c<1.?vec3(.92,.036,.21):c<2.?vec3(1.,.195,.033):c<3.?vec3(1.,.55,.147):vec3(.10,.012,.045); gl_FragColor=vec4(b,1.);\n#include <colorspace_fragment>\n return; } float d=length(v*vec2(.86,1.)), s=(v.x*.8+v.y*.6-(1.-rim)*2.6+1.1)/.42, streak=exp(-s*s), a=k*(.35+.65*streak)+rim*smoothstep(.95,1.45,d)*.45; gl_FragColor=vec4(mix(vec3(1.,.62,.50),vec3(1.,.95,.86),streak),clamp(a,0.,1.));\n#include <colorspace_fragment>\n}'})); flash.frustumCulled=false; S3.add(flash);
   const HOLE=V(...px(440,372),0);
 
   /* state */
   let area=null, shown='engineer', over=null, foc=null, target=0, p=0, from=0, speed=0, v0=0, vEnd=0, t0=0, dur=1, wt0=now(), visits=0, land=null, landed=-9, dirty=4, lastMove=now(), resting=false, life=0, born=null, begun=null, pace=1, lean=0, leanV=0, go=0, pointed=null, turn=0;
-  const eyes=[{cur:'engineer',next:null,k:0,on:0,till:7},{cur:'researcher',next:null,k:0,on:0,till:3.6}], clk={engineer:0,researcher:11,powerlifter:0}; let gymReady=false, idle=0;
+  const EXPO={engineer:.95,researcher:.36,powerlifter:.50}, SOON=[.15,.23], eyes=[0,1].map(()=>({cur:'engineer',next:null,k:0,on:0})), clk={engineer:0,researcher:11,powerlifter:0}; let gymReady=false, idle=0, aim='engineer', aimed=0, eyeT=0, hovered=null, since=0, tear=0; // both lenses show one room, aim; the far one is a little late
   const land_={in:0,inV:0,back:0,backV:0}; // what is left of the speed when the camera arrives, on a spring: in the room, and in front of the portrait
   const mouse={x:0,y:0,sx:0,sy:0};
   const wcam=k=>{ const c=phone()?worlds[k].phone:worlds[k].cam, pos=V(...c[0]), at=V(...c[1]), room=W*.47/H, need=worlds[k].fit;
@@ -94,7 +98,7 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost,first})
   const want=()=>over||foc; // the card under the pointer, else the one with visible keyboard focus
   const portal=()=>{ const k=p!==target?Math.min(1,Math.sqrt(2.1e6/(size.x*size.y))):0; RT.setSize(Math.max(4,Math.round(size.x*k)),Math.max(4,Math.round(size.y*k))); };
   function finish(){ p=target; landed=now(); const v=speed; speed=0; if(!still){ if(p){ land_.inV+=v*DIST*.5/(1-CUT); } else { land_.backV-=v*9; me.wave(.75); me.nudge(-.10); } }
-    if(!p&&area){ clk[area]=Math.max(0,now()-wt0); eyes.forEach((q,i)=>{ q.cur=area; q.next=null; q.k=0; q.till=idle+(i?1.4:5); }); shown=area; area=null; } portal(); dress(); settle(); }
+    if(!p&&area){ clk[area]=Math.max(0,now()-wt0); aim=area; aimed=eyeT; hovered=null; eyes.forEach(q=>{ q.cur=area; q.next=null; q.k=0; }); shown=area; area=null; } portal(); dress(); settle(); }
   function place(k){ area=k; if(k) shown=k; target=k?1:0; speed=0; go=k?1:0; land_.in=land_.inV=land_.back=land_.backV=0; wt0=landed=now(); p=target; if(!p) area=null; portal(); dress(); settle(); }
   function fly(to,d){ settle(); target=to; from=p; v0=to&&!p?.16:speed; vEnd=to?.34:-.42; t0=now(); dur=d; if(still||p===to){ finish(); return Promise.resolve(); } if(to) me.wave(-.55); portal(); wake(); return new Promise(r=>{land=r;}); }
   const api={
@@ -123,7 +127,7 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost,first})
     const calm=1-sm(0,.3,p); hp.x+=(mouse.sx*.20+life*.030*Math.sin(idle*.27))*calm; hp.y-=(mouse.sy*.10+life*.016*Math.sin(idle*.21+1))*calm; hp.lerp(HOLE,lean*.05); hp.z+=land_.back;
     const e=clamp(p), hq=lookQ(hp,at.clone().lerp(HOLE,lean*.05)); let pos=hp,q=hq,f=35,inside=false,side=0;
     if(area&&e>0){ const w=wcam(area);
-      if(e<CUT){ const t=e/CUT; pos=bez(hp,V(mixed(hp.x,HOLE.x,.55)-.55,HOLE.y-.36,mixed(hp.z,0,.52)),HOLE.clone().add(V(-.03,-.01,.62)),HOLE.clone().setZ(.012),t); // low past his jaw, then straight through the glass
+      if(e<CUT){ const t0_=e/CUT, t=.80*t0_+.20*t0_**6; pos=bez(hp,V(mixed(hp.x,HOLE.x,.55)-.55,HOLE.y-.36,mixed(hp.z,0,.52)),HOLE.clone().add(V(-.03,-.01,.62)),HOLE.clone().setZ(.012),t); // low past his jaw, then straight through the glass
         const aim=lookQ(pos,HOLE.clone().setZ(Math.min(-.02,pos.z-.6)).lerp(HOLE,1-sm(.55,.95,t))); q=hq.clone().slerp(aim,sm(0,.55,t)).slerp(new T.Quaternion(),sm(.62,1,t)); q.multiply(new T.Quaternion().setFromAxisAngle(V(0,0,1),-.075*Math.sin(Math.PI*sm(.05,1,t)))); f=mixed(35,w.fov,sm(.15,1,t)); }
       else { const t=(e-CUT)/(1-CUT), a=.80, b=.50, g=t*(a+t*(3-2*a-b+t*(a+b-2))); pos=w.pos.clone().add(V(0,-.35*land_.in,DIST*(1-g)-land_.in).applyQuaternion(w.q)); q=w.q.clone().multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-.05*land_.in)); f=w.fov+Math.sin(Math.PI*t)*(phone()?3:9); inside=true; side=sm(.2,1,t); }
       if(fine&&!still&&inside) pos=pos.clone().add(V(mouse.sx*.22,-mouse.sy*.10,0).multiplyScalar(sm(.9,1,e)).applyQuaternion(q)); }
@@ -136,14 +140,14 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost,first})
 
   // The rooms from outside: the same framing whatever the lens, and the eye really moves in front of it, so what is far in the room follows the viewer
   function peep(w,k=1){ const s=1.7*k, dx=clamp((cam.position.x-rest.x)*s,-.7,.7), dy=clamp((cam.position.y-rest.y)*s,-.35,.35); pcam.clearViewOffset(); pcam.position.set(...w.pre[0]); pcam.position.x+=dx; pcam.position.y+=dy; pcam.quaternion.copy(lookQ(pcam.position,V(...w.pre[1]))); pcam.fov=w.pre[2]; pcam.aspect=FRAME; pcam.near=.15; pcam.updateProjectionMatrix(); pcam.updateMatrixWorld(true); }
-  function room(k,t){ const w=worlds[k]; only(k); w.span=1; w.tick(still?6:t,9,still?w.pose:k==='powerlifter'&&!gymReady?0:clk[k]); air(w); peep(w); into(ROOM[k],pcam); }
-  // Two lenses, three rooms: they take turns, strip by strip. A card brings its room into both, the lens under the pointer keeps the one it shows
-  function look(dt,hover){
-    eyes.forEach((q,i)=>{ const other=eyes[1-i];
-      if(q.next){ q.k+=dt/(hover?.38:.95); if(q.k>=1){ q.cur=q.next; q.next=null; q.k=0; q.till=idle+7; } }
-      else if(!area){ let go_=null; if(hover) go_=hover; else if(!still&&pointed!==i&&idle>q.till&&!other.next){ go_=AREAS.find(k=>k!==q.cur&&k!==other.cur); } else if(i&&!still&&q.cur===other.cur&&pointed===null&&idle>q.till) go_=AREAS.find(k=>k!==other.cur);
-        if(go_&&go_!==q.cur){ if(still) q.cur=go_; else { q.next=go_; q.k=0; } } }
-      const on=area||hover||pointed===i?1:0; q.on+=(on-q.on)*(still?1:1-Math.exp(-dt*(on?9:4))); });
+  function room(k,t){ const w=worlds[k]; only(k); w.small=false; w.span=1; w.tick(still?6:t,9,still?w.pose:k==='powerlifter'&&!gymReady?0:clk[k]); air(w); peep(w); into(ROOM[k],pcam); }
+  // At rest the glasses are black and one room is a faint reflection deep in them; it changes now and then, strip by strip. A card brings its room: the card moves first, then the near lens opens, then the far one
+  function look(dt,hover){ eyeT+=dt; if(hover!==hovered){ hovered=hover; since=eyeT; }
+    if(!area){ if(hover&&hover!==aim){ aim=hover; aimed=eyeT; } else if(!hover&&!still&&pointed===null&&eyeT-aimed>9&&!eyes[1].next){ aim=AREAS[(AREAS.indexOf(aim)+1)%3]; aimed=eyeT; } }
+    eyes.forEach((q,i)=>{ const late=eyeT-since>=SOON[i];
+      if(q.next){ q.k+=dt/(hover?.34:.95); if(q.k>=1){ q.cur=q.next; q.next=null; q.k=0; } }
+      else if(!area&&q.cur!==aim&&(still||eyeT-aimed>=(hover?SOON[i]:i*.3))){ if(still) q.cur=aim; else { q.next=aim; q.k=0; } }
+      const on=area||hover&&(late||still)||pointed===i?1:0, d=on-q.on, v=dt/(area?.30:on?.46:.75); q.on=still||Math.abs(d)<=v?on:q.on+Math.sign(d)*v; });
   }
 
   let last=0, slow=0, n=0, fine_=0, tries=0, count=0, q=0, cover=0;
@@ -161,16 +165,16 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost,first})
     if(!calm&&real<.12&&t-begun>2){ slow+=real; if(++n>=(flying?24:60)){ const mean=slow/n; slow=n=0; if(mean>(flying?.026:.022)){ fine_=0; if(q<STEPS.length-1) quality(q+1); } else if(q&&!flying&&mean<.0175&&++fine_>=10&&tries<2){ tries++; fine_=0; quality(q-1); } } } else slow=n=0;
     if(flying){ const u=dur?clamp((t-t0)/dur):1, was=p; p=path(from,v0,target,vEnd,dur,u); if(real>0) speed=(p-was)/real; if(u>=1){ speed=vEnd; finish(); } else if(target&&u>.84) settle(); } // the story comes in while the camera slows down
     pace=clamp(pace+(t-lastMove>60&&!area?-dt/3:dt*2)); const step=dt*pace; idle+=step;
-    if(!still&&!area){ born??=t; const was=life; life=sm(.25,2.2,t-born); if(!was&&life) me.wave(.55); }
+    if(!still&&!area){ born??=t; const was=life; life=sm(.25,2.2,t-born); if(!was&&life) me.wave(1.35,[400,300]); } // one wave from the back of his head outwards, then the sun crosses the glass
     look(dt,hover); go=clamp(go+dt/.42*(area?1:-1)); if(still) go=area?1:0;
     const k=area||shown, w=worlds[k], wt=still?6:Math.max(0,t-wt0);
-    if(area){ only(k); w.span=phone()?1:.47; // the part of the canvas that the story leaves free
+    if(area){ only(k); w.small=phone(); w.span=phone()?1:.47; // the part of the canvas that the story leaves free
       w.tick(still?6:t,still?9:wt-(w.arrive||0),still?w.pose:wt); } // time, time since arrival, time of a run that starts with the visit
     const {e,inside}=camera(dt); // after tick: a world may move its own camera
     if(area) air(w);
     if(area||hub.style.opacity){ hub.style.opacity=area?1-sm(.02,.17,e):''; hub.style.setProperty('--go',area?sm(0,.22,e).toFixed(3):0); }
-    const z=(e-CUT)/.05, lit=area&&!still&&flying?Math.exp(-z*z):0, rim=area&&!still&&inside?1-sm(0,.16,e-CUT):0; flash.material.uniforms.k.value=lit*.62; flash.material.uniforms.rim.value=inside?rim:1; flash.material.uniforms.asp.value=W/H;
-    const shine=()=>{ if(lit<.004&&rim<.004) return; R.autoClear=false; R.render(S3,cam); R.autoClear=true; };
+    const z=(e-CUT)/.05, lit=area&&!still&&flying?Math.exp(-z*z):0, rim=area&&!still&&inside?1-sm(0,.10,e-CUT):0; tear=area&&!still&&flying?Math.max(0,1-Math.abs(e-CUT)/.055):0; flash.material.uniforms.tear.value=tear; me.u.tear.value.set(tear,size.x,size.y); flash.material.uniforms.k.value=lit*.38; flash.material.uniforms.rim.value=inside?rim:1; flash.material.uniforms.asp.value=W/H;
+    const shine=()=>{ if(lit<.004&&rim<.004&&!tear) return; R.autoClear=false; R.render(S3,cam); R.autoClear=true; };
     me.M.near+=((still||!me.M.on?0:t-lastMove<1.6?1:.35)-me.M.near)*(1-Math.exp(-dt*2.6)); if(!inside) me.tick(step,{calm:1-sm(0,.25,e),flight:area?sm(.05,.9,e/CUT):0,life:still?0:life});
     if(inside){ cover=flying?0:still?1:sm(.45,1.05,t-landed); if(cover){ const f=phone(); R.setScissor(0,0,f?W:W*mixed(1,FREE.wide,cover),H); if(f){ const h=H*mixed(1,FREE.tall,cover); R.setScissor(0,H-h,W,h); } } R.setScissorTest(cover>0); R.render(S2,cam); R.setScissorTest(false); shine(); return; }
     const all=[...new Set(eyes.flatMap(q=>[q.cur,q.next]))].filter(Boolean); let far=null, mark=null;
@@ -184,7 +188,7 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost,first})
       glass.forEach(({uniforms:g})=>{ const q=g.bb.value, [x,y,top]=[q.x+(far[0].x+1)/2*q.z,q.y+(far[0].y+1)/2*q.w,q.y+(far[1].y+1)/2*q.w], h0=top-y, h1=n1[1]-n0[1], h=h0**(1-thru)*h1**thru, wide=q.z/q.w/FRAME;
         g.a.value.set(x,y,...n0); g.b.value.set(mixed(x,n0[0],thru),mixed(y,n0[1],thru),sx*size.x/2,sy*size.y/2); g.f.value.set(h0/h*wide**thru,h0/h,h1/h*wide**(thru-1),h1/h); }); }
     else glass.forEach(({uniforms:g})=>{ g.a.value.set(0,0,0,0); g.b.value.set(0,0,0,0); g.f.value.set(1,1,1,1); });
-    glass.forEach(({uniforms:g},i)=>{ const q=eyes[i]; g.A.value=ROOM[q.cur].texture; g.B.value=ROOM[q.next||q.cur].texture; g.mixv.value=q.k; g.on.value=q.on; g.gain.value=still?1:sm(.15,.8,area?1:life); g.go.value=go; g.thru.value=thru; g.flown.value=sm(.1,.5,e); g.shift.value.x=(i?-.03:.03)*(1-sm(.05,.3,e)); });
+    glass.forEach(({uniforms:g},i)=>{ const q=eyes[i]; g.A.value=ROOM[q.cur].texture; g.B.value=ROOM[q.next||q.cur].texture; g.mixv.value=q.k; g.on.value=q.on; g.gain.value=still?q.on:sm(.15,.8,area?1:life); g.ex.value.set(EXPO[q.cur],EXPO[area||q.next||q.cur]); { const u=born===null?-1:t-born-1.05-i*.10; g.gleam.value=still||area||u<0?-9:-.25+(u%13)/.72; } g.go.value=go; g.thru.value=thru; g.flown.value=sm(.1,.5,e); g.shift.value.x=(i?-.03:.03)*(1-sm(.05,.3,e)); });
     const near=sm(.24,.56,e); me.u.smear.value.set((HOLE.x-X0)/WIDE,HOLE.y/2+.5,flying?Math.min(.16,Math.abs(speed)*near*.13):0);
     me.dust(size.y/2/Math.tan(cam.fov*Math.PI/360)); R.render(S1,cam); shine();
   }
@@ -199,7 +203,7 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost,first})
   nodes.forEach(n=>{ const k=n.dataset.area, seen=()=>{ if(n.matches(':focus-visible')) foc=k; wake(); };
     on(n,'pointerenter',()=>{ over=k; wake(); }); on(n,'pointerleave',()=>{ if(over===k) over=null; wake(); });
     on(n,'focus',seen); on(n,'blur',()=>{ if(foc===k) foc=null; wake(); }); if(fine&&n.matches(':hover')) over=k; if(n===document.activeElement) seen(); });
-  if(fine){ let was=null; on(window,'pointermove',e=>{ if(area||p!==target){ was=null; point(null); } else { const q=spot(e), M=me.M; point(e.target.closest?.('a')?null:hit(q)); if(was&&!still){ M.vx=clamp(M.vx+(q.x-was.x)*5,-1.4,1.4); M.vy=clamp(M.vy+(q.y-was.y)*-5,-1.4,1.4); } was=q; M.on=true; M.x=(q.x-X0)*PX; M.y=(1-q.y)*PX; }
+  if(fine){ let was=null; on(window,'pointermove',e=>{ if(area||p!==target){ was=null; point(null); } else { const q=spot(e), M=me.M; const card=e.target.closest?.('a'); point(card?null:hit(q)); if(was&&!still){ M.vx=clamp(M.vx+(q.x-was.x)*5,-1.4,1.4); M.vy=clamp(M.vy+(q.y-was.y)*-5,-1.4,1.4); } was=q; M.on=!card; M.x=(q.x-X0)*PX; M.y=(1-q.y)*PX; }
       if(still) return; mouse.x=e.clientX/innerWidth*2-1;mouse.y=e.clientY/innerHeight*2-1;lastMove=now(); });
     on(document.documentElement,'pointerleave',()=>{ was=null; mouse.x=mouse.y=0; me.M.on=false; point(null); }); }
   // The browser compiles beside the page, not in its way. First what the first picture needs, then the rest; a room drawn into a lens and a room on the screen are two programs
