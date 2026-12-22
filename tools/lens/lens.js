@@ -69,14 +69,14 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost,first})
         vec2 lean=V.xy/max(.25,V.z); float wall=smoothstep(.985,1.015,q-dot(n,lean)*.17); vec2 bend=-n*bb.zw*(.055*pow(q,8.)+wall*.20);
         float split=.14*(1.-wall*.85); vec3 room=vec3(seen(p+bend*(1.-split)).r,seen(p+bend).g,seen(p+bend*(1.+split)).b);
         float x=clamp((p.x-bb.x)/bb.z*.72+(bb.y+bb.w-p.y)/bb.w*.28,0.,1.), open=smoothstep(0.,.32,on*1.32-x), front=(on*1.32-x-.10)/.13; // the sun slides across the black glass and the room wakes behind it
-        vec3 dim=glass*.85+room*vec3(.062,.036,.052), awake=room*1.04+glass*.10, c=mix(glass,mix(dim,awake,open),gain);
+        vec3 dim=glass*.97+room*vec3(.012,.007,.010), awake=room*1.04+glass*.10, c=mix(glass,mix(dim,awake,open),gain);
         c*=1.-gain*open*.60*smoothstep(.74,1.,q)*clamp(n.y*.75+.42,0.,1.)*(1.-.5*flown); // the frame's shadow on the glass
         // what the glass mirrors: the low sun as a streak, a soft sky; the surface is a little domed
         vec3 N=normalize(vec3(n*q*q*.30+vec2(side*.55,.02),1.)), L=normalize(sun), O=reflect(-V,N); float s=max(0.,dot(O,normalize(L+vec3(-.25,.05,.55)))), fr=pow(1.-max(0.,dot(N,V)),3.);
-        c+=life*(vec3(1.,.86,.70)*(pow(s,420.)*1.3+pow(s,60.)*(.035+.11*open))+vec3(1.,.45,.62)*(fr*.35+smoothstep(.10,.55,O.y)*.05)*(.12+.40*open));
-        float st=exp(-pow((x-gleam)/.085,2.))+.35*exp(-pow((x-gleam+.20)/.03,2.))+1.1*exp(-front*front)*on*(1.-on)*4.*(1.-flown); c+=life*mix(vec3(1.,.42,.16),vec3(1.,.86,.62),min(1.,st))*st*.72*(.55+.45*(1.-q*q));
+        c+=life*(vec3(1.,.86,.70)*(pow(s,420.)*(.15+1.15*open)+pow(s,60.)*(.003+.142*open))+vec3(1.,.45,.62)*(fr*.35+smoothstep(.10,.55,O.y)*.05)*(.015+.505*open)); // closed, the glass is black: what it mirrors then is next to nothing
+        float st=exp(-pow((x-gleam)/.032,2.))+.35*exp(-pow((x-gleam+.085)/.011,2.))+1.1*exp(-front*front)*on*(1.-on)*4.*(1.-flown); c+=life*mix(vec3(1.,.42,.16),vec3(1.,.86,.62),min(1.,st))*st*.72*(.55+.45*(1.-q*q));
         c=mix(c,c*vec3(1.,.74,.76)+vec3(.20,.07,.08),wall*.7*gain); // the side wall
-        float line=smoothstep(.945,.972,q)*(1.-smoothstep(.985,1.,q)); c+=gain*line*vec3(1.,.72,.62)*(.10+.75*pow(max(0.,dot(n,normalize(L.xy))),3.))*(.30+.70*open);
+        float line=smoothstep(.945,.972,q)*(1.-smoothstep(.985,1.,q)); c+=gain*line*vec3(1.,.72,.62)*(.10+.75*pow(max(0.,dot(n,normalize(L.xy))),3.))*(.06+.94*open);
         gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}`});
     const o=new T.Mesh(geo,mat); o.frustumCulled=false; o.renderOrder=2; S1.add(o); return mat; });
   // light over everything for the moment in which the camera goes through the glass
@@ -188,7 +188,7 @@ async function build(R,job,{canvas,veil,hub,nodes,base,still,fine,onLost,first})
       glass.forEach(({uniforms:g})=>{ const q=g.bb.value, [x,y,top]=[q.x+(far[0].x+1)/2*q.z,q.y+(far[0].y+1)/2*q.w,q.y+(far[1].y+1)/2*q.w], h0=top-y, h1=n1[1]-n0[1], h=h0**(1-thru)*h1**thru, wide=q.z/q.w/FRAME;
         g.a.value.set(x,y,...n0); g.b.value.set(mixed(x,n0[0],thru),mixed(y,n0[1],thru),sx*size.x/2,sy*size.y/2); g.f.value.set(h0/h*wide**thru,h0/h,h1/h*wide**(thru-1),h1/h); }); }
     else glass.forEach(({uniforms:g})=>{ g.a.value.set(0,0,0,0); g.b.value.set(0,0,0,0); g.f.value.set(1,1,1,1); });
-    glass.forEach(({uniforms:g},i)=>{ const q=eyes[i]; g.A.value=ROOM[q.cur].texture; g.B.value=ROOM[q.next||q.cur].texture; g.mixv.value=q.k; g.on.value=q.on; g.gain.value=still?q.on:sm(.15,.8,area?1:life); g.ex.value.set(EXPO[q.cur],EXPO[area||q.next||q.cur]); { const u=born===null?-1:t-born-1.05-i*.10; g.gleam.value=still||area||u<0?-9:-.25+(u%13)/.72; } g.go.value=go; g.thru.value=thru; g.flown.value=sm(.1,.5,e); g.shift.value.x=(i?-.03:.03)*(1-sm(.05,.3,e)); });
+    glass.forEach(({uniforms:g},i)=>{ const q=eyes[i]; g.A.value=ROOM[q.cur].texture; g.B.value=ROOM[q.next||q.cur].texture; g.mixv.value=q.k; g.on.value=q.on; g.gain.value=still?q.on:sm(.15,.8,area?1:life); g.ex.value.set(EXPO[q.cur],EXPO[area||q.next||q.cur]); { const u=born===null?-1:t-born-1.05-i*.10; g.gleam.value=still||area||u<0?-9:-.12+(u%23)/.50; } g.go.value=go; g.thru.value=thru; g.flown.value=sm(.1,.5,e); g.shift.value.x=(i?-.03:.03)*(1-sm(.05,.3,e)); });
     const near=sm(.24,.56,e); me.u.smear.value.set((HOLE.x-X0)/WIDE,HOLE.y/2+.5,flying?Math.min(.16,Math.abs(speed)*near*.13):0);
     me.dust(size.y/2/Math.tan(cam.fov*Math.PI/360)); R.render(S1,cam); shine();
   }
