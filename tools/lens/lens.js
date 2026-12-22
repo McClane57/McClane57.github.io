@@ -31,6 +31,7 @@ const edge=(x,far)=>({opacity:1,clipPath:`polygon(${BANDS.flatMap(([d],i)=>[`${x
 
 export async function start(o){
   const R=new T.WebGLRenderer({canvas:o.canvas,antialias:true,powerPreference:'high-performance'}), job={};
+  R.debug.checkShaderErrors=false; // asking for the logs makes the page wait for the compiler; turn it on while working on a shader
   try { return await build(R,job,o); }
   catch(err){ job.kill?.(); if(!R.getContext().isContextLost()) R.forceContextLoss(); throw err; } // whatever failed, release the GPU and the listeners
 }

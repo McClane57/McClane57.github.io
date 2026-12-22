@@ -74,7 +74,7 @@ const toy=(more={},cab=false)=>new T.ShaderMaterial({uniforms:{...U,pw:{value:99
         else if(l<-2.5&&l>-3.5) c=k*.35+sky(R,sun)*(.07+F*.8);
         else c+=sky(R,sun)*(F*.40+(l<-1.5?.028:.006))*ao;
         c+=vec3(1.,.58,.30)*pow(1.-max(0.,dot(N,V)),2.5)*smoothstep(-.25,.7,dot(N,S))*sun*.55; } // the light behind draws a line round everything
-      else if(l<61.){ float id=l-1.,f=floor(id+.01),x=fract(o.x*8.7+id),y=(o.y-fl.x-f*fl.y)/.135, go=pw-f, on=smoothstep(0.,.25,go); if(go<1.1) on*=step(.42,hash(floor(time*19.)+id*7.)); // a tube flickers when it starts or dies
+      else if(l<61.){ float id=floor(l*16.+.5)/16.-1.,f=floor(id+.01),x=fract(o.x*8.7+id),y=(o.y-fl.x-f*fl.y)/.135, go=pw-f, on=smoothstep(0.,.25,go); if(go<1.1) on*=step(.42,hash(floor(time*19.)+id*7.)); // a tube flickers when it starts or dies
         float q=hash(id*3.1+fl.z), t=time/(8.+q*13.)+q*9., a=hash(floor(t)+id*5.),b=hash(floor(t)+1.+id*5.), v=mix(a,b,smoothstep(.93,1.,fract(t))); v=v<.13?.14:.90+.42*v; // people and jobs come and go
         vec3 off=vec3(.018,.016,.05)+sky(R,sun)*(.07+F*.5), in_=mix(vec3(1.05,.62,.20),vec3(1.1,.90,.50),q)*v*(1.12-.34*smoothstep(.9,-.9,y)); float rack=smoothstep(-.02,-.10,y)*step(.10,fract(o.x*4.35+id)), led=step(.55,x)*step(x,.80)*step(abs(y+.42),.13); in_=mix(mix(off*1.6,in_,smoothstep(.2,.5,v)),in_*vec3(.62,.50,.46),rack*.6); in_*=brown; in_+=vec3(.10,.95,.62)*led*.8*step(.45,hash(floor(time*(2.+q*5.))+floor(o.x*8.7+id)*11.)); // racks with their lamps
         off+=idle*vec3(.10,1.,.62)*step(.55,x)*step(x,.80)*step(abs(y+.42),.15)*(.25+.75*smoothstep(.2,1.,sin(time*2.1-f*.9+q*1.2)))*.9; c=mix(off,in_+sky(R,sun)*F*.25,on); }
@@ -307,39 +307,51 @@ export function city(shadow){
 }
 
 /* ---------- the man ---------- */
-// His drawing on a plane with a little relief. At rest it is the drawing as it is; for the time of a gesture the free arm becomes two pieces on the same drawing, with the cloth painted in behind it.
-const IW=977, IH=2138, BOX=[690,370,287,940], SHO=[850,485], ELB=[890,805], UP0=Math.atan2(320,40), FO0=Math.atan2(370,-40);
-const ARM=[[824,427],[850,435],[872,420],[977,500],[977,1262],[875,1250],[847,1263],[812,1286],[786,1290],[777,1281],[780,1260],[798,1230],[801,1200],[801,1157],[796,1212],[785,1229],[769,1236],[758,1228],[765,1200],[774,1162],[779,1145],[798,1115],[819,1096],[829,1062],[831,980],[824,970],[819,950],[816,912],[820,900],[821,875],[820,850],[824,835],[818,815],[816,798],[809,777],[796,735],[784,662],[784,620],[790,555],[804,487],[813,452],[819,437]];
+// His drawing on a plane with a little relief, in two pictures that make_engineer.py cuts: the body and the free arm. The arm is one piece of cloth that bends along its bone,
+// round at the shoulder, the elbow and the wrist, so nothing comes apart when he lifts it. The sleeve goes in under the vest; from the elbow on it is in front of him.
+const IW=977, IH=2138, BOX=[690,370,287,940], SHO=[836,470], BONE=[.1555,.9878];
+const ARM=`uniform vec3 bend;
+  vec2 turned(vec2 d,float a){ float c=cos(a),s=sin(a); return vec2(c*d.x+s*d.y,c*d.y-s*d.x); }
+  vec2 joint(vec2 d,float l,float from,float by){ float h=by*.5; return turned(d,from+h)*l*(abs(h)<.001?1.:sin(h)/h); } // the chord of an arc of the length l
+  vec3 arm(vec2 q){ const vec2 S=vec2(${SHO}.),D=vec2(${BONE}); vec2 r=q-S; float s=dot(r,D), o=dot(r,vec2(D.y,-D.x)), l=clamp(s+60.,0.,150.), a=bend.x*l/150.; vec2 p=S+D*min(s,-60.)+joint(D,l,0.,a);
+    p+=turned(D,a)*clamp(s-90.,0.,140.)*(1.-.45*smoothstep(.6,2.4,bend.y)); // the raised elbow points a little at us, so the upper arm looks shorter
+    l=clamp(s-230.,0.,140.); float b=bend.y*l/140.; p+=joint(D,l,a,b); a+=b;
+    float k=1.-.50*exp(-pow((bend.y-1.25)/.62,2.)); p+=turned(D,a)*clamp(s-370.,0.,150.)*k; l=clamp(s-520.,0.,110.); b=bend.z*l/110.; p+=joint(D,l,a,b)*k; a+=b; // half way up the forearm swings towards us
+    p+=turned(D,a)*max(0.,s-630.)*mix(1.,k,.6); return vec3(p+turned(vec2(D.y,-D.x),a)*o,a); }`;
 const BODY=`uniform vec4 neck,pose;uniform vec3 more;uniform float H;
   vec3 live(vec3 p){ float h=p.y/H, a=pose.y*smoothstep(.815,.85,h), t=smoothstep(.80,.845,h); vec2 o=vec2(neck.x,.815*H), q=p.xy-o; float r=exp(-q.x*q.x/.0225)*t; q.x+=sin(more.x)*(r*.062+t*.022); q.y-=more.z*(r*.017+t*.008); p.xy=o+vec2(q.x*cos(a)+q.y*sin(a),q.y*cos(a)-q.x*sin(a)); // the head turns, nods and tilts
     p.y+=pose.x*smoothstep(.50,.74,h); float c=clamp(h/.815,0.,1.2), tool=(1.-smoothstep(-.275,-.235,p.x))*(1.-smoothstep(.55,.62,h)); p.x+=pose.w*mix(c*c,.55*h/.585,tool)+more.y*mix(exp(-pow((h-.50)/.17,2.))-.35*smoothstep(.62,.80,h),0.,tool); p.y-=abs(more.y)*.16*smoothstep(.12,.45,h)*(1.-tool); return p; }`;
-export function worker(map,zm,hail,H=1.98){
-  const W=H*IW/IH, g=new T.Group(), canvas=draw=>{ const c=document.createElement('canvas'); c.width=BOX[2]; c.height=BOX[3]; const x=c.getContext('2d'); x.translate(-BOX[0],-BOX[1]); draw(x); const t=new T.CanvasTexture(c); t.colorSpace=T.SRGBColorSpace; t.anisotropy=8; return t; }, path=(x,p)=>{ x.beginPath(); p.forEach(q=>x.lineTo(...q)); x.closePath(); };
-  const img=map.image, armOnly=(x,clip)=>{ x.save(); clip(x); x.clip(); path(x,ARM); x.clip(); x.drawImage(img,0,0); x.restore(); };
-  const under=canvas(x=>{ x.drawImage(img,0,0); x.globalCompositeOperation='destination-out'; path(x,ARM); x.fill(); x.lineWidth=2.5; x.stroke(); x.globalCompositeOperation='destination-over'; const s=x.createLinearGradient(752,0,815,0); s.addColorStop(0,'#737f88'); s.addColorStop(.62,'#7f8b93'); s.addColorStop(.86,'#59646e'); s.addColorStop(1,'#3a434c'); x.fillStyle=s; path(x,[[748,1062],[790,1062],[797,1118],[803,1180],[809,1240],[813,1296],[748,1300]]); x.fill();
-    armOnly(x,x=>{ x.beginPath(); x.arc(842,482,74,0,TAU); }); x.globalCompositeOperation='source-atop'; x.strokeStyle='rgba(38,58,82,.55)'; x.lineWidth=5; x.beginPath(); x.arc(842,482,73,-.5,2.2); x.stroke(); }); // the shoulder stays when the arm goes up
-  const upper=canvas(x=>armOnly(x,x=>{ x.beginPath(); x.rect(600,300,500,ELB[1]-300); x.arc(...ELB,70,0,TAU); })), fore=canvas(x=>armOnly(x,x=>{ x.beginPath(); x.rect(600,ELB[1],500,600); x.arc(ELB[0],ELB[1],70,0,TAU); }));
-  const uni={zm:{value:zm},pose:{value:new T.Vector4()},more:{value:new T.Vector3()},neck:{value:new T.Vector4(.067,0,0,0)},H:{value:H},cut:{value:0},under:{value:under},map:{value:map},warm:{value:0}};
-  const face=(own,box,order,front)=>{ const nx=own?10:90, ny=own?30:130, geo=new T.PlaneGeometry(1,1,nx,ny), p=geo.attributes.position, u=geo.attributes.uv; for(let i=0;i<p.count;i++) p.setXY(i,box[0]+u.getX(i)*box[2],box[1]+(1-u.getY(i))*box[3]); // corners in pixels of the drawing
-    const m=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:!own,depthTest:!front,uniforms:{...uni,own:{value:own||under},piece:{value:own?1:0},A:{value:new T.Matrix3()}},
-      vertexShader:`${BODY}varying vec2 u,v;uniform sampler2D zm;uniform mat3 A;void main(){ u=uv; vec2 q=(A*vec3(position.xy,1.)).xy; v=vec2(position.x/${IW}.,1.-position.y/${IH}.); vec3 p=live(vec3((q.x/${IW}.-.5)*${W.toFixed(5)},(1.-q.y/${IH}.)*H,0.)); p.z+=texture2D(zm,v).r*.16; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
-      fragmentShader:frag(`varying vec2 u,v;uniform sampler2D map,under,own;uniform float cut,warm,piece;void main(){ vec4 c; float e,e2; if(piece>.5){ c=texture2D(own,u); e=texture2D(own,u+vec2(-.017,.0050)).a; e2=texture2D(own,u+vec2(-.007,.0066)).a; } else { c=texture2D(map,v); e=texture2D(map,v+vec2(-.0050,.0022)).a; e2=texture2D(map,v+vec2(-.0020,.0030)).a; } vec2 b=(vec2(v.x*${IW}.,(1.-v.y)*${IH}.)-vec2(${BOX[0]}.,${BOX[1]}.))/vec2(${BOX[2]}.,${BOX[3]}.); vec4 d=texture2D(under,vec2(b.x,1.-b.y)); if(piece<.5&&cut>.5&&b.x>.10&&b.x<1.&&b.y>.01&&b.y<.99) c=d; if(c.a<.01) discard;
-        // the sun behind him draws his edge: where the drawing ends towards the light
-        float r=c.a*(1.-min(e,e2)); vec3 k=c.rgb*vec3(1.03,.965,.985); k=mix(k,vec3(1.,.58,.27),r*.80)+vec3(1.,.42,.12)*r*.30; k+=c.rgb*vec3(.10,.07,.02)*warm*(1.-smoothstep(.08,.40,v.x)); vec2 g=(v-vec2(.514,.8965))/vec2(.078,.0165); float dark=(1.-piece)*(1.-smoothstep(.02,.09,dot(c.rgb,vec3(.33))))*step(abs(g.x),1.)*step(abs(g.y),1.); k+=dark*(vec3(.30,.05,.12)*smoothstep(-.9,.8,g.y)*.26+vec3(1.,.66,.30)*warm*.75*smoothstep(.13,.07,abs(abs(g.x+.10)-.52))*smoothstep(.34,.20,abs(g.y+.05))*step(.35,fract(g.y*3.2))); // what he looks at is in his glasses
-        gl_FragColor=vec4(k,c.a); }`)})); m.frustumCulled=false; m.renderOrder=order; g.add(m); return m; };
-  const body=face(null,[0,0,IW,IH],2), armU=face(upper,BOX,1.9), armF=face(fore,BOX,2.1,true);
-  // his long shadow on the top of the chip: the same drawing laid down along the light, softer with every step from his feet
-  const sh=new T.Mesh(body.geometry,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:uni,vertexShader:`${BODY}varying vec2 v;varying float h;void main(){ v=vec2(position.x/${IW}.,1.-position.y/${IH}.); vec3 p=live(vec3((position.x/${IW}.-.5)*${W.toFixed(5)},v.y*H-.035,0.)); h=p.y; vec4 w=modelMatrix*vec4(p.x+max(0.,p.y)*${(-SUN.x/SUN.y).toFixed(4)},.006,max(-.02,p.y)*${(-SUN.z/SUN.y*.8).toFixed(4)},1.); gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader:frag('varying vec2 v;varying float h;uniform sampler2D map;void main(){ float a=0.; for(int i=0;i<5;i++) a+=texture2D(map,v+vec2(float(i)-2.,0.)*(.003+h*.012),1.5+h*3.).a; gl_FragColor=vec4(.012,.0,.02,a/5.*.62*exp(-h*.75)); }')})); sh.frustumCulled=false; sh.renderOrder=1; g.add(sh);
-  const turnAt=(p,a,to,kx=1,axis=0)=>{ const c=Math.cos(axis), s=Math.sin(axis), C=Math.cos(axis+a), S=Math.sin(axis+a); // turn about p by a, stretch along the bone, move p to `to`
-    const a11=C*kx*c+S*s, a12=C*kx*s-S*c, a21=S*kx*c-C*s, a22=S*kx*s+C*c; return [a11,a12,to[0]-a11*p[0]-a12*p[1],a21,a22,to[1]-a21*p[0]-a22*p[1],0,0,1]; };
-  const wipe=(u,uf,hand)=>{ const on=u>.0005||uf>.0005; uni.cut.value=on?1:0; armU.visible=armF.visible=on; if(!on) return;
-    const L1=322*.62, L2=372, d=[hand[0]-SHO[0],hand[1]-SHO[1]], l=Math.min(L1+L2-1,Math.hypot(...d)), th=Math.atan2(d[1],d[0])+Math.acos(clamp((L1*L1+l*l-L2*L2)/(2*L1*l),-1,1)), up=th>0?th-TAU:th, e=[SHO[0]+L1*Math.cos(up),SHO[1]+L1*Math.sin(up)]; let fo=Math.atan2(hand[1]-e[1],hand[0]-e[0]); if(fo<0) fo+=TAU;
-    const k=mixed(1,.62,u)-.50*Math.sin(Math.PI*u), a=mixed(UP0,up,u), f=mixed(FO0,fo,uf), E=[SHO[0]+322*k*Math.cos(a),SHO[1]+322*k*Math.sin(a)]; armU.material.uniforms.A.value.set(...turnAt(SHO,a-UP0,SHO,k,UP0)); armF.material.uniforms.A.value.set(...turnAt(ELB,f-FO0,E,1-.22*Math.sin(Math.PI*uf),FO0)); };
+export function worker(map,sleeve,zm,hail,H=1.98){
+  const W=H*IW/IH, g=new T.Group(), uni={zm:{value:zm},pose:{value:new T.Vector4()},more:{value:new T.Vector3()},neck:{value:new T.Vector4(.067,0,0,0)},H:{value:H},map:{value:map},warm:{value:0},bend:{value:new T.Vector3()}};
+  // part: 0 the body, 1 the whole arm behind it, 2 the arm from the elbow on, in front of it
+  const layer=(part,box,order)=>{ const geo=new T.PlaneGeometry(1,1,part?10:45,part?72:90), p=geo.attributes.position, u=geo.attributes.uv; for(let i=0;i<p.count;i++) p.setXY(i,box[0]+u.getX(i)*box[2],box[1]+(1-u.getY(i))*box[3]); // corners in pixels of the drawing
+    const m=new T.Mesh(geo,new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:!part,depthTest:part<2,defines:{PART:part},uniforms:{...uni,map:{value:part?sleeve:map},px:{value:new T.Vector2(1/box[2],1/box[3])}},
+      vertexShader:`${BODY}${ARM}varying vec2 u,v;varying float a;uniform sampler2D zm;void main(){ u=uv; vec3 q=vec3(position.xy,0.);
+        #if PART>0
+        q=arm(q.xy);
+        #endif
+        a=q.z; v=vec2(position.x/${IW}.,1.-position.y/${IH}.); vec3 p=live(vec3((q.x/${IW}.-.5)*${W.toFixed(5)},(1.-q.y/${IH}.)*H,0.)); p.z+=texture2D(zm,v).r*.16; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+      fragmentShader:frag(`varying vec2 u,v;varying float a;uniform sampler2D map;uniform vec2 px;uniform float warm;void main(){
+        #if PART==2
+        if(v.y>${(1-740/IH).toFixed(4)}) discard;
+        #endif
+        vec4 c=texture2D(map,u); if(c.a<.01) discard;
+        // the sun behind him: a warm edge just inside the ink, on the side of the light
+        float s=sin(a),k=cos(a); vec2 L=vec2(-.84*k+.54*s,-.54*k-.84*s)*px*vec2(1.,-1.); float r=texture2D(map,u+L*6.5).a*(1.-texture2D(map,u+L*13.).a); vec3 q=c.rgb*vec3(1.03,.965,.985); q=mix(q,vec3(1.,.66,.36),r*.38)+vec3(1.,.42,.12)*r*.10;
+        #if PART==0
+        q+=c.rgb*vec3(.10,.07,.02)*warm*(1.-smoothstep(.08,.40,v.x)); vec2 g=(v-vec2(.514,.8965))/vec2(.078,.0165); float dark=(1.-smoothstep(.02,.09,dot(c.rgb,vec3(.33))))*step(abs(g.x),1.)*step(abs(g.y),1.); q+=dark*(vec3(.30,.05,.12)*smoothstep(-.9,.8,g.y)*.26+vec3(1.,.58,.26)*warm*.30*smoothstep(.22,.02,abs(abs(g.x+.10)-.52))*smoothstep(.55,.0,abs(g.y+.05))); // the glow of what he looks at is in his glasses
+        #endif
+        gl_FragColor=vec4(q,c.a); }`)})); m.frustumCulled=false; m.renderOrder=order; g.add(m); return m; };
+  layer(0,[0,0,IW,IH],2); layer(1,BOX,1.9); layer(2,BOX,2.1);
+  // his long shadow on the top of the chip: a small soft copy of the drawing laid down along the light, softer with every step from his feet. It covers much of the picture, so it has to be cheap
+  const small=document.createElement('canvas'), sx=small.width=128, sy=small.height=280, pen=small.getContext('2d'); pen.drawImage(map.image,0,0,sx,sy); pen.drawImage(sleeve.image,BOX[0]/IW*sx,BOX[1]/IH*sy,BOX[2]/IW*sx,BOX[3]/IH*sy); const cast=new T.CanvasTexture(small);
+  const sh=new T.Mesh(new T.PlaneGeometry(1,1,12,40),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{...uni,map:{value:cast}},vertexShader:`${BODY}varying vec2 v;varying float h;void main(){ v=uv; vec3 p=live(vec3((v.x-.5)*${W.toFixed(5)},v.y*H-.035,0.)); h=p.y; vec4 w=modelMatrix*vec4(p.x+max(0.,p.y)*${(-SUN.x/SUN.y).toFixed(4)},.006,max(-.02,p.y)*${(-SUN.z/SUN.y*.8).toFixed(4)},1.); gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader:frag('varying vec2 v;varying float h;uniform sampler2D map;void main(){ float d=.004+h*.017, l=h*2.; gl_FragColor=vec4(.012,.0,.02,(textureLod(map,v,l).a*.4+(textureLod(map,v+vec2(d,0.),l).a+textureLod(map,v-vec2(d,0.),l).a)*.3)*.62*exp(-h*.75)); }')})); sh.frustumCulled=false; sh.renderOrder=1; g.add(sh);
   // s: time in the round
-  const tick=(t,s)=>{ const W0=hail-1.0, u=keys(s,[W0,0,W0+.85,1,W0+1.75,1,W0+2.8,0]), uf=keys(s,[W0+.10,0,W0+.95,1,W0+1.85,1,W0+2.75,0]), sweep=keys(s,[W0+.85,0,W0+1.25,1,W0+1.8,.15]); // the taxi is in: he tips his helmet to it, once
-    wipe(u,uf,[mixed(596,706,sweep),mixed(196,176,sweep)-6*Math.sin(Math.PI*clamp(sweep,0,1))]);
+  const tick=(t,s)=>{ const W0=hail-1.0, u=keys(s,[W0+.35,0,W0+1.15,1,W0+2.1,1,W0+3.0,0]); // the taxi is in: he tips his helmet to it, once
+    // shoulder, elbow, wrist: the elbow leads on the way up and the hand comes last; at rest the arm hangs and swings a little with the breath
+    const sway=.012*Math.sin(t*.9); uni.bend.value.set(sway+keys(s,[W0-.15,0,W0+.10,-.05,W0+1.1,1.6,W0+2.1,1.6,W0+3.3,0]),sway*1.5+keys(s,[W0,0,W0+1.0,2.62,W0+2.2,2.62,W0+3.3,0]),sway+keys(s,[W0,0,W0+.5,-.25,W0+1.2,.30,W0+2.2,.30,W0+2.6,.2,W0+3.4,0]));
     const HIT=OUT+.32, see=keys(s,[HIT,0,HIT+.30,1.22,HIT+.52,.94,HIT+.8,1,W0+2.4,1,W0+3.8,.35,BACK+.5,.35,BACK+.9,1,BACK+4,.9,BACK+5.6,0]), nod=keys(s,[hail+.30,0,hail+.62,.8,hail+1.1,0,BACK+2.6,0,BACK+2.95,.75,BACK+3.6,0]), hip=keys(s,[.6,0,2.6,.7,HIT+.10,.7,HIT+.55,-1.25,HIT+.95,-.85,W0,-.85,W0+3.5,.6,BACK-1,.6,BACK+1.4,-.4,LOOP-4.5,-.4,LOOP-2,0]), grip=keys(s,[HIT+.16,0,HIT+.42,1.15,HIT+.8,1,GO+.6,1,GO+1.8,0]); // the first floors go dark: the head snaps round, the weight follows, he takes a breath and leans on the shovel
-    uni.pose.value.set(.017*(.5-.5*Math.cos(TAU*t/3.9))+.014*grip,.030*Math.sin(t*.61)+.055*u-.035*see+.050*nod,.067,.020*Math.sin(t*.47)+.026*hip); uni.more.value.set(-.95*see+.10*Math.sin(t*.33)*(1-see)+.16*u,.030*hip,nod+.30*u*(1-uf*.3)-.5*grip); uni.warm.value=keys(s,[WAKE+.4,0,WAKE+1.6,1,SLEEP,1,SLEEP+2.4,0]); };
+    uni.pose.value.set(.017*(.5-.5*Math.cos(TAU*t/3.9))+.014*grip,.030*Math.sin(t*.61)+.055*u-.035*see+.050*nod,.067,.020*Math.sin(t*.47)+.026*hip); uni.more.value.set(-.42*see+.10*Math.sin(t*.33)*(1-see)+.16*u,.030*hip,nod+.22*u-.5*grip); uni.warm.value=keys(s,[WAKE+.4,0,WAKE+1.6,1,SLEEP,1,SLEEP+2.4,0]); };
   return {g,tick};
 }
