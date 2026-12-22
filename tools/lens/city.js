@@ -307,7 +307,7 @@ export function city(shadow){
 }
 
 /* ---------- the man ---------- */
-// His drawing on a plane with a little relief; make_engineer.py gives it its ink line. He breathes, shifts his weight and turns his head; both arms stay where they are.
+// His drawing on a plane with a little relief; make_engineer.py puts his hand in the pocket and gives him the ink line. He breathes, shifts his weight and turns his head; one hand is on the shovel, the other in his pocket.
 const IW=977, IH=2138;
 const BODY=`uniform vec4 neck,pose;uniform vec3 more;uniform float H;
   vec3 live(vec3 p){ float h=p.y/H, a=pose.y*smoothstep(.815,.85,h), t=smoothstep(.80,.845,h); vec2 o=vec2(neck.x,.815*H), q=p.xy-o; float r=exp(-q.x*q.x/.0225)*t; q.x+=sin(more.x)*(r*.062+t*.022); q.y-=more.z*(r*.017+t*.008); p.xy=o+vec2(q.x*cos(a)+q.y*sin(a),q.y*cos(a)-q.x*sin(a)); // the head turns, nods and tilts
