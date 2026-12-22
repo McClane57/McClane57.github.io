@@ -8,14 +8,25 @@ const mix=(a,b,u)=>a+(b-a)*u, sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(
 // Bench press, seen from the foot end of the bench, as the main camera of a meet sees it: the lift lies in the plane of the picture. On the chest the upper arms are drawn at about 45 degrees to the torso. Nothing bends: the fist stays on the bar, and the forearm and the upper arm are straight pieces on joints.
 // Elbows kept at 45 degrees point a little towards us halfway, so there the upper arm is seen up to 24 % shorter; at the top and on the chest it has its full length.
 // For the height y of the bar: where the joints of the left arm are (pixels of the sheet, x from its middle), how far each piece is turned from the way it was drawn, and the length of the upper arm. The right arm is the mirror image.
-const HAND=-200, SHOULDER=[-106,367], WRIST=[-5,30.8], FORE=[-6.2,-91.3], UPPER=[-7.5,133.2], LF=Math.hypot(...FORE), LONG=Math.hypot(...UPPER);
+const HAND=-200, SHO=[-106,367], WRIST=[-5,30.8], FORE=[-6.2,-91.3], UPPER=[-7.5,133.2], LF=Math.hypot(...FORE), LONG=Math.hypot(...UPPER);
 export const TOP=132, CHEST=342; // at the top the elbow is 6 degrees short of straight: closer to straight, it snaps
-export function press(y){ let fist=0, fore=0, wrist, elbow, upper; const near=1-.24*Math.sin(Math.PI*Math.min(1,Math.max(0,(y-TOP)/(CHEST-TOP)))), LU=LONG*near;
+// sink: how far the shoulders go down into the pad, in pixels
+export function press(y,sink=0){ const SHOULDER=[SHO[0],SHO[1]+sink]; let fist=0, fore=0, wrist, elbow, upper; const near=1-.24*Math.sin(Math.PI*Math.min(1,Math.max(0,(y-TOP)/(CHEST-TOP)))), LU=LONG*near;
   for(let i=0;i<24;i++){ fist=fore/2; const c=Math.cos(fist), s=Math.sin(fist); wrist=[HAND+c*WRIST[0]-s*WRIST[1],y+s*WRIST[0]+c*WRIST[1]]; // the wrist takes half of the forearm's lean, the wrap covers the joint
     const dx=SHOULDER[0]-wrist[0], dy=SHOULDER[1]-wrist[1], d=Math.min(Math.hypot(dx,dy),LF+LU-.01), a=Math.atan2(dy,dx)+Math.acos((LF*LF+d*d-LU*LU)/(2*LF*d)); elbow=[wrist[0]+LF*Math.cos(a),wrist[1]+LF*Math.sin(a)];
     fore+=.6*(a-Math.atan2(-FORE[1],-FORE[0])-fore); }
   upper=Math.atan2(elbow[1]-SHOULDER[1],elbow[0]-SHOULDER[0])-Math.atan2(UPPER[1],UPPER[0]);
   return {'bench-fist':[HAND,y,fist],'bench-fore':[...elbow,fore],'bench-upper':[...SHOULDER,upper,near]}; }
+// The steel. A lift is written as the speed of the hands over time: leaving the chest or the floor, the slow part where it is hardest, the way out of it, the lockout. The plates are a mass on a spring (the bar), so they come late, hang lower and ring on.
+export const curve=(...k)=>t=>{ let i=0; while(i<k.length-1&&t>=k[i+1][0]) i++; return t<=k[0][0]||i===k.length-1?k[i][1]:mix(k[i][1],k[i+1][1],sm(k[i][0],k[i+1][0],t)); };
+const RATE=240, track=f=>t=>{ const x=Math.min(f.length-1.001,Math.max(0,t*RATE)), i=x|0; return mix(f[i],f[i+1],x-i); };
+export function ride(...k){ const v=curve(...k), n=Math.ceil(k.at(-1)[0]*RATE)+1, f=new Float32Array(n); for(let i=1;i<n;i++) f[i]=f[i-1]+v((i-.5)/RATE); return track(f.map(x=>x/f[n-1])); } // 0..1 of the way
+// hand: height of the hands (pixels of the sheet, down is positive); g: gravity in the same pixels; hz, damp: how the loaded bar swings; floor: where the plates stand, back: how much of the speed they keep when they land.
+// Gives how far the plates hang below the line of the hands, how high they are above the floor, and the landings
+export function swing(hand,T,{g,hz,damp,floor=1e9,back=0}){ const n=Math.ceil(T*RATE)+2, w=2*Math.PI*hz, drop=new Float32Array(n), lift=new Float32Array(n), hits=[], dt=1/RATE/4; let y=Math.min(floor,hand(0)+g/w/w), v=0, h0=hand(0);
+  for(let i=0;i<n;i++){ drop[i]=y-hand(i/RATE); lift[i]=floor-y; for(let j=1;j<=4;j++){ const h=hand(i/RATE+j*dt), vh=(h-h0)/dt; h0=h; v+=(g-w*w*(y-h)-2*damp*w*(v-vh))*dt; y+=v*dt; if(y>floor){ y=floor; if(v>45){ hits.push([i/RATE,v]); v*=-back; } else v=0; } } }
+  return {drop:track(drop),lift:track(lift),hits}; }
+
 // shapes say which joints a piece of the drawing follows: joint, joint, radius, weight; a fifth number makes it an upright ellipse (joint, -, width, weight, height)
 // Sumo: only the athlete's body is led by the skeleton; his straight arms, the bar with its plates and the two hands are rigid pieces in front of him. The torso, hips and knees; the feet stay where they are.
 const sumo=(h,p)=>[[452,h],[1051,h],[516,h],[955,h],...p,[598,764],[869,764],[575,812],[888,812]];
@@ -47,13 +58,13 @@ function field({box:[x0,y0],step,w,h,data}){ const s=atob(data), d=Int8Array.fro
   for(const c of [0,1]) o[c]=mix(mix(d[q+c],d[q+c+2],a),mix(d[q+l+c],d[q+l+c+2],a),b)/4; return o; }; }
 
 // The mesh of one lift. tex: its drawings in the order of keys; boxes: their left, top, right, bottom on the sheet; at: sheet pixel to metres
-export function puppet(lift,tex,boxes,at,frag,nx=52,ny=44){
+export function puppet(lift,tex,boxes,at,frag,skin,nx=52,ny=44){
   const {keys,flow,feet,order=2.1,fade=[.3,.7],end}=lift, x0=Math.min(...boxes.map(b=>b[0]))-16, y0=Math.min(...boxes.map(b=>b[1]))-16, x1=Math.max(...boxes.map(b=>b[2]))+24, y1=Math.max(...boxes.map(b=>b[3]))+6;
   const geo=new T.PlaneGeometry(1,1,nx,ny), p=geo.attributes.position, n=p.count, X=new Float32Array(n), Y=new Float32Array(n), A=new Float32Array(n*2), B=new Float32Array(n*2);
   for(let i=0;i<n;i++){ X[i]=mix(x0,x1,p.getX(i)+.5); Y[i]=mix(y0,y1,.5-p.getY(i)); p.setXYZ(i,...at(X[i],Y[i]),0); }
   geo.setAttribute('ua',new T.BufferAttribute(A,2)).setAttribute('ub',new T.BufferAttribute(B,2));
-  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{a:{value:null},b:{value:null},m:{value:0}},vertexShader:'attribute vec2 ua,ub;varying vec2 p,q;void main(){p=ua;q=ub;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:frag(`varying vec2 p,q;uniform sampler2D a,b;uniform float m;vec4 s(sampler2D t,vec2 u){ vec4 c=texture2D(t,u); c.a*=step(0.,min(min(u.x,u.y),min(1.-u.x,1.-u.y))); return vec4(c.rgb*c.a,c.a); } void main(){ vec4 c=mix(s(a,p),s(b,q),m); if(c.a<.01)discard; gl_FragColor=vec4(c.rgb/c.a,c.a); }`)});
+  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{a:{value:null},b:{value:null},m:{value:0},...skin.uniforms},vertexShader:'attribute vec2 ua,ub;varying vec2 p,q,w;void main(){p=ua;q=ub;w=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:frag(skin.glsl+`varying vec2 p,q,w;uniform sampler2D a,b;uniform float m;vec4 s(sampler2D t,vec2 u){ vec4 c=texture2D(t,u); c.a*=step(0.,min(min(u.x,u.y),min(1.-u.x,1.-u.y))); return vec4(c.rgb*c.a,c.a); } void main(){ vec4 c=mix(s(a,p),s(b,q),m); if(c.a<.01)discard; vec2 e=2./vec2(textureSize(a,0)); vec4 n=mix(s(a,p+e)+s(a,p-e)+s(a,p+vec2(e.x,-e.y))+s(a,p-vec2(e.x,-e.y)),s(b,q+e)+s(b,q-e)+s(b,q+vec2(e.x,-e.y))+s(b,q-vec2(e.x,-e.y)),m); gl_FragColor=vec4(alive(c.rgb/c.a,n.rgb/max(.01,n.a),w),c.a); }`)});
   const mesh=new T.Mesh(geo,mat); mesh.frustumCulled=false; mesh.renderOrder=order; let last=null; mesh.other={}; // other: drawings that take the place of some of tex, on the way down
   // the field was measured halfway between the two drawings: it travels with the bar, and fades out towards feet that stand still
   const shift=flow?.data&&field(flow), o=[0,0];

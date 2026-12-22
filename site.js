@@ -148,6 +148,28 @@
   addEventListener('pointerdown', () => { if (lens?.flying()) { lens.skip(); tap = performance.now(); } });
   addEventListener('click', e => { if (performance.now() - tap < 500 && !e.target.closest?.('header')) { tap = -1e9; e.preventDefault(); e.stopPropagation(); } }, true); // that one click only
 
+  // ---------- the pictures on the cards play one small moment: once per visit of the pointer, the focus or the lens; it is always played to its end ----------
+  const played = svg => Promise.allSettled(svg.getAnimations({ subtree: true }).map(a => a.finished));
+  const moments = [...document.querySelectorAll('.node')].map(node => {
+    const svg = node.querySelector('.art'); let over = false, ready = false;
+    const end = async () => {
+      node.classList.replace('play', 'bye'); ready = false;
+      await played(svg); node.classList.remove('bye');
+    };
+    const start = async () => {
+      if (still() || node.matches('.play,.bye')) return;
+      node.classList.add('play'); await played(svg);
+      ready = true; if (!over) end();
+    };
+    const enter = () => { over = true; start(); }, leave = () => { over = false; if (ready) end(); };
+    node.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') enter(); }); node.addEventListener('pointerleave', leave);
+    node.addEventListener('focus', () => { if (node.matches(':focus-visible')) enter(); }); node.addEventListener('blur', leave);
+    node.addEventListener('lens', e => (e.detail ? enter : leave)());   // sent by lens.js: the pointer is on the lens that shows this room
+    return start;
+  });
+  // nothing hovers on a touch screen: there each picture plays once, one after another
+  if (matchMedia('(hover:none)').matches) moments.forEach((start, i) => setTimeout(() => { if (current === 'home' && !document.hidden) start(); }, 2200 + i * 4600));
+
   // ---------- the 3D scene: loaded after the page is usable; without it stories open next to a still picture ----------
   function loadLens() {
     if (navigator.connection?.saveData) return;
@@ -158,6 +180,7 @@
     import('./assets/lens/lens.js').then(m => m.start({
       canvas: document.getElementById('gl'), veil: document.getElementById('veil'), hub: views.home,
       nodes: [...document.querySelectorAll('.node')], base: 'assets/lens/', still: still(), fine: matchMedia('(pointer:fine)').matches, onLost: lost,
+      first: STORIES.includes(current),   // a story is open already: its room comes before the portrait
     })).then(l => {
       lens = window.__lens = l; l.still(still()); l.set(STORIES.includes(current) ? current : null); follow();
       requestAnimationFrame(() => requestAnimationFrame(() => { if (lens === l) root.classList.add('gl'); }));
