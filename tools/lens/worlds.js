@@ -40,7 +40,7 @@ const quad=(a,b,c,d,mat,n=24)=>{ const g=new T.PlaneGeometry(1,1,n,n),p=g.attrib
 
 // The board city (city.js) lies below; he stands on the top of a big chip at its edge, with a shovel: the road to N+1 is his.
 function engineer(t){
-  const {g,tick,hail,lite}=city(shadow), X=.83, ME=1.38, // he stands clear of the fork, so the taxis that stop there are seen; the camera is a step to the side too
+  const {g,tick,hail,lite}=city(shadow), X=.75, ME=1.54, // he stands clear of the fork, so the taxis that stop there are seen; the camera is a step to the side too
      top=new T.Mesh(new T.BoxGeometry(20,-FLOOR,6.2),new T.ShaderMaterial({vertexShader:'varying vec3 w,n;void main(){w=(modelMatrix*vec4(position,1.)).xyz;n=normal;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
     fragmentShader:frag(`varying vec3 w,n;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);} float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){ float e=w.z+.85; vec3 c=mix(vec3(.055,.018,.07),vec3(.12,.042,.095),smoothstep(-2.5,3.,w.x)); c*=1.+(h(floor(w.xz*70.))-.5)*.20+(ns(w.xz*5.)-.5)*.16;
@@ -48,7 +48,7 @@ function engineer(t){
       vec2 q=w.xz*70.,i=floor(q); c+=vec3(1.,.70,.42)*step(.997,h(i))*(1.-smoothstep(.1,.45,length(fract(q)-.5)))*.5*h(i+4.);
       c=mix(c,vec3(1.,.60,.28),(1.-smoothstep(.0,.035,e))*.95); c=mix(c,vec3(.95,.84,.72),(1.-smoothstep(.012,.022,abs(e-.22)))*.70);
       float d=length(w.xz-vec2(-.42,-.10)); c*=1.-.45*(1.-smoothstep(.0,.13,d)); c=mix(c,vec3(1.,.86,.70),(1.-smoothstep(.010,.022,abs(d-.13)))*.85); if(n.y<.5) c*=.6; gl_FragColor=vec4(c,1.); }`)})); top.position.set(0,FLOOR/2,2.25); top.renderOrder=-1; top.frustumCulled=false; g.add(top);
-  const me=worker(t['me-engineer'],t['me-engineer-arm'],t['me-engineer-z'],hail); me.g.position.set(ME,0,0); g.add(shadow(1.1,.34,.55,ME,-.05),shadow(.40,.13,1.5,ME-.13,-.070),shadow(.28,.12,1.5,ME+.27,-.010),shadow(.26,.10,1.4,ME-.38,-.080),me.g);
+  const me=worker(t['me-engineer'],t['me-engineer-z'],hail); me.g.position.set(ME,0,0); g.add(shadow(1.1,.34,.55,ME,-.05),shadow(.40,.13,1.5,ME-.13,-.070),shadow(.28,.12,1.5,ME+.27,-.010),shadow(.26,.10,1.4,ME-.38,-.080),me.g);
   const cam=[[X,2.7,4.55],[X,1.72,0],42], phone=[[X,2.7,4.5],[X,1.82,0],62];
   const act=(s,since,clock)=>{ const still=clock===POSE&&since===9, r=Math.max(0,clock)%ROUND; tick(clock,still); me.tick(still?0:Math.max(0,clock),r);
     // the camera breathes a little sideways, so the miniature has depth without the pointer
@@ -316,6 +316,6 @@ function researcher(t){
   Object.assign(world,{g,tick,lite:v=>{ env.plain.value=v?1:0; },smooth:true,pose:12.5/PACE,fit:.75,bg:0xF7A58E,cam:[[0,2.35,4.4],[0,2.22,0],42],phone:[[0,2.35,4.9],[0,2.02,0],70],pre:[[.1,2.15,3.4],[.1,2.26,0],38]}); return world;
 }
 
-export const TEX=['peaks','me-engineer','me-engineer-arm','me-engineer-z','me-researcher','me-researcher-z',...FIRST];
+export const TEX=['peaks','me-engineer','me-engineer-z','me-researcher','me-researcher-z',...FIRST];
 // to be made in this order, one at a time. Every room has g, tick(time, since arrival, clock of the story), the cameras cam, phone and pre (from outside), and lite(on) for a slow GPU
 export const rooms=t=>[['engineer',()=>engineer(t)],['researcher',()=>researcher(t)],['powerlifter',()=>gym(t,{projector,shadow,quad,frag,rnd,LIVE,breath})]];
